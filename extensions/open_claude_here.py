@@ -16,7 +16,7 @@ class OpenClaudeHere(GObject.GObject, Nautilus.MenuProvider):
         # Run Claude Code in the folder; when it exits, stay in a shell there.
         script = 'cd "$1" && { claude; exec "${SHELL:-sh}"; }'
         cmd = f"sh -c {shlex.quote(script)} sh {shlex.quote(path)}"
-        subprocess.Popen([TERMINAL, "--new-window", "-x", cmd], start_new_session=True)
+        subprocess.Popen([TERMINAL, "-x", cmd], start_new_session=True)
 
     def _item(self, name, path):
         item = Nautilus.MenuItem(name=f"OpenClaudeHere::{name}", label="Open Claude Code Here")

@@ -17,7 +17,7 @@ class OpenTerminalHere(GObject.GObject, Nautilus.MenuProvider):
         # Ptyxis ignores --working-directory for GVfs FUSE paths, so cd explicitly.
         script = 'cd "$1" && exec "${SHELL:-sh}"'
         cmd = f"sh -c {shlex.quote(script)} sh {shlex.quote(path)}"
-        subprocess.Popen([TERMINAL, "--new-window", "-x", cmd], start_new_session=True)
+        subprocess.Popen([TERMINAL, "-x", cmd], start_new_session=True)
 
     def _item(self, name, path):
         item = Nautilus.MenuItem(name=f"OpenTerminalHere::{name}", label="Open Terminal Here")

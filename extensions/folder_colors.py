@@ -21,7 +21,7 @@ from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Nautilus  # noqa: E402
 
 ICON_DIR = os.path.expanduser("~/.local/share/folder-colors")
 ATTR = "metadata::custom-icon"
-COLORS = ["red", "orange", "yellow", "green", "teal", "purple", "pink", "brown", "grey"]
+COLORS = ["red", "orange", "yellow", "green", "teal", "purple", "pink", "brown", "grey", "white"]
 DEFAULT_SWATCH = "#62a0ea"  # Adwaita blue folder
 CUSTOM_ID = "folder-colors-swatches"
 SELECTION_MARKER = "view.open-with-default-application"
@@ -154,9 +154,12 @@ class FolderColors(GObject.GObject, Nautilus.MenuProvider):
             except GLib.Error as e:
                 _log(f"set color failed: {e.message}")
             f.invalidate_extension_info()
-            if not _poke(loc.get_path()):
+            poked = _poke(loc.get_path())
+            _log(f"color {color} -> {loc.get_path()} poked={poked}")
+            if not poked:
                 need_reload = True
         if need_reload:
+            _log("falling back to full reload")
             GLib.timeout_add(150, _reload, window)
 
     # -- swatch row ---------------------------------------------------------
