@@ -35,6 +35,8 @@ import {
     unmaximizeWindow,
 } from '../../utils/gnomesupport';
 
+// [winsnap fork] running rect enforcers, so a new snap cancels the previous one
+const enforcers = new WeakMap<Meta.Window, () => void>();
 const MINIMUM_DISTANCE_TO_RESTORE_ORIGINAL_SIZE = 90;
 
 class SnapAssistingInfo {
@@ -331,6 +333,146 @@ export class TilingManager {
         (window as ExtendedWindow).assignedTile = undefined;
     }
 
+    /**
+     * [winsnap fork] Windows-style keyboard snapping, independent of the layout:
+     *   Left/Right: half of the screen (keeps the top/bottom quarter row);
+     *               swaps with a window already in the target spot;
+     *               from maximized, the window behind fills the other half
+     *   Up:   half -> top quarter -> maximize; bottom quarter -> half
+     *   Down: maximized -> restore; half -> bottom quarter -> minimize;
+     *         top quarter -> half; floating -> minimize
+     *   Half -> quarter: the window behind fills the freed quarter
+     * Returns true/false when handled, or null to fall back to Tiling Shell.
+     */
+    private _winSnap(
+        window: Meta.Window,
+        direction: KeyBindingsDirection,
+        clamp: boolean,
+    ): boolean | null {
+        type Side = 'L' | 'R';
+        type Row = 'full' | 'top' | 'bottom';
+        const D = KeyBindingsDirection;
+        const isMax = (w: Meta.Window) =>
+            w.maximizedHorizontally || w.maximizedVertically;
+        const isMaximized = isMax(window);
+        const onThisMonitor = window.get_monitor() === this._monitor.index;
+        const eq = (a: number, b: number) => Math.abs(a - b) < 0.01;
+        const t =
+            onThisMonitor && !isMaximized
+                ? (window as ExtendedWindow).assignedTile
+                : undefined;
+        let side: Side | null = null;
+        let row: Row | null = null;
+        if (t && eq(t.width, 0.5)) {
+            side = eq(t.x, 0) ? 'L' : eq(t.x, 0.5) ? 'R' : null;
+            if (eq(t.y, 0) && eq(t.height, 1)) row = 'full';
+            else if (eq(t.y, 0) && eq(t.height, 0.5)) row = 'top';
+            else if (eq(t.y, 0.5) && eq(t.height, 0.5)) row = 'bottom';
+        }
+        const snapped = side !== null && row !== null;
+
+        const tile = (s: Side, r: Row, win: Meta.Window = window) => {
+            this._easeWindowRectFromTile(
+                new Tile({
+                    x: s === 'L' ? 0 : 0.5,
+                    y: r === 'bottom' ? 0.5 : 0,
+                    width: 0.5,
+                    height: r === 'full' ? 1 : 0.5,
+                    groups: [],
+                }),
+                win,
+            );
+            return true;
+        };
+        const isAt = (w: Meta.Window, s: Side, r: Row) => {
+            const a = (w as ExtendedWindow).assignedTile;
+            if (!a || isMax(w)) return false;
+            return (
+                eq(a.width, 0.5) &&
+                eq(a.x, s === 'L' ? 0 : 0.5) &&
+                eq(a.y, r === 'bottom' ? 0.5 : 0) &&
+                eq(a.height, r === 'full' ? 1 : 0.5)
+            );
+        };
+        // Other visible, normal windows on the same monitor + workspace, topmost first.
+        const others = (): Meta.Window[] => {
+            const ws = window.get_workspace();
+            if (!ws) return [];
+            const list = ws
+                .list_windows()
+                .filter(
+                    (w) =>
+                        w !== window &&
+                        !w.minimized &&
+                        w.get_monitor() === this._monitor.index &&
+                        w.get_window_type() === Meta.WindowType.NORMAL &&
+                        !w.is_skip_taskbar() &&
+                        !w.is_fullscreen(),
+                );
+            return global.display.sort_windows_by_stacking(list).reverse();
+        };
+        const minimize = () => {
+            if (window.can_minimize()) window.minimize();
+            return true;
+        };
+        // Half -> quarter: the window right behind fills the freed quarter,
+        // skipping windows already tiled on the other side of the screen.
+        const fill = (s: Side, r: Row) => {
+            const otherX = s === 'L' ? 0.5 : 0;
+            const below = others().find((w) => {
+                const a = (w as ExtendedWindow).assignedTile;
+                const tiledOtherSide =
+                    a && !isMax(w) && eq(a.width, 0.5) && eq(a.x, otherX);
+                return !tiledOtherSide;
+            });
+            if (below) tile(s, r, below);
+        };
+
+        switch (direction) {
+            case D.UP:
+                if (isMaximized) return null;
+                if (snapped && side && row === 'full') {
+                    fill(side, 'bottom');
+                    return tile(side, 'top');
+                }
+                if (snapped && side && row === 'bottom')
+                    return tile(side, 'full');
+                if (window.can_maximize()) maximizeWindow(window);
+                return true;
+            case D.DOWN:
+                if (isMaximized) {
+                    unmaximizeWindow(window);
+                    return true;
+                }
+                if (snapped && side && row === 'full') {
+                    fill(side, 'top');
+                    return tile(side, 'bottom');
+                }
+                if (snapped && side && row === 'top') return tile(side, 'full');
+                return minimize();
+            case D.LEFT:
+            case D.RIGHT: {
+                const want: Side = direction === D.LEFT ? 'L' : 'R';
+                // Arrived from a neighbouring monitor: take the half facing it.
+                if (!onThisMonitor) return tile(want === 'L' ? 'R' : 'L', 'full');
+                // Already at this edge: let Tiling Shell move it to the next monitor.
+                if (snapped && side === want) return clamp;
+                const r: Row = snapped && row ? row : 'full';
+                if (snapped && side && row) {
+                    // Swap: whoever occupies the target spot takes the one we leave.
+                    const occupant = others().find((w) => isAt(w, want, r));
+                    if (occupant) tile(side, row, occupant);
+                } else if (isMaximized) {
+                    // Maximized -> half: the window right behind fills the other half.
+                    const below = others()[0];
+                    if (below) tile(want === 'L' ? 'R' : 'L', 'full', below);
+                }
+                return tile(want, r);
+            }
+        }
+        return null;
+    }
+
     public onKeyboardMoveWindow(
         window: Meta.Window,
         direction: KeyBindingsDirection,
@@ -338,6 +480,11 @@ export class TilingManager {
         spanFlag: boolean,
         clamp: boolean,
     ): boolean {
+        // [winsnap fork] Windows-style snapping takes precedence
+        if (!spanFlag && direction !== KeyBindingsDirection.NODIRECTION) {
+            const handled = this._winSnap(window, direction, clamp);
+            if (handled !== null) return handled;
+        }
         let destination: { rect: Mtk.Rectangle; tile: Tile } | undefined;
         const isMaximized =
             window.maximizedHorizontally || window.maximizedVertically;
@@ -1091,6 +1238,69 @@ export class TilingManager {
             destRect.width,
             destRect.height,
         );
+        this._enforceRect(window, destRect);
+    }
+
+    /**
+     * [winsnap fork] On Wayland, resizes are applied asynchronously and a late
+     * unmaximize-restore or the initial (centered) placement of a new window
+     * can override the requested size/position. For a short time, re-apply
+     * the target rect (bounded, and stopped as soon as the user grabs it).
+     */
+    private _enforceRect(window: Meta.Window, destRect: Mtk.Rectangle) {
+        enforcers.get(window)?.();
+        const { x, y, width: w, height: h } = destRect;
+        let attempts = 0;
+        const fix = () => {
+            if (
+                window.maximizedHorizontally ||
+                window.maximizedVertically ||
+                window.minimized
+            )
+                return;
+            const r = window.get_frame_rect();
+            const sizeOk =
+                Math.abs(r.width - w) <= 2 && Math.abs(r.height - h) <= 2;
+            const posOk = r.x === x && r.y === y;
+            if (sizeOk && posOk) return;
+            if (attempts++ >= 4) return;
+            if (sizeOk) window.move_frame(false, x, y);
+            else window.move_resize_frame(false, x, y, w, h);
+        };
+        const ids = [
+            window.connect('size-changed', fix),
+            window.connect('position-changed', fix),
+        ];
+        let timeoutId = 0;
+        let grabId = 0;
+        const stop = () => {
+            if (timeoutId) GLib.Source.remove(timeoutId);
+            timeoutId = 0;
+            ids.splice(0).forEach((id) => {
+                try {
+                    window.disconnect(id);
+                } catch {
+                    /* window already gone */
+                }
+            });
+            if (grabId) global.display.disconnect(grabId);
+            grabId = 0;
+            enforcers.delete(window);
+        };
+        ids.push(window.connect('unmanaging', stop));
+        grabId = global.display.connect(
+            'grab-op-begin',
+            (_d: Meta.Display, win: Meta.Window) => {
+                if (win === window) stop();
+            },
+        );
+        enforcers.set(window, stop);
+        timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
+            timeoutId = 0;
+            fix();
+            stop();
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
     private _onSnapAssist(_: SnapAssist, tile: Tile, layoutId: string) {

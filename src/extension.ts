@@ -542,8 +542,11 @@ export default class TilingShellExtension extends Extension {
             this._tilingManagers[focus_window.get_monitor()];
         if (!monitorTilingManager) return;
 
+        // [winsnap fork] maximized + Left/Right snaps straight to a half
         if (
             Settings.ENABLE_AUTO_TILING &&
+            direction !== KeyBindingsDirection.LEFT &&
+            direction !== KeyBindingsDirection.RIGHT &&
             (focus_window.maximizedHorizontally ||
                 focus_window.maximizedVertically)
         ) {

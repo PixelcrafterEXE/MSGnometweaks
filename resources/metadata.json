@@ -1,7 +1,7 @@
 {
-  "name": "Tiling Shell",
-  "description": "Extend Gnome Shell with advanced tiling window management. Supports multiple monitors, Windows 11 Snap Assistant, Fancy Zones, automatic tiling, keyboard shortcuts, customised tiling layouts and more!",
-  "uuid": "tilingshell@ferrarodomenico.com",
+  "name": "Tiling Shell (Windows Snap)",
+  "description": "Fork of Tiling Shell with Windows-style Super+Arrow snapping (halves, quarters, swap, fill). Extend Gnome Shell with advanced tiling window management. Supports multiple monitors, Windows 11 Snap Assistant, Fancy Zones, automatic tiling, keyboard shortcuts, customised tiling layouts and more!",
+  "uuid": "tilingshell-winsnap@local",
   "shell-version": [
     "42",
     "43",
