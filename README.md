@@ -17,10 +17,14 @@ The window is in German at the moment.
 
 ## Install
 
+Download `zweisitzer@local.shell-extension.zip` from the [latest release](https://github.com/PixelcrafterEXE/zweisitzer/releases/latest) and run:
+
 ```sh
-make install                                # then log out and back in
+gnome-extensions install --force zweisitzer@local.shell-extension.zip      # then log out and back in
 gnome-extensions enable zweisitzer@local
 ```
+
+The package contains a helper compiled for 64-bit PCs (x86_64, glibc 2.38 or newer). To build it yourself, run `make install` instead of the first line.
 
 Click the icon. The window offers the one-time setup, which asks for your password. [`extension/system/setup`](extension/system/setup)
 shows what it does: it turns on GNOME's remote login service, blocks its port from the network (with ufw), allows
@@ -49,6 +53,7 @@ Settings are in `~/.config/zweisitzer/`. `rdp.args` there contains a random pass
 - The picture travels through RDP on the same PC. That costs some performance and may be visible in fast games.
 - The main desktop always keeps one monitor, keyboard and mouse. Monitors change hands when a desktop is switched on.
 - Several monitors for one extra desktop work in simulations, but haven't been tried on real hardware.
+- The one-time setup and the removal script haven't been tried on a freshly installed PC yet. Please report problems.
 - "Ausschalten und abmelden" ends all programs on that desktop without asking.
 - It contains a compiled file and Python programs, so it probably can't be published on extensions.gnome.org as it is.
 
