@@ -13,7 +13,7 @@ CSS = """.seat { padding: 12px; border-radius: 14px; background: alpha(currentCo
 
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title="Desktops", default_width=880, default_height=560)
+        super().__init__(application=app, title="Zweisitzer", default_width=880, default_height=560)
         header = Adw.HeaderBar(); add = Gtk.Button(label="Neuer Desktop"); add.connect("clicked", self.add_seat); header.pack_start(add)
         self.row = Gtk.Box(spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12, homogeneous=True)
         self.banner = Adw.Banner(); self.banner.connect("button-clicked", self.setup)
@@ -169,7 +169,7 @@ class Window(Adw.ApplicationWindow):
 
 class App(Adw.Application):
     win = None
-    def __init__(self): super().__init__(application_id="local.desktop2.Window")
+    def __init__(self): super().__init__(application_id="local.zweisitzer.Window")
     def do_startup(self):
         Adw.Application.do_startup(self); css = Gtk.CssProvider(); css.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)

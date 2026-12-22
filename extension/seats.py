@@ -2,15 +2,15 @@
 """Seats: which monitors, keyboards, mice and sound output belong to which desktop.
   seats.py on|off|detach|toggle <number>     off also logs out whoever is logged in there, detach keeps it logged in
   seats.py status
-The assignment is stored in ~/.config/desktop2/seats.json. Everything not listed there belongs to Desktop 1."""
+The assignment is stored in ~/.config/zweisitzer/seats.json. Everything not listed there belongs to Desktop 1."""
 import fcntl, filecmp, glob, json, os, re, shutil, signal, subprocess, sys, time
 from gi.repository import Gio, GLib
 
 DIR = os.path.dirname(os.path.realpath(__file__))
-RUN = os.path.join(os.environ["XDG_RUNTIME_DIR"], "desktop2")
-CONF = os.path.join(GLib.get_user_config_dir(), "desktop2")
+RUN = os.path.join(os.environ["XDG_RUNTIME_DIR"], "zweisitzer")
+CONF = os.path.join(GLib.get_user_config_dir(), "zweisitzer")
 FILE, ARGS, LAYOUT = f"{CONF}/seats.json", f"{CONF}/rdp.args", f"{RUN}/layout.json"
-SYSTEM = "/usr/local/lib/desktop2"
+SYSTEM = "/usr/local/lib/zweisitzer"
 # Keyboard layouts by GNOME's name, for the login screen. Others start as US and can be set in seats.json.
 LAYOUTS = {"de": "0x00000407", "at": "0x00000407", "ch": "0x00000807", "us": "0x00000409", "gb": "0x00000809", "fr": "0x0000040C",
            "es": "0x0000040A", "it": "0x00000410", "nl": "0x00000413", "pl": "0x00000415", "pt": "0x00000816", "se": "0x0000041D"}
@@ -28,7 +28,7 @@ def write(path, text, mode=0o644):
     os.replace(tmp, path)
 
 def notify(text):
-    subprocess.Popen(["notify-send", "-a", "Desktops", "-i", "video-joined-displays-symbolic", "Desktops", text])
+    subprocess.Popen(["notify-send", "-a", "Zweisitzer", "-i", "video-joined-displays-symbolic", "Zweisitzer", text])
 
 # ---- stored assignment ----
 def load():
@@ -190,7 +190,7 @@ def client(s, connectors):
     if len(connectors) > 1: args.append("/multimon")
     write(f"{d}/rdp.args", "\n".join(args) + "\n", 0o600)
     env = dict(os.environ, LD_PRELOAD=f"{DIR}/lease-shim.so", SDL_VIDEODRIVER="kmsdrm", SDL_KMSDRM_REQUIRE_DRM_MASTER="0",
-               DESKTOP2_DEVICES=f"{d}/devices", DESKTOP2_CONNECTORS=" ".join(connectors))
+               ZWEISITZER_DEVICES=f"{d}/devices", ZWEISITZER_CONNECTORS=" ".join(connectors))
     sink = (seat(n) or s).get("sound")
     if sink and any(x["name"] == sink for x in pactl("list", "sinks")): env["PULSE_SINK"] = sink
     with open(f"{d}/client.log", "w") as log:
@@ -258,7 +258,7 @@ def switch(n, action):
             write(f"{run(n)}/stopping", "")
             port = connection(n)
             if port:
-                r = subprocess.run(["systemctl", "start", "--no-ask-password", f"desktop2-logout@{port}.service"], capture_output=True, text=True)
+                r = subprocess.run(["systemctl", "start", "--no-ask-password", f"zweisitzer-logout@{port}.service"], capture_output=True, text=True)
                 if r.returncode: notify(f"Desktop {n} ist noch angemeldet. Bitte die Einrichtung im Fenster wiederholen."); print(r.stderr, file=sys.stderr)
         if action in ("off", "detach") and pid(n):
             try: os.kill(p, signal.SIGTERM)

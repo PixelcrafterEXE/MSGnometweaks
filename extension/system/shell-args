@@ -4,4 +4,4 @@
 args=
 sessions="$(loginctl list-sessions --no-legend | awk -v u="$(id -u)" '$2 == u && $6 == "user" { print $4 }')"
 [ "$sessions" = "-" ] && args="--virtual-monitor 1920x1080"
-printf 'DESKTOP2_SHELL_ARGS=%s\n' "$args" >"$XDG_RUNTIME_DIR/desktop2-shell.env"
+printf 'ZWEISITZER_SHELL_ARGS=%s\n' "$args" >"$XDG_RUNTIME_DIR/zweisitzer-shell.env"

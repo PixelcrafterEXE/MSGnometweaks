@@ -1,6 +1,6 @@
-# Desktops
+# Zweisitzer
 
-A GNOME Shell extension that turns one PC into several desktops that are used **at the same time**. Each has its
+*Zweisitzer* (German for two-seater) is a GNOME Shell extension that turns one PC into several desktops that are used **at the same time**. Each has its
 own monitors, keyboard, mouse, sound output and login screen. One graphics card is enough.
 
 Click the icon in the top bar, drag hardware from one desktop to another, and switch the desktop on.
@@ -19,7 +19,7 @@ The window is in German at the moment.
 
 ```sh
 make install                                # then log out and back in
-gnome-extensions enable desktops@local
+gnome-extensions enable zweisitzer@local
 ```
 
 Click the icon. The window offers the one-time setup, which asks for your password. [`extension/system/setup`](extension/system/setup)
@@ -41,7 +41,7 @@ logging out extra desktops, and gives them a hidden placeholder screen so that g
 | `extension/system/` | setup, removal and the parts that run with administrator rights |
 | `helper/` | source of `lease-shim.so` |
 
-Settings are in `~/.config/desktop2/`. `rdp.args` there contains a random password for the login service: keep it private.
+Settings are in `~/.config/zweisitzer/`. `rdp.args` there contains a random password for the login service: keep it private.
 
 ## Limits
 
@@ -59,8 +59,8 @@ Settings are in `~/.config/desktop2/`. `rdp.args` there contains a random passwo
 ## Remove
 
 ```sh
-sudo bash ~/.local/share/gnome-shell/extensions/desktops@local/system/remove
-gnome-extensions uninstall desktops@local
+sudo bash ~/.local/share/gnome-shell/extensions/zweisitzer@local/system/remove
+gnome-extensions uninstall zweisitzer@local
 ```
 
 ## Licence

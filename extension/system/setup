@@ -11,7 +11,7 @@ export PATH=/usr/bin
 OWNER="$(getent passwd "${PKEXEC_UID:-${SUDO_UID:?Start this from your own account}}" | cut -d: -f1)"
 [[ "$OWNER" =~ ^[a-z_][a-z0-9_-]*$ && "$OWNER" != root ]] || { echo "Start this from your own account." >&2; exit 1; }
 SRC="$(dirname "$(realpath "$0")")"; HOME_DIR="$(getent passwd "$OWNER" | cut -d: -f6)"
-ARGS="$HOME_DIR/.config/desktop2/rdp.args"; GRD=/var/lib/gnome-remote-desktop; LIB=/usr/local/lib/desktop2
+ARGS="$HOME_DIR/.config/zweisitzer/rdp.args"; GRD=/var/lib/gnome-remote-desktop; LIB=/usr/local/lib/zweisitzer
 for c in grdctl openssl sdl-freerdp3 ss runuser; do command -v $c >/dev/null || { echo "Missing program: $c (see README)" >&2; exit 1; }; done
 
 # --- 1. login service
@@ -22,53 +22,53 @@ else
     echo "WARNING: ufw isn't installed. Block port 3389 from the network in your firewall."
 fi
 if [[ ! -s "$ARGS" ]]; then
-    install -d -o gnome-remote-desktop -g gnome-remote-desktop -m 700 "$GRD/desktop2"
-    if [[ ! -s "$GRD/desktop2/tls.key" ]]; then
+    install -d -o gnome-remote-desktop -g gnome-remote-desktop -m 700 "$GRD/zweisitzer"
+    if [[ ! -s "$GRD/zweisitzer/tls.key" ]]; then
         (umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=localhost \
-            -keyout "$GRD/desktop2/tls.key" -out "$GRD/desktop2/tls.crt" 2>/dev/null)
+            -keyout "$GRD/zweisitzer/tls.key" -out "$GRD/zweisitzer/tls.crt" 2>/dev/null)
     fi
-    chown gnome-remote-desktop:gnome-remote-desktop "$GRD"/desktop2/tls.*
+    chown gnome-remote-desktop:gnome-remote-desktop "$GRD"/zweisitzer/tls.*
     PASS="$(openssl rand -hex 24)"        # only opens the login screen, not an account
     systemctl enable --now gnome-remote-desktop.service
-    grdctl --system rdp set-tls-key "$GRD/desktop2/tls.key"
-    grdctl --system rdp set-tls-cert "$GRD/desktop2/tls.crt"
-    grdctl --system rdp set-credentials desktops "$PASS"
+    grdctl --system rdp set-tls-key "$GRD/zweisitzer/tls.key"
+    grdctl --system rdp set-tls-cert "$GRD/zweisitzer/tls.crt"
+    grdctl --system rdp set-credentials zweisitzer "$PASS"
     grdctl --system rdp disable-port-negotiation || true
     grdctl --system rdp enable
     systemctl restart gnome-remote-desktop.service
-    printf '%s\n' /v:127.0.0.1:3389 /u:desktops "/p:$PASS" /cert:ignore '/auth-pkg-list:!kerberos,!u2u' /network:lan /gfx /sound |
+    printf '%s\n' /v:127.0.0.1:3389 /u:zweisitzer "/p:$PASS" /cert:ignore '/auth-pkg-list:!kerberos,!u2u' /network:lan /gfx /sound |
         runuser -u "$OWNER" -- sh -c 'umask 077; mkdir -p "${1%/*}" && cat >"$1"' _ "$ARGS"
 fi
 
 # --- 2. and 3. These files belong to root, so no normal account can change what they do.
 install -d -m 755 "$LIB"
 for f in logout keep-screen shell-args; do install -m 755 "$SRC/$f" "$LIB/$f"; done
-cat >/etc/systemd/system/desktop2-logout@.service <<'UNIT'
+cat >/etc/systemd/system/zweisitzer-logout@.service <<'UNIT'
 [Unit]
 Description=Log out the extra desktop using port %i
 
 [Service]
 Type=oneshot
-ExecStart=/usr/local/lib/desktop2/logout %i
+ExecStart=/usr/local/lib/zweisitzer/logout %i
 UNIT
-cat >/etc/polkit-1/rules.d/49-desktop2-logout.rules <<RULE
+cat >/etc/polkit-1/rules.d/49-zweisitzer-logout.rules <<RULE
 // $OWNER may log out the extra desktops without a password, nothing else.
 polkit.addRule(function(action, subject) {
     if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "$OWNER" &&
-        /^desktop2-logout@[0-9]+\.service\$/.test(action.lookup("unit")) && action.lookup("verb") == "start")
+        /^zweisitzer-logout@[0-9]+\.service\$/.test(action.lookup("unit")) && action.lookup("verb") == "start")
         return polkit.Result.YES;
 });
 RULE
 # The leading "-" means: if this ever fails, GNOME starts as usual.
 D=/etc/systemd/user/org.gnome.Shell@user.service.d; mkdir -p "$D"
-cat >"$D/desktop2-placeholder.conf" <<'CONF'
+cat >"$D/zweisitzer-placeholder.conf" <<'CONF'
 [Service]
-EnvironmentFile=-%t/desktop2-shell.env
-ExecStartPre=-/usr/local/lib/desktop2/shell-args
+EnvironmentFile=-%t/zweisitzer-shell.env
+ExecStartPre=-/usr/local/lib/zweisitzer/shell-args
 ExecStart=
-ExecStart=/usr/bin/gnome-shell --mode=%i $DESKTOP2_SHELL_ARGS
+ExecStart=/usr/bin/gnome-shell --mode=%i $ZWEISITZER_SHELL_ARGS
 CONF
-printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=Placeholder screen" "Exec=$LIB/keep-screen" "NoDisplay=true" >/etc/xdg/autostart/desktop2-keep-screen.desktop
-chmod 644 /etc/polkit-1/rules.d/49-desktop2-logout.rules /etc/systemd/system/desktop2-logout@.service "$D/desktop2-placeholder.conf" /etc/xdg/autostart/desktop2-keep-screen.desktop
+printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=Placeholder screen" "Exec=$LIB/keep-screen" "NoDisplay=true" >/etc/xdg/autostart/zweisitzer-keep-screen.desktop
+chmod 644 /etc/polkit-1/rules.d/49-zweisitzer-logout.rules /etc/systemd/system/zweisitzer-logout@.service "$D/zweisitzer-placeholder.conf" /etc/xdg/autostart/zweisitzer-keep-screen.desktop
 systemctl daemon-reload
 echo "Done."

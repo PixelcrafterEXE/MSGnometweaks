@@ -1,4 +1,4 @@
-UUID = desktops@local
+UUID = zweisitzer@local
 ZIP = build/$(UUID).shell-extension.zip
 
 .PHONY: all zip install uninstall check check-shell clean

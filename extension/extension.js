@@ -8,11 +8,11 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 
-const APP = 'local.desktop2.Window', PATH = '/local/desktop2/Window';
+const APP = 'local.zweisitzer.Window', PATH = '/local/zweisitzer/Window';
 
-export default class Desktops extends Extension {
+export default class Zweisitzer extends Extension {
     enable() {
-        this._button = new PanelMenu.Button(0.5, 'Desktops', true);
+        this._button = new PanelMenu.Button(0.5, 'Zweisitzer', true);
         this._icon = new St.Icon({style_class: 'system-status-icon'});
         this._button.add_child(this._icon);
         this._button.connect('button-press-event', () => { this._toggle(); return Clutter.EVENT_STOP; });
@@ -24,7 +24,7 @@ export default class Desktops extends Extension {
             if (![Clutter.KEY_Return, Clutter.KEY_space].includes(e.get_key_symbol())) return Clutter.EVENT_PROPAGATE;
             this._toggle(); return Clutter.EVENT_STOP;
         });
-        Main.panel.addToStatusArea('desktops', this._button);
+        Main.panel.addToStatusArea('zweisitzer', this._button);
         this._mapped = global.window_manager.connect('map', (_wm, actor) => this._watch(actor.meta_window));
         // Clicks on the top bar, dock or background don't take the focus away from the window.
         this._clicks = global.stage.connect('captured-event', (_s, e) => {
@@ -38,7 +38,7 @@ export default class Desktops extends Extension {
             }
             return Clutter.EVENT_PROPAGATE;
         });
-        this._run = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'desktop2']);
+        this._run = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'zweisitzer']);
         this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 2, () => { this._update(); return GLib.SOURCE_CONTINUE; });
         this._update();
     }
@@ -67,7 +67,7 @@ export default class Desktops extends Extension {
                 } catch (e) {
                     if (action) return;
                     if (e.matches?.(Gio.DBusError, Gio.DBusError.SERVICE_UNKNOWN) || e.matches?.(Gio.DBusError, Gio.DBusError.NAME_HAS_NO_OWNER)) this._start();
-                    else Main.notifyError('Desktops', e.message);
+                    else Main.notifyError('Zweisitzer', e.message);
                 }
             });
     }
@@ -76,7 +76,7 @@ export default class Desktops extends Extension {
     _start() {
         try {
             Gio.Subprocess.new(['systemd-run', '--user', '--quiet', '--collect', 'python3', `${this.path}/window.py`], Gio.SubprocessFlags.NONE);
-        } catch (e) { Main.notifyError('Desktops', e.message); }
+        } catch (e) { Main.notifyError('Zweisitzer', e.message); }
     }
 
     _toggle() { this._call(this._window ? 'hide' : null); }
@@ -96,7 +96,7 @@ export default class Desktops extends Extension {
         // Not right here: GNOME may be drawing, and crashes when windows are rearranged meanwhile.
         this._place = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
             this._place = 0;
-            try { this._show(w); } catch (e) { logError(e, 'Desktops'); }
+            try { this._show(w); } catch (e) { logError(e, 'Zweisitzer'); }
             return GLib.SOURCE_REMOVE;
         });
     }

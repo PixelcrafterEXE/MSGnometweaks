@@ -7,7 +7,7 @@ import gi
 gi.require_version("Gio", "2.0")
 from gi.repository import Gio, GLib
 PLACEHOLDER = "Meta-0"
-try: ours = "--virtual-monitor" in open(os.environ["XDG_RUNTIME_DIR"] + "/desktop2-shell.env").read()
+try: ours = "--virtual-monitor" in open(os.environ["XDG_RUNTIME_DIR"] + "/zweisitzer-shell.env").read()
 except (OSError, KeyError): ours = False
 if not ours: sys.exit()                                  # the normal desktop has no placeholder
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)

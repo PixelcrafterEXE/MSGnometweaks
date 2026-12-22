@@ -43,7 +43,7 @@ if __name__ == "__main__": main()
 '''
 CLIENT = '''#!/usr/bin/python3
 import os, sys, time
-open(os.environ["CALLS"], "a").write("client " + os.environ["DESKTOP2_CONNECTORS"] + "\\n"); open(os.environ["CALLS"] + ".pid", "w").write(str(os.getpid()))
+open(os.environ["CALLS"], "a").write("client " + os.environ["ZWEISITZER_CONNECTORS"] + "\\n"); open(os.environ["CALLS"] + ".pid", "w").write(str(os.getpid()))
 time.sleep(30)
 '''
 
@@ -51,12 +51,12 @@ class TwoDesktops(unittest.TestCase):
     def setUp(self):
         warnings.simplefilter("ignore", ResourceWarning)
         self.tmp = tempfile.TemporaryDirectory(); t = self.t = self.tmp.name
-        for d in ("app", "bin", "run", "conf/desktop2"): os.makedirs(f"{t}/{d}", 0o700)
+        for d in ("app", "bin", "run", "conf/zweisitzer"): os.makedirs(f"{t}/{d}", 0o700)
         code = open(f"{EXT}/seats.py").read(); main = 'if __name__ == "__main__": main()\n'; self.assertIn(main, code)
-        self.write("app/seats.py", code.replace(main, MOCK)); self.write("conf/desktop2/rdp.args", "/p:x\n")
+        self.write("app/seats.py", code.replace(main, MOCK)); self.write("conf/zweisitzer/rdp.args", "/p:x\n")
         self.first = [mon(0, 0, "A", True), mon(1920, 0, "B"), mon(3840, 0, "C")]
         self.write("app/state.json", json.dumps({"serial": 1, "lease": [], "logical": self.first}))
-        self.write("conf/desktop2/seats.json", json.dumps({"seats": [{"n": n, "monitors": [f"V|{c}|1"], "devices": [], "sound": ""} for n, c in ((2, "B"), (3, "C"))]}))
+        self.write("conf/zweisitzer/seats.json", json.dumps({"seats": [{"n": n, "monitors": [f"V|{c}|1"], "devices": [], "sound": ""} for n, c in ((2, "B"), (3, "C"))]}))
         for name, code in {"notify-send": '#!/bin/sh\necho "notify $*" >>"$CALLS"\n', "systemctl": '#!/bin/sh\necho "systemctl $*" >>"$CALLS"\n',
                            "systemd-inhibit": '#!/bin/sh\nshift 4\nexec "$@"\n', "sdl-freerdp3": CLIENT, "pactl": "#!/bin/sh\necho '[]'\n",
                            "ss": '#!/bin/sh\necho "0 0 127.0.0.1:45678 127.0.0.1:3389 users:((\\"x\\",pid=$(cat "$CALLS.pid"),fd=3))"\n'}.items():
@@ -77,6 +77,6 @@ class TwoDesktops(unittest.TestCase):
         self.seat("detach", 2); self.assertEqual(self.state(), (["C"], [(0, "A"), (1920, "B")]))
         self.seat("off", 3); self.assertEqual(self.state(), ([], [(0, "A"), (1920, "B"), (3840, "C")]))
         self.assertEqual(json.load(open(f"{self.t}/app/state.json"))["logical"], self.first)
-        self.assertEqual(open(f"{self.t}/calls").read().splitlines(), ["client B", "client C", "systemctl start --no-ask-password desktop2-logout@45678.service"])
+        self.assertEqual(open(f"{self.t}/calls").read().splitlines(), ["client B", "client C", "systemctl start --no-ask-password zweisitzer-logout@45678.service"])
 
 if __name__ == "__main__": unittest.main()

@@ -5,12 +5,12 @@ set -uo pipefail
 export PATH=/usr/bin
 [[ $EUID -eq 0 ]] || { echo "Please run this with sudo." >&2; exit 1; }
 U="${PKEXEC_UID:-${SUDO_UID:?Start this from your own account}}"; H="$(getent passwd "$U" | cut -d: -f6)"
-if compgen -G "/run/user/$U/desktop2/seat-*/pid" >/dev/null; then echo "Switch the other desktops off first." >&2; exit 1; fi
+if compgen -G "/run/user/$U/zweisitzer/seat-*/pid" >/dev/null; then echo "Switch the other desktops off first." >&2; exit 1; fi
 grdctl --system rdp disable; grdctl --system rdp clear-credentials
 systemctl disable --now gnome-remote-desktop.service
-rm -rf /var/lib/gnome-remote-desktop/desktop2 /usr/local/lib/desktop2
-rm -f "$H/.config/desktop2/rdp.args" /etc/systemd/system/desktop2-logout@.service /etc/polkit-1/rules.d/49-desktop2-logout.rules \
-    /etc/systemd/user/org.gnome.Shell@user.service.d/desktop2-placeholder.conf /etc/xdg/autostart/desktop2-keep-screen.desktop
+rm -rf /var/lib/gnome-remote-desktop/zweisitzer /usr/local/lib/zweisitzer
+rm -f "$H/.config/zweisitzer/rdp.args" /etc/systemd/system/zweisitzer-logout@.service /etc/polkit-1/rules.d/49-zweisitzer-logout.rules \
+    /etc/systemd/user/org.gnome.Shell@user.service.d/zweisitzer-placeholder.conf /etc/xdg/autostart/zweisitzer-keep-screen.desktop
 if command -v ufw >/dev/null; then ufw delete deny 3389/tcp; fi
 systemctl daemon-reload
-echo "Done. The extension itself: gnome-extensions uninstall desktops@local"
+echo "Done. The extension itself: gnome-extensions uninstall zweisitzer@local"

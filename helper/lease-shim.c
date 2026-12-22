@@ -1,7 +1,7 @@
 // Preloaded into the RDP client of one desktop.
 // - Leases that desktop's monitors from GNOME and hands them to SDL as if they were the graphics card.
-//   $DESKTOP2_CONNECTORS lists them from left to right, e.g. "HDMI-2 DP-1".
-// - Input devices only deliver events while they are listed in the file $DESKTOP2_DEVICES,
+//   $ZWEISITZER_CONNECTORS lists them from left to right, e.g. "HDMI-2 DP-1".
+// - Input devices only deliver events while they are listed in the file $ZWEISITZER_DEVICES,
 //   one per line: "30fa:1140", or with the USB port "30fa:1140@usb-0000:00:14.0-6".
 // - Keeps input responsive, and draws the pointer itself when there are several monitors.
 #define _GNU_SOURCE
@@ -30,7 +30,7 @@ static struct wp_drm_lease_device_v1 *dev;
 static struct offer { struct wp_drm_lease_connector_v1 *c; char name[32]; } offers[16];
 static int noffers;
 static int (*real_open)(const char *, int, ...);
-#define LOG(...) fprintf(stderr, "[desktop2] " __VA_ARGS__)
+#define LOG(...) fprintf(stderr, "[zweisitzer] " __VA_ARGS__)
 
 static void c_name(void *d, struct wp_drm_lease_connector_v1 *c, const char *n) { snprintf(((struct offer *)d)->name, 32, "%s", n); }
 static void c_desc(void *d, struct wp_drm_lease_connector_v1 *c, const char *n) {}
@@ -41,9 +41,9 @@ static void d_fd(void *d, struct wp_drm_lease_device_v1 *v, int fd) { close(fd);
 static void d_conn(void *d, struct wp_drm_lease_device_v1 *v, struct wp_drm_lease_connector_v1 *c) {
     if (noffers == 16) return;
     offers[noffers].c = c; wp_drm_lease_connector_v1_add_listener(c, &cl, &offers[noffers++]); }
-// Position of a connector in $DESKTOP2_CONNECTORS, or -1. SDL calls HDMI-2 "HDMI-A-2".
+// Position of a connector in $ZWEISITZER_CONNECTORS, or -1. SDL calls HDMI-2 "HDMI-A-2".
 static int place(const char *name) {
-    const char *list = getenv("DESKTOP2_CONNECTORS"); char n[32], w[32]; int i = 0, len;
+    const char *list = getenv("ZWEISITZER_CONNECTORS"); char n[32], w[32]; int i = 0, len;
     if (!list || !name) return -1;
     snprintf(n, sizeof n, "%s", name);
     if (!strncmp(n, "HDMI-A-", 7)) memmove(n + 5, n + 7, strlen(n + 7) + 1);
@@ -74,11 +74,11 @@ __attribute__((constructor)) static void init(void) {
     wl_registry_add_listener(wl_display_get_registry(dpy), &rl, NULL);
     for (int i = 0; i < 3; i++) wl_display_roundtrip(dpy);
     int wanted = 0;
-    for (int i = 0; i < noffers; i++) wanted += offers[i].name[0] && (!getenv("DESKTOP2_CONNECTORS") || place(offers[i].name) >= 0);
+    for (int i = 0; i < noffers; i++) wanted += offers[i].name[0] && (!getenv("ZWEISITZER_CONNECTORS") || place(offers[i].name) >= 0);
     if (!dev || !wanted) { LOG("none of the monitors is available (%d offered)\n", noffers); _exit(71); }
     struct wp_drm_lease_request_v1 *q = wp_drm_lease_device_v1_create_lease_request(dev);
     for (int i = 0; i < noffers; i++)
-        if (offers[i].name[0] && (!getenv("DESKTOP2_CONNECTORS") || place(offers[i].name) >= 0)) {
+        if (offers[i].name[0] && (!getenv("ZWEISITZER_CONNECTORS") || place(offers[i].name) >= 0)) {
             LOG("monitor %s\n", offers[i].name); wp_drm_lease_request_v1_request_connector(q, offers[i].c); }
     struct wp_drm_lease_v1 *l = wp_drm_lease_request_v1_submit(q);
     wp_drm_lease_v1_add_listener(l, &ll, NULL);
@@ -130,7 +130,7 @@ static void apply(struct slot *s, const char *list) {
     LOG("input %s %s\n", s->id, want == ACTIVE ? "assigned" : "released");
 }
 static void *watch(void *arg) {
-    char list[4096]; const char *file = getenv("DESKTOP2_DEVICES");
+    char list[4096]; const char *file = getenv("ZWEISITZER_DEVICES");
     for (;;) {
         nanosleep(&(struct timespec){.tv_nsec = 200000000}, NULL);
         if (!file || slurp(file, list, sizeof list) < 0) continue;   // keep the current state
@@ -160,7 +160,7 @@ static int open_input(const char *path, int flags) {
         snprintf(s->id, sizeof s->id, "%.4s:%.4s", id[0], id[1]);
         snprintf(file, sizeof file, "/sys/class/input/%s/device/phys", n);
         slurp(file, s->port, sizeof s->port); s->port[strcspn(s->port, "/\n")] = 0;
-        file[0] = 0; const char *f = getenv("DESKTOP2_DEVICES");
+        file[0] = 0; const char *f = getenv("ZWEISITZER_DEVICES");
         if (f && slurp(f, list, sizeof list) >= 0) apply(s, list);
     }
     pthread_mutex_unlock(&lock);
@@ -182,7 +182,7 @@ int __open64_2(const char *p, int f) { return hook(p, f, 0); }
 #define REAL(name) ({ static __typeof__(&name) f; if (!f) f = (__typeof__(&name))dlsym(RTLD_NEXT, #name); f; })
 static long now_us(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec * 1000000 + t.tv_nsec / 1000; }
 
-// ---- monitor arrangement: left to right as in $DESKTOP2_CONNECTORS
+// ---- monitor arrangement: left to right as in $ZWEISITZER_CONNECTORS
 static SDL_DisplayID *displays(int *n) {
     SDL_DisplayID *d = REAL(SDL_GetDisplays)(n);
     for (int i = 1; d && i < *n; i++)
