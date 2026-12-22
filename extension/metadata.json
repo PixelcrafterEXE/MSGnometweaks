@@ -1,0 +1,7 @@
+{
+  "uuid": "desktops@local",
+  "name": "Desktops",
+  "description": "Use one PC as several desktops at the same time, each with its own monitors, keyboard, mouse and login screen. No second graphics card needed.",
+  "shell-version": ["51"],
+  "version-name": "1.0"
+}

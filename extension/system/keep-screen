@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Runs inside the extra desktops. Such a desktop has a permanent placeholder screen (Meta-0). While a real monitor
+is connected the placeholder is switched off; when the monitor is taken away GNOME falls back to it,
+so games never lose their only screen."""
+import os, sys
+import gi
+gi.require_version("Gio", "2.0")
+from gi.repository import Gio, GLib
+PLACEHOLDER = "Meta-0"
+try: ours = "--virtual-monitor" in open(os.environ["XDG_RUNTIME_DIR"] + "/desktop2-shell.env").read()
+except (OSError, KeyError): ours = False
+if not ours: sys.exit()                                  # the normal desktop has no placeholder
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+def call(method, args=None):
+    return bus.call_sync("org.gnome.Mutter.DisplayConfig", "/org/gnome/Mutter/DisplayConfig", "org.gnome.Mutter.DisplayConfig", method, args, None, 0, 5000, None).unpack()
+def check(*_):
+    try:
+        serial, monitors, logical, _p = call("GetCurrentState")
+        mode = {m[0][0]: next((x[0] for x in m[1] if x[6].get("is-current")), None) or next(x[0] for x in m[1]) for m in monitors}
+        shown = [m[0] for l in logical for m in l[5]]
+        if PLACEHOLDER not in shown or len(shown) < 2: return
+        keep = [l for l in logical if all(m[0] != PLACEHOLDER for m in l[5])]
+        left, top = min(l[0] for l in keep), min(l[1] for l in keep)
+        primary = any(l[4] for l in keep)
+        new = [(l[0] - left, l[1] - top, l[2], l[3], l[4] if primary else i == 0, [(m[0], mode[m[0]], {}) for m in l[5]]) for i, l in enumerate(keep)]
+        call("ApplyMonitorsConfig", GLib.Variant("(uua(iiduba(ssa{sv}))a{sv})", (serial, 1, new, {})))
+        print("placeholder off", flush=True)
+    except GLib.Error as e: print("retry:", e.message, flush=True); GLib.timeout_add(500, lambda: check() and False)
+bus.signal_subscribe("org.gnome.Mutter.DisplayConfig", "org.gnome.Mutter.DisplayConfig", "MonitorsChanged", "/org/gnome/Mutter/DisplayConfig", None, 0, check)
+check(); GLib.MainLoop().run()
