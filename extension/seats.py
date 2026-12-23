@@ -191,8 +191,9 @@ def client(s, connectors):
     write(f"{d}/rdp.args", "\n".join(args) + "\n", 0o600)
     env = dict(os.environ, LD_PRELOAD=f"{DIR}/lease-shim.so", SDL_VIDEODRIVER="kmsdrm", SDL_KMSDRM_REQUIRE_DRM_MASTER="0",
                ZWEISITZER_DEVICES=f"{d}/devices", ZWEISITZER_CONNECTORS=" ".join(connectors))
-    sink = (seat(n) or s).get("sound")
-    if sink and any(x["name"] == sink for x in pactl("list", "sinks")): env["PULSE_SINK"] = sink
+    # Always named: without it the sound may go where an earlier stream of sdl-freerdp3 was moved to.
+    sink = sound_of(seat(n) or s)
+    if sink: env["PULSE_SINK"] = sink
     with open(f"{d}/client.log", "w") as log:
         return subprocess.Popen(["sdl-freerdp3", f"/args-from:file:{d}/rdp.args"], env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=log)
 
@@ -276,8 +277,17 @@ def pactl(*args):
     try: return json.loads(subprocess.run(["pactl", "-f", "json", *args], capture_output=True, text=True, timeout=3).stdout)
     except (ValueError, OSError, subprocess.TimeoutExpired): return []
 
+def sound_of(s, seats=None):
+    """The output a seat plays on: its own, else the one Desktop 1 uses (the default, unless another desktop has that)."""
+    sinks = [x["name"] for x in pactl("list", "sinks")]
+    if s.get("sound") in sinks: return s["sound"]
+    taken = {x.get("sound") for x in (load() if seats is None else seats)}
+    try: default = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired): default = ""
+    return next((k for k in [default] + sinks if k in sinks and k not in taken), None)
+
 def move_sound(n, sink):
-    """Move the sound of a running seat to another output (empty: same as Desktop 1)."""
+    """Move the sound of a running seat to another output."""
     for i in pactl("list", "sink-inputs"):
         p = i.get("properties", {}).get("application.process.id", "")
         if p and f"{run(n)}/rdp.args" in read(f"/proc/{p}/cmdline"):

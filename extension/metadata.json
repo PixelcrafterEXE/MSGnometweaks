@@ -4,5 +4,5 @@
   "description": "Use one PC as several desktops at the same time, each with its own monitors, keyboard, mouse and login screen. No second graphics card needed.",
   "url": "https://github.com/PixelcrafterEXE/zweisitzer",
   "shell-version": ["51"],
-  "version-name": "1.0"
+  "version-name": "1.0.1"
 }

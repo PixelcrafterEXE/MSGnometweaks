@@ -14,13 +14,17 @@ CSS = """.seat { padding: 12px; border-radius: 14px; background: alpha(currentCo
 class Window(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title="Zweisitzer", default_width=880, default_height=560)
-        header = Adw.HeaderBar(); add = Gtk.Button(label="Neuer Desktop"); add.connect("clicked", self.add_seat); header.pack_start(add)
+        # Plain boxes instead of Adw.HeaderBar and Adw.ToolbarView, whose bars move the window when dragged:
+        # it is a popup, without window buttons.
+        add = Gtk.Button(label="Neuer Desktop"); add.connect("clicked", self.add_seat)
+        header = Gtk.CenterBox(css_classes=["toolbar"], start_widget=add, center_widget=Gtk.Label(label="Zweisitzer", css_classes=["heading"]))
         self.row = Gtk.Box(spacing=12, margin_top=12, margin_bottom=12, margin_start=12, margin_end=12, homogeneous=True)
         self.banner = Adw.Banner(); self.banner.connect("button-clicked", self.setup)
-        view = Adw.ToolbarView(content=Gtk.ScrolledWindow(child=self.row, vexpand=True)); view.add_top_bar(header); view.add_top_bar(self.banner)
+        view = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        for w in (header, self.banner, Gtk.ScrolledWindow(child=self.row, vexpand=True)): view.append(w)
         self.hint = Gtk.Label(label="Geräte mit der Maus auf einen anderen Desktop ziehen. Tastaturen, Mäuse und Ton wechseln sofort, Monitore beim nächsten Einschalten.",
                               wrap=True, margin_bottom=12, margin_start=12, margin_end=12, css_classes=["dim-label"])
-        view.add_bottom_bar(self.hint)
+        view.append(self.hint)
         self.toasts = Adw.ToastOverlay(child=view); self.set_content(self.toasts)
         self.before, self.dragging, self.busy = None, False, False
         self.leaving, self.used = 0, False; self.refresh()
@@ -143,7 +147,7 @@ class Window(Adw.ApplicationWindow):
         if why: self.toast(why); return False
         S.save(seats)
         if kind == "sound":
-            for s in seats: S.move_sound(s["n"], s.get("sound", ""))
+            for s in seats: S.move_sound(s["n"], S.sound_of(s, seats))
         elif kind == "monitor" and any(S.pid(s["n"]) for s in seats): self.toast("Der Monitor wechselt beim nächsten Einschalten.")
         self.before = None; GLib.idle_add(lambda: self.refresh() and False)
         return True

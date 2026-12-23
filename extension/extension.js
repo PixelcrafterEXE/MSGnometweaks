@@ -26,6 +26,8 @@ export default class Zweisitzer extends Extension {
         });
         Main.panel.addToStatusArea('zweisitzer', this._button);
         this._mapped = global.window_manager.connect('map', (_wm, actor) => this._watch(actor.meta_window));
+        // Moved anyway (Super + drag, keyboard): back below the icon.
+        this._moved = global.display.connect('grab-op-end', (_d, w) => { if (w === this._window) this._later(w); });
         // Clicks on the top bar, dock or background don't take the focus away from the window.
         this._clicks = global.stage.connect('captured-event', (_s, e) => {
             if (this._window && e.type() === Clutter.EventType.BUTTON_PRESS) {
@@ -46,6 +48,7 @@ export default class Zweisitzer extends Extension {
     disable() {
         GLib.source_remove(this._timer);
         global.window_manager.disconnect(this._mapped);
+        global.display.disconnect(this._moved);
         global.stage.disconnect(this._clicks);
         this._forget();
         this._button.destroy();
@@ -92,8 +95,14 @@ export default class Zweisitzer extends Extension {
         if (w.get_transient_for() || (w.get_gtk_application_id() !== APP && w.get_wm_class() !== APP)) return;
         this._forget();
         this._window = w;
+        w.hide_from_window_list();      // no entry without an icon in the dash or the Alt+Tab switcher
         this._gone = w.connect('unmanaged', () => this._forget());
-        // Not right here: GNOME may be drawing, and crashes when windows are rearranged meanwhile.
+        this._later(w);
+    }
+
+    // Not right away: GNOME may be drawing, and crashes when windows are rearranged meanwhile.
+    _later(w) {
+        if (this._place) return;
         this._place = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
             this._place = 0;
             try { this._show(w); } catch (e) { logError(e, 'Zweisitzer'); }
@@ -104,6 +113,7 @@ export default class Zweisitzer extends Extension {
     _show(w) {
         const [x] = this._button.get_transformed_position(), r = w.get_frame_rect();
         const area = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex);
+        if (w.is_maximized()) w.unmaximize();
         const left = Math.round(x + this._button.width / 2 - r.width / 2);
         w.move_frame(true, Math.max(area.x + 6, Math.min(left, area.x + area.width - r.width - 6)), area.y + 6);
         w.make_above();
