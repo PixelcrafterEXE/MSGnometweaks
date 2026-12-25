@@ -136,7 +136,8 @@ since GNOME does that at every screen lock.
   closing that one closes them all.
 - Files: an add-on (`resources/addons/nautilus`) goes back and forward with a
   two-finger swipe, like browsers do. It needs the package nautilus-python, and Files
-  has to be restarted (`nautilus -q`).
+  has to be restarted (`nautilus -q`). It also turns new tabs of Files, e.g. from a
+  middle click, into tabs of this extension: Files hides its own ones in narrow windows.
 - Not changed: applications whose tabs are parts of one window (VS Code,
   Krita, FreeCAD, Arduino IDE...). Without tabs there would be no way to reach
   the other documents. Tor Browser is left alone, for the sake of anonymity.

@@ -1,6 +1,10 @@
-"""Made by Tiling Shell: swipe sideways with two fingers in Files to go back.
+"""Made by Tiling Shell, for Files.
 
-Like in a browser: it works where there is nothing to scroll in that direction.
+Swipe sideways with two fingers to go back, like in a browser: it works where there
+is nothing to scroll in that direction.
+
+New tabs, e.g. from a middle click, become windows, which Tiling Shell shows as tabs.
+Files hides its own tab bar in narrow windows: its tabs would be invisible there.
 """
 import gi
 
@@ -171,6 +175,40 @@ class Swipe:
         self.arrow = None
 
 
+def _find(widget, kind):
+    if isinstance(widget, kind):
+        return widget
+    child = widget.get_first_child()
+    while child:
+        found = _find(child, kind)
+        if found:
+            return found
+        child = child.get_next_sibling()
+    return None
+
+
+def _move_to_window(view, page):
+    """The same as dragging the tab out of the window"""
+    if view.get_n_pages() < 2 or page not in list(view.get_pages()):
+        return False
+    target = view.emit("create-window")
+    if target:
+        view.transfer_page(page, target, 0)
+    return False
+
+
+def _watch_tabs(window):
+    view = _find(window, Adw.TabView)
+    if view is None:
+        return
+    # Files is still busy with the new tab
+    view.connect(
+        "page-attached",
+        lambda v, page, _i: v.get_n_pages() > 1
+        and GLib.idle_add(_move_to_window, v, page),
+    )
+
+
 def _add_to(window):
     if type(window).__gtype__.name != "NautilusWindow":
         return
@@ -178,6 +216,7 @@ def _add_to(window):
         return
     window.tilingshell_swipe = Swipe(window)
     window.tilingshell_swipe.install_overlay()
+    _watch_tabs(window)
 
 
 def _start():
