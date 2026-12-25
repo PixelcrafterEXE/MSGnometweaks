@@ -1,0 +1,8 @@
+[submodule "touchpad-gestures/source"]
+	path = touchpad-gestures/source
+	url = https://github.com/HieuTNg/touchpad-gesture-customization
+	branch = main
+[submodule "app-hider/source"]
+	path = app-hider/source
+	url = https://github.com/LynithDev/gnome-app-hider
+	branch = master

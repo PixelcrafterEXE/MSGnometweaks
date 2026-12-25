@@ -76,30 +76,56 @@ uninstall_tiling() {
     run rm -rf "$EXT/tilingshell-winsnap@local" || return 1
 }
 
-# extensions by others, with my settings
-install_with_settings() { # FOLDER UUID DCONF-NAME
-    local path="/org/gnome/shell/extensions/$3/"
-    if [ -e "$EXT/$2" ]; then
-        echo "  Already installed, left as it is."
-    else
-        run mkdir -p "$EXT" || return 1
-        run cp -r "$1/extension" "$EXT/$2" || return 1
-        enable_later "$2"
-    fi
+# extensions by others: submodules, with my settings
+fetch() { # FOLDER
+    run git submodule --quiet update --init --remote "$1/source" && return
+    echo "  The newest version can't be fetched, trying the one that belongs to this commit."
+    run git submodule --quiet update --init "$1/source"
+}
+install_packed() { # UUID ZIP
+    local is_new=1
+    [ -e "$EXT/$1" ] && is_new=0
+    run gnome-extensions install --force "$2" || return 1
+    if ((is_new)); then enable_later "$1"; else note "Log out and back in to use the new version of $1."; fi
+}
+load_settings() { # FOLDER DCONF-NAME
+    local path="/org/gnome/shell/extensions/$2/"
     need dconf dconf || return 1
     if [ -n "$(dconf dump "$path")" ]; then
-        note "Your settings of $3 were kept. To use the ones from here: dconf load $path < $PWD/$1/settings.dconf"
+        if ! diff -q <(dconf dump "$path") "$1/settings.dconf" >/dev/null; then
+            note "Your settings of $2 were kept. To use the ones from here: dconf load $path < $PWD/$1/settings.dconf"
+        fi
     elif ((DRY)); then
         echo "  would run: dconf load $path < $1/settings.dconf"
     else
-        dconf load "$path" <"$1/settings.dconf" || return 1
+        dconf load "$path" <"$1/settings.dconf"
     fi
 }
+
 install_gestures() {
-    install_with_settings touchpad-gestures touchpad-gesture-customization@coooolapps.com touchpad-gesture-customization
+    local uuid=touchpad-gesture-customization@coooolapps.com src=touchpad-gestures/source
+    need git git && need npm npm && need glib-compile-schemas glib2 || return 1
+    fetch touchpad-gestures || return 1
+    run npm --prefix $src ci --no-audit --no-fund --loglevel=error || return 1
+    run rm -rf $src/build || return 1
+    run npm --prefix $src exec -- tsc -p $src || return 1
+    run cp -r $src/extension/{assets,ui,schemas,stylesheet.css} $src/metadata.json $src/build/ || return 1
+    run gnome-extensions pack --force --out-dir=$src/build --extra-source={common,constants.js,prefs,src,assets,ui} $src/build || return 1
+    install_packed $uuid $src/build/$uuid.shell-extension.zip || return 1
+    load_settings touchpad-gestures touchpad-gesture-customization
 }
 uninstall_gestures() { run rm -rf "$EXT/touchpad-gesture-customization@coooolapps.com"; }
-install_app-hider() { install_with_settings app-hider app-hider@lynith.dev app-hider; }
+
+install_app-hider() {
+    local uuid=app-hider@lynith.dev out
+    need git git && need msgfmt gettext || return 1
+    fetch app-hider || return 1
+    out=$(mktemp -d)
+    run gnome-extensions pack --force --out-dir="$out" --extra-source=patches --podir=po app-hider/source || return 1
+    install_packed $uuid "$out/$uuid.shell-extension.zip" || return 1
+    rm -r "$out"
+    load_settings app-hider app-hider
+}
 uninstall_app-hider() { run rm -rf "$EXT/app-hider@lynith.dev"; }
 
 install_zweisitzer() {

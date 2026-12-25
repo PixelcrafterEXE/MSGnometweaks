@@ -49,7 +49,8 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | Part | Packages |
 |---|---|
 | `files` | `nautilus-python python-mistune` |
-| `tiling` | `npm glib2` |
+| `tiling`, `gestures` | `npm glib2` |
+| `app-hider` | `glib2 gettext` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
 | `studip-backup` | `restic rclone`, and `studip-fuse` from the AUR |
 
@@ -97,7 +98,7 @@ Turn off the original Tiling Shell while you use this one, they share their sett
 
 ## Touchpad gestures and App Hider
 
-Two extensions by others that belong to my setup, included with my settings:
+Two extensions by others that belong to my setup. They are submodules that follow the original repositories, together with my settings:
 
 - [**Touchpad Gesture Customization**](touchpad-gestures): three fingers sideways switch windows, up and down open the overview.
 - [**App Hider**](app-hider): hides applications from the app grid.
@@ -141,8 +142,8 @@ It is written for my own setup, so read its settings first.
 | Folder | License |
 |---|---|
 | `tilingshell-winsnap` | [GPL-3.0](tilingshell-winsnap/LICENSE), based on Tiling Shell by Domenico Ferraro |
-| `touchpad-gestures` | [GPL-3.0](touchpad-gestures/LICENSE), by HieuTNg |
-| `app-hider` | [GPL-2.0](app-hider/LICENSE), by LynithDev |
+| `touchpad-gestures` | submodule, GPL-3.0, by HieuTNg |
+| `app-hider` | submodule, GPL-2.0, by LynithDev |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by somebody else and parts of it, not covered by any license here |
