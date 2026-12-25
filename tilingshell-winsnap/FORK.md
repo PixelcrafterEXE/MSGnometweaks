@@ -73,7 +73,7 @@ tabs are minimized windows.
 | Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background. If the application can have only one window, that one is moved there |
 | Switch tab | Click, scroll on the bar (on a touchpad the highlight and the windows follow the fingers, and can be held between two tabs), Super+Ctrl+PageUp/PageDown; Ctrl+Tab and Ctrl+PageUp/PageDown in applications with their own tabs |
 | Go to the n-th tab | Ctrl+1…9; hold Ctrl to see the numbers |
-| Close tab | `×` or middle click; the pinch of the extension Touchpad Gesture Customization (`pinchGesture.ts`) |
+| Close tab | `×` or middle click, and the tab on its left takes over; the pinch of the extension Touchpad Gesture Customization (`pinchGesture.ts`) |
 | Close all the tabs | Right click on the icon in the dock |
 | See all the tabs of a window | The grid button of the bar, or push the pointer into the top right corner of the screen |
 | Tab groups (named, colored, collapsible) | Hold a dragged tab over the middle of another one until it is highlighted, or right click on a tab; click a group's name to collapse it, right click it for more. In the overview of the tabs: right click on a tab, or click a group's name |

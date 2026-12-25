@@ -777,7 +777,7 @@ export default class TabGroup {
         if (window === this._active && this._windows.length > 1) {
             const wasMinimized = window.minimized;
             const neighbour =
-                this._windows[index + 1] ?? this._windows[index - 1];
+                this._windows[index - 1] ?? this._windows[index + 1];
             this.switchTo(neighbour, hide);
             // the whole group was minimized, keep it like that
             if (wasMinimized) this._hide(neighbour);
@@ -1305,17 +1305,17 @@ export default class TabGroup {
             return;
         }
 
-        // prefer one that isn't about to be closed too
+        // the one on the left, preferably one that isn't about to be closed too
         const isClosing = (win: Meta.Window) =>
             Date.now() - (this._closing.get(win) ?? 0) < CLOSING_MS;
         const next =
-            this._windows.slice(index).find((win) => !isClosing(win)) ??
             this._windows
                 .slice(0, index)
                 .reverse()
                 .find((win) => !isClosing(win)) ??
-            this._windows[index] ??
-            this._windows[index - 1];
+            this._windows.slice(index).find((win) => !isClosing(win)) ??
+            this._windows[index - 1] ??
+            this._windows[index];
         if (!next) {
             this.dissolve(false);
             return;
