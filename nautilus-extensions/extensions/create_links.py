@@ -13,7 +13,7 @@ import gi
 
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GLib, GObject, Gtk, Nautilus  # noqa: E402
+from gi.repository import Gdk, Gio, GLib, GObject, Gtk, Nautilus  # noqa: E402
 
 
 def _path(f):
@@ -98,7 +98,9 @@ class CreateLinks(GObject.GObject, Nautilus.MenuProvider):
         # its entry is taken out of the menu by tidy_menu.py
         link = Nautilus.MenuItem(name="CreateLinks::link", label="Create Link")
         link.connect("activate", self._on_create_builtin)
-        items = [link, sym]
+        # Files ignores the action while its own entry is turned off in the preferences
+        is_on = Gio.Settings.new("org.gnome.nautilus.preferences").get_boolean("show-create-link")
+        items = [link, sym] if is_on else [sym]
         if not any(f.is_directory() for f in files):
             hard = Nautilus.MenuItem(name="CreateLinks::hard", label="Create Hard Link")
             hard.connect("activate", self._on_create, "hard", paths)

@@ -421,6 +421,16 @@ class Renderer:
             data, _etag = file.load_bytes_finish(result)
         except GLib.Error:
             return
+        head = data.get_data()[:12]
+        if head[:4] == b"GIF8" or head[8:] == b"WEBP":
+            try:
+                stream = Gio.MemoryInputStream.new_from_bytes(data)
+                animation = GdkPixbuf.PixbufAnimation.new_from_stream(stream, None)
+                if not animation.is_static_image():
+                    _Player(picture, animation)
+                    return
+            except GLib.Error:
+                pass  # try it as a still image
         try:
             texture = Gdk.Texture.new_from_bytes(data)
         except GLib.Error:
@@ -431,6 +441,63 @@ class Renderer:
                 _log(f"{file.get_basename()}: {error.message}")
                 return
         picture.set_paintable(texture)
+
+
+class _Player:
+    """Plays an animated image, only while it can be seen"""
+
+    def __init__(self, picture, animation):
+        self.frames = animation.get_iter(None)
+        self.timer = 0
+        self._draw(picture)
+        # the picture owns the player (through its signals), not the reverse
+        self.picture = picture.weak_ref()
+        picture.connect("map", self._on_map)
+        picture.connect("unmap", self._on_unmap)
+        if picture.get_mapped():
+            self._on_map(picture)
+
+    def _draw(self, picture):
+        # a copy: the next frame is drawn into the same memory
+        picture.set_paintable(Gdk.Texture.new_for_pixbuf(self.frames.get_pixbuf().copy()))
+
+    def _on_map(self, _picture):
+        if not self.timer:
+            self._wait()
+
+    def _on_unmap(self, _picture):
+        if self.timer:
+            GLib.source_remove(self.timer)
+            self.timer = 0
+
+    def _wait(self):
+        delay = self.frames.get_delay_time()  # -1: the last frame stays
+        self.timer = GLib.timeout_add(max(delay, 20), self._on_time) if delay >= 0 else 0
+
+    def _on_time(self):
+        self.timer = 0
+        picture = self.picture()
+        if picture is None or not picture.get_mapped():
+            return False
+        if self._is_visible(picture):
+            if self.frames.advance(None):
+                self._draw(picture)
+            self._wait()
+        else:
+            self.timer = GLib.timeout_add(300, self._on_time)
+        return False
+
+    @staticmethod
+    def _is_visible(picture):
+        window = picture.get_root()
+        if not picture.get_settings().get_property("gtk-enable-animations") or window.is_suspended():
+            return False
+        scroller = picture.get_ancestor(Gtk.ScrolledWindow)
+        if scroller is None:
+            return True
+        found, bounds = picture.compute_bounds(scroller)
+        return not found or (bounds.get_y() < scroller.get_height()
+                             and bounds.get_y() + bounds.get_height() > 0)
 
 
 # -- the panel ------------------------------------------------------------------

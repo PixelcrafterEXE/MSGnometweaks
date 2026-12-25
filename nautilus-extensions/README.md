@@ -52,7 +52,7 @@ client and a throwaway server in Docker, separate from your own account.
   changes them, the swatches simply stop appearing. Debug log:
   `~/.cache/nautilus-folder-colors.log` (set `DEBUG = False` to disable).
 - `readme_panel.py` wraps the file list of each tab, so it relies on Files internals
-  too: if they change, the panel stops appearing. Images from the internet are shown
+  too: if they change, the panel stops appearing. GIFs play while they are visible. Images from the internet are shown
   as links and never loaded. Layout and size are kept in
   `~/.config/nautilus-readme-panel.json`.
 - The icons in `folder-colors/` are recolored copies of the Adwaita `folder.svg`
