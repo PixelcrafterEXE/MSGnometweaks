@@ -10,7 +10,7 @@ Personal nautilus-python extensions for GNOME Files (tested on Nautilus 51).
 | `open_terminal_here.py` | **Open Terminal Here** (Ptyxis) |
 | `open_claude_here.py` | **Open Claude Code Here** (runs `claude` in Ptyxis, drops to a shell afterwards) |
 | `cloud_mode.py` | **Switch to Mount / Switch to Mirror**: cloud only, or a synced copy (see below) |
-| `readme_panel.py` | Shows a folder's **README.md** rendered beside or above its files. Buttons in the panel open the file, switch between side and top, and hide it (**Show README** in the folder's right-click menu brings it back) |
+| `readme_panel.py` | Shows a folder's **README.md** rendered beside or above its files. Drag its edge to resize it, or all the way to hide it; the slim tab at the edge, **Shift+F9** or **Show README** in the right-click menu brings it back. Buttons open the file and switch between side and top |
 | `tab_shortcuts.py` | **Super+Ctrl+Down** moves the current tab into its own window |
 
 ## Install

@@ -1,1 +1,139 @@
+<div align="center">
+
 # MSGnometweaks
+
+**Tweaks that make GNOME work the way I want it to**
+
+README files next to your files, Windows-style window snapping, tabs for every application,
+and several people on one PC.
+
+![GNOME 51](https://img.shields.io/badge/GNOME-51-4a86cf?logo=gnome&logoColor=white)
+![Wayland](https://img.shields.io/badge/Wayland-only-ffbc00?logo=wayland&logoColor=white)
+![Arch Linux](https://img.shields.io/badge/tested_on-Manjaro-35bfa4?logo=manjaro&logoColor=white)
+
+<img src="docs/readme.gif" width="840" alt="The README panel in Files is resized, dragged to the edge to hide it, opened again, and moved above the files">
+
+</div>
+
+## Install
+
+```sh
+git clone https://github.com/PixelcrafterEXE/MSGnometweaks
+cd MSGnometweaks
+./install.sh
+```
+
+The installer shows a menu, and says at the end what is left to do, such as logging out. Every part works without the others.
+
+| Part | What you get | Needs administrator rights |
+|---|---|:-:|
+| [`files`](#files) | README panel, folder colors, and more for the Files app | |
+| [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
+| [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
+| [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
+| [`studip-fuse`](#studip) | your Stud.IP courses as a folder | for the package |
+| [`studip-backup`](#studip) | a backup of them, twice a day | ✓ |
+| [`nextcloud-sidebar`](nextcloud-sidebar) | removes Nextcloud from the sidebar of Files | ✓ |
+
+```sh
+./install.sh files tiling         # only these
+./install.sh --all                # files, tiling, zweisitzer and wallpaper
+./install.sh --dry-run --all      # only show what would be done
+./install.sh --uninstall files    # remove again
+```
+
+<details>
+<summary><b>Packages to install first</b> (Arch, Manjaro)</summary>
+
+| Part | Packages |
+|---|---|
+| `files` | `nautilus-python python-mistune` |
+| `tiling` | `npm glib2` |
+| `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
+| `studip-fuse` | an AUR helper: pamac, paru or yay |
+| `studip-backup` | `restic rclone`, and `studip-fuse` |
+
+</details>
+
+## Files
+
+Extensions for the GNOME file manager.
+
+**README panel.** Shows the README of a folder beside or above its files, as in the picture at the top. Drag
+its edge to resize it, or all the way to hide it. The slim tab at the edge or <kbd>Shift</kbd>+<kbd>F9</kbd>
+brings it back. It remembers size and position, and never loads images from the internet.
+
+**Folder colors.** One click in the right-click menu:
+
+<img src="docs/colors.gif" width="840" alt="Two folders are colored from the right-click menu">
+
+**Also in the right-click menu:** symbolic and hard links, hide without renaming, open a terminal or Claude Code here,
+and switch a Nextcloud folder between a synced copy and the cloud only.
+
+[More about the Files extensions →](nautilus-extensions)
+
+## Tiling and tabs
+
+A fork of [Tiling Shell](https://github.com/domferr/tilingshell) that snaps windows like Windows does.
+The window behind fills the space that becomes free.
+
+<img src="docs/tiling.gif" width="800" alt="Three windows are arranged in quarters with Super and the arrow keys">
+
+Any window can become a tab of another one, across applications. A group moves and snaps as one window.
+
+<img src="docs/tabs.gif" width="800" alt="Three windows of different applications are joined into one window with tabs">
+
+| Keys | |
+|---|---|
+| <kbd>Super</kbd>+arrow | move to the next zone, maximize, minimize |
+| <kbd>Shift</kbd>+<kbd>Super</kbd>+arrow | expand into the next zone |
+| <kbd>Super</kbd>+<kbd>G</kbd> | join with the window behind |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>Page Up</kbd> / <kbd>Page Down</kbd> | previous or next tab |
+| <kbd>Super</kbd>+<kbd>Ctrl</kbd>+arrow | move the tab into the window next to it |
+
+Turn off the original Tiling Shell while you use this one, they share their settings.
+
+[All changes to the original →](tilingshell-winsnap/FORK.md)
+
+## Zweisitzer
+
+German for *two-seater*: several people use one PC at the same time, each with their own monitor, keyboard, mouse, sound and
+account. One graphics card is enough. Drag the hardware to a desktop and switch it on.
+
+<img src="docs/zwei.gif" width="800" alt="The Zweisitzer window opens from the top bar and a third desktop is added">
+
+It needs a second monitor and a setup with administrator rights. The window is in German at the moment.
+
+[Requirements, setup and limits →](zweisitzer)
+
+## Living Wallpaper
+
+<img src="docs/wallpaper.gif" width="640" alt="Fire and smoke move in a photo of a rocket launch">
+
+Animates the fire and smoke of one particular photo, and pauses whenever nobody can see it. It does nothing with other pictures.
+
+[Settings →](living-wallpaper)
+
+## Stud.IP
+
+[**studip-fuse**](studip-fuse) shows the files of your Stud.IP courses as a folder. It is a fork of
+[N-Coder/studip-fuse](https://github.com/N-Coder/studip-fuse) that runs on current Python and works with Stud.IP 6.
+
+[**studip-backup**](studip-backup) saves that folder with restic every 12 hours, and keeps files that were deleted from Stud.IP.
+It is written for my own setup, so read its settings first.
+
+## Good to know
+
+- Made for GNOME 51. The Files extensions and Tiling Shell rely on internals of GNOME, so an update can break them until they are adapted.
+- The full history of the former separate repositories is in this one.
+
+## Licenses
+
+| Folder | License |
+|---|---|
+| `tilingshell-winsnap` | [GPL-3.0](tilingshell-winsnap/LICENSE), based on Tiling Shell by Domenico Ferraro |
+| `studip-fuse` | [GPL-3.0](studip-fuse/LICENSE), based on the work of Niko Fink |
+| `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
+| `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
+| `living-wallpaper/*.png`, `docs/wallpaper.gif` | parts of a photo by somebody else, not covered by any license here |
+| everything else | no license yet |
