@@ -1,0 +1,595 @@
+#!/usr/bin/env python3
+"""Connect a Nextcloud: sign in, mount it, and choose the folders that are synced.
+
+Usage: cloud-mode setup
+
+Asks for everything, and changes nothing before the summary at the end. Can be run
+again to add folders. You sign in in the browser; the server makes a password for this
+computer only, which you can revoke in the security settings of your account.
+"""
+import base64
+import contextlib
+import glob
+import importlib.machinery
+import importlib.util
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+sys.dont_write_bytecode = True
+_loader = importlib.machinery.SourceFileLoader(
+    "cloud_mode_program", os.path.join(os.path.dirname(os.path.realpath(__file__)), "cloud-mode")
+)
+cloud = importlib.util.module_from_spec(importlib.util.spec_from_loader(_loader.name, _loader))
+_loader.exec_module(cloud)
+Stop = cloud.Stop
+
+AGENT = "cloud-mode (" + os.uname().nodename + ")"  # the name in the security settings
+LOGIN_SECONDS = 600
+unused = []  # sign-ins to revoke at the end, unless they are needed
+CONFIG_HOME = os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config")
+NEEDED = {
+    "rclone": "rclone",
+    "nextcloud": "nextcloud-client",
+    "fusermount3": "fuse3",
+    "fuser": "psmisc",
+    "systemctl": "systemd",
+}
+UNIT = """[Unit]
+Description=Mount of the Nextcloud {name} ({host})
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+TimeoutStartSec=15min
+ExecStart={rclone} mount {name}: {folder} \\
+    --umask 077 \\
+    --vfs-cache-mode full \\
+    --vfs-cache-max-age 24h \\
+    --vfs-cache-max-size 10G \\
+    --dir-cache-time 5m \\
+    --contimeout 10s \\
+    --timeout 60s \\
+    --low-level-retries 3
+ExecStop={fusermount} -uz {folder}
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=default.target
+"""
+
+
+# ---- asking
+
+
+def say(text=""):
+    print(text, flush=True)
+
+
+def ask(question, default=""):
+    try:
+        answer = input(f"{question} [{default}]: " if default else f"{question}: ").strip()
+    except EOFError:
+        raise Stop("Cancelled, nothing was changed.") from None
+    return answer or default
+
+
+def confirm(question, default=False):
+    answer = ask(question + (" (Y/n)" if default else " (y/N)")).lower()
+    return default if not answer else answer.startswith("y")
+
+
+def shorten(path):
+    home = os.path.expanduser("~")
+    return "~" + path[len(home) :] if path == home or path.startswith(home + "/") else path
+
+
+def is_inside(path, folder):
+    return path == folder or path.startswith(folder.rstrip("/") + "/")
+
+
+# ---- signing in
+
+
+def _request(url, data=None, headers=None):
+    request = urllib.request.Request(url, data=data, headers={"User-Agent": AGENT, **(headers or {})})
+    with urllib.request.urlopen(request, timeout=20) as answer:
+        return json.load(answer)
+
+
+def ask_server():
+    while True:
+        server = ask("Address of your Nextcloud, for example cloud.example.com")
+        if not server:
+            continue
+        if "://" not in server:
+            server = "https://" + server
+        server = re.sub(r"(/index\.php.*|/apps/.*|/login.*)$", "", server.rstrip("/"))
+        url = urllib.parse.urlparse(server)
+        if url.scheme != "https" and url.hostname not in ("localhost", "127.0.0.1"):
+            say("  Only https is possible: the password would be readable on the way.")
+            continue
+        try:
+            if _request(server + "/status.php").get("installed"):
+                return server
+            say("  This Nextcloud is not set up yet.")
+        except (OSError, ValueError, AttributeError) as error:
+            say(f"  No Nextcloud was found there ({error}).")
+
+
+def _ask_api(server, user, password, method, path):
+    login = base64.b64encode(f"{user}:{password}".encode()).decode()
+    headers = {"OCS-APIRequest": "true", "User-Agent": AGENT, "Authorization": "Basic " + login}
+    request = urllib.request.Request(f"{server}/ocs/v2.php/{path}?format=json", headers=headers, method=method)
+    with urllib.request.urlopen(request, timeout=20) as answer:
+        return json.load(answer)["ocs"]["data"]
+
+
+def sign_out(server, user, password):
+    try:
+        _ask_api(server, user, password, "DELETE", "core/apppassword")
+    except (OSError, ValueError, KeyError):
+        say("The access could not be revoked. Do that in the security settings of your Nextcloud.")
+
+
+def sign_in(server):
+    """Login flow v2: the server, the user and an app password"""
+    flow = _request(server + "/index.php/login/v2", data=b"")
+    say("\nSign in in the browser and grant the access. If no browser opens, use this address:")
+    say("  " + flow["login"])
+    with contextlib.suppress(OSError):
+        subprocess.Popen(["xdg-open", flow["login"]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    token = urllib.parse.urlencode({"token": flow["poll"]["token"]}).encode()
+    end = time.monotonic() + LOGIN_SECONDS
+    while time.monotonic() < end:
+        try:
+            answer = _request(flow["poll"]["endpoint"], data=token)
+            break
+        except urllib.error.HTTPError as error:
+            if error.code != 404:  # 404: not yet
+                raise Stop(f"Signing in failed ({error}).") from None
+        except OSError:
+            pass  # try again
+        time.sleep(2)
+    else:
+        raise Stop("Nobody signed in within 10 minutes.")
+    unused.append((server, answer["loginName"], answer["appPassword"]))
+    # the login name can be an email address, the paths need the user id
+    user_id = _ask_api(server, answer["loginName"], answer["appPassword"], "GET", "cloud/user")["id"]
+    say(f"Signed in as {user_id}.\n")
+    return user_id, answer["appPassword"]
+
+
+# ---- rclone and the mount
+
+
+def read_remotes():
+    """{name: (server, user)} of all Nextclouds in rclone"""
+    dump = subprocess.run(["rclone", "config", "dump"], capture_output=True, text=True, timeout=20, check=False)
+    if dump.returncode:
+        raise Stop("The configuration of rclone can't be read. Is it encrypted?")
+    remotes = {}
+    for name, remote in json.loads(dump.stdout or "{}").items():
+        match = re.match(r"(.*?)/remote\.php/", remote.get("url", ""))
+        if remote.get("type") == "webdav" and match:
+            remotes[name] = (match[1], remote.get("user", ""))
+    return remotes
+
+
+def add_remote(name, server, user, password):
+    path = subprocess.run(["rclone", "config", "file"], capture_output=True, text=True, check=True).stdout.split("\n")
+    path = [line for line in path if line.startswith("/")][-1]
+    # not as an argument: every user of this computer can read those
+    hidden = subprocess.run(["rclone", "obscure", "-"], input=password, capture_output=True, text=True, check=True)
+    url = f"{server}/remote.php/dav/files/{urllib.parse.quote(user)}"
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    old = ""
+    if os.path.exists(path):
+        with open(path, encoding="utf-8") as fh:
+            old = fh.read()
+    if old.startswith("# Encrypted rclone"):
+        raise Stop("The configuration of rclone is encrypted, which is not supported here.")
+    with open(os.open(path + ".new", os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as fh:
+        fh.write(old.rstrip("\n") + "\n\n" if old.strip() else "")
+        fh.write(f"[{name}]\ntype = webdav\nurl = {url}\nvendor = nextcloud\nuser = {user}\npass = {hidden.stdout.strip()}\n")
+    os.replace(path + ".new", os.path.realpath(path))
+
+
+def get_mountpoint(name):
+    return next((folder for remote, folder in cloud._read_mounts() if remote == name), None)
+
+
+def _quote_unit(path):
+    return '"' + path.replace("\\", "\\\\").replace('"', '\\"').replace("%", "%%").replace("$", "$$") + '"'
+
+
+def add_mount(name, server, folder):
+    unit = f"rclone-{name.lower()}.service"
+    path = os.path.join(CONFIG_HOME, "systemd", "user", unit)
+    os.makedirs(folder, exist_ok=True)
+    if not os.path.exists(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(
+                UNIT.format(
+                    name=name,
+                    host=urllib.parse.urlparse(server).hostname,
+                    folder=_quote_unit(folder),
+                    rclone=shutil.which("rclone"),
+                    fusermount=shutil.which("fusermount3"),
+                )
+            )
+    subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
+    subprocess.run(["systemctl", "--user", "enable", "--now", unit], capture_output=True, check=False)
+    end = time.monotonic() + 40
+    while get_mountpoint(name) is None:
+        if time.monotonic() > end:
+            raise Stop(f"The mount does not start. See: journalctl --user -u {unit}")
+        time.sleep(0.5)
+
+
+# ---- the client
+
+
+def _read_config():
+    try:
+        with open(cloud.CONFIG, encoding="utf-8") as fh:
+            return fh.read()
+    except FileNotFoundError:
+        return ""
+
+
+def read_accounts():
+    """{number: (server, user)} and [(number, local, target)] of the client"""
+    accounts, folders = cloud.read_client()
+    found = {}
+    for key, value in accounts.items():
+        match = re.fullmatch(r"(\d+)\\url", key)
+        if match:
+            found[match[1]] = (value.rstrip("/"), accounts.get(match[1] + "\\dav_user", ""))
+    pairs = [
+        (account, folder["localPath"].rstrip("/"), folder["targetPath"].strip("/"))
+        for (account, _), folder in folders.items()
+        if "localPath" in folder and "targetPath" in folder
+    ]
+    return found, pairs
+
+
+def find_client():
+    """The one that uses this configuration, another user or test may have its own"""
+    for path in glob.glob("/proc/[0-9]*/comm"):
+        folder = os.path.dirname(path)
+        with contextlib.suppress(OSError):
+            with open(path, encoding="utf-8") as fh:
+                if fh.read().strip() != "nextcloud" or os.stat(folder).st_uid != os.getuid():
+                    continue
+            with open(folder + "/environ", "rb") as fh:
+                env = dict(os.fsdecode(e).partition("=")[::2] for e in fh.read().split(b"\0") if e)
+            home = env.get("XDG_CONFIG_HOME") or os.path.join(env.get("HOME", ""), ".config")
+            pid = os.path.basename(folder)
+            if os.path.realpath(home) == os.path.realpath(CONFIG_HOME) and cloud._is_alive(pid):
+                return pid, env
+    return None
+
+
+def close_client():
+    client = find_client()
+    if client is None:
+        return
+    pid, env = client
+    subprocess.run(["nextcloud", "--quit"], env=env, capture_output=True, timeout=30, check=False)
+    end = time.monotonic() + cloud.QUIT_SECONDS
+    while cloud._is_alive(pid):
+        if time.monotonic() > end:
+            raise Stop("The Nextcloud client could not be closed. Is it busy?")
+        time.sleep(0.2)
+
+
+def start_client():
+    if find_client() is None:
+        quiet = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+        subprocess.Popen(["nextcloud", "--background"], cwd="/", start_new_session=True, **quiet)
+
+
+def add_account(server, user, password, target):
+    """The client does this itself, and keeps the password in the keyring. It only takes it
+    as an argument, so other users of this computer could see it for a moment.
+    It insists on an empty folder to sync, which is taken out again before it syncs."""
+    local = tempfile.mkdtemp(prefix=".cloud-mode-setup-", dir=os.path.expanduser("~"))
+    command = ["nextcloud", "--background", "--userid", user, "--apppassword", password, "--serverurl", server]
+    command += ["--localdirpath", local, "--remotedirpath", "/" + target]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, timeout=90, check=False)
+    except subprocess.TimeoutExpired:
+        raise Stop("The Nextcloud client did not finish. Is the keyring locked?") from None
+    finally:
+        shutil.rmtree(local, ignore_errors=True)
+    close_client()
+    account = next((number for number, value in read_accounts()[0].items() if value == (server, user)), None)
+    if account is None:
+        raise Stop("The Nextcloud client could not add the account. " + result.stderr.strip()[-300:])
+    numbers = [n for (a, n), folder in cloud.read_client()[1].items() if a == account and folder.get("localPath", "").rstrip("/") == local]
+    lines = _read_config().split("\n")
+    unwanted = tuple(f"{account}\\Folders\\{number}\\" for number in numbers)
+    with open(cloud.CONFIG, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(line for line in lines if not unwanted or not line.startswith(unwanted)))
+    return account
+
+
+def add_folders(account, pairs):
+    """Only while the client is closed"""
+    lines = _read_config().split("\n")
+    if "[Accounts]" not in lines:
+        raise Stop("The configuration of the Nextcloud client is not as expected.")
+    shutil.copyfile(cloud.CONFIG, cloud.CONFIG + ".before-setup")
+    numbers = [int(n) for n in re.findall(rf"(?m)^{account}\\Folders\\(\d+)\\", "\n".join(lines))]
+    new = []
+    for number, (local, target) in enumerate(pairs, max(numbers, default=0) + 1):
+        journal = ".sync_" + re.sub(r"\W", "", f"{os.urandom(6).hex()}") + ".db"
+        for key, value in (
+            ("ignoreHiddenFiles", "false"),
+            ("journalPath", journal),
+            ("localPath", cloud.quote_value(local + "/")),
+            ("paused", "false"),
+            ("targetPath", cloud.quote_value("/" + target)),
+            ("version", "2"),
+            ("virtualFilesMode", "off"),
+        ):
+            new.append(f"{account}\\Folders\\{number}\\{key}={value}")
+    at = lines.index("[Accounts]") + 1
+    with open(cloud.CONFIG + ".new", "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines[:at] + new + lines[at:]))
+    shutil.copymode(cloud.CONFIG, cloud.CONFIG + ".new")
+    os.replace(cloud.CONFIG + ".new", cloud.CONFIG)
+
+
+def allow_big_folders():
+    """Otherwise the client leaves out new folders over 500 MB until somebody confirms them"""
+    lines = [line for line in _read_config().split("\n") if not line.startswith("useNewBigFolderSizeLimit=")]
+    if "[General]" not in lines:
+        lines = ["[General]", *lines]
+    lines.insert(lines.index("[General]") + 1, "useNewBigFolderSizeLimit=false")
+    with open(cloud.CONFIG, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines))
+
+
+# ---- choosing
+
+
+def get_problem(local, target, account_pairs, all_locals, mounts):
+    """Why this pair is not possible, or None"""
+    for other in account_pairs:
+        if is_inside(target, other) or is_inside(other, target):
+            return f"“{other}” is synced already, and folders can't be synced inside of each other."
+    if not os.path.isabs(local) or local == "/" or is_inside(os.path.expanduser("~"), local):
+        return "Choose a folder inside of your home folder."
+    if os.path.lexists(local) and not os.path.isdir(local):
+        return "That is a file."
+    real = os.path.realpath(local)
+    for mount in mounts:
+        if is_inside(real, os.path.realpath(mount)) or is_inside(os.path.realpath(mount), real):
+            return f"That is not possible together with the mount {shorten(mount)}."
+    for other in all_locals:
+        if is_inside(real, os.path.realpath(other)) or is_inside(os.path.realpath(other), real):
+            return f"{shorten(other)} is used already, and folders can't be synced inside of each other."
+    return None
+
+
+def list_folders(remote, folder=""):
+    result = subprocess.run(
+        ["rclone", "lsjson", "--dirs-only", f"{remote}:{folder}"], capture_output=True, text=True, timeout=60, check=False
+    )
+    if result.returncode:
+        raise Stop("The folders in the cloud can't be read. " + result.stderr.strip()[-200:])
+    return sorted((entry["Name"] for entry in json.loads(result.stdout)), key=str.casefold)
+
+
+def get_size(remote, folder):
+    """In bytes, or None if that takes too long"""
+    with contextlib.suppress(subprocess.TimeoutExpired, ValueError, KeyError):
+        result = subprocess.run(
+            ["rclone", "size", "--json", f"{remote}:{folder}"], capture_output=True, text=True, timeout=30, check=False
+        )
+        return json.loads(result.stdout)["bytes"]
+    return None
+
+
+def choose_pairs(remote, account_pairs, all_locals, mounts):
+    folders = list_folders(remote)
+    say("Folders in the cloud:")
+    for number, name in enumerate(folders, 1):
+        used = next((" (synced already)" for other in account_pairs if is_inside(other, name)), "")
+        say(f"  {number:2}) {name}{used}")
+    say("\nWhich of them do you want to have on this computer? Everything else stays available in the mount.")
+    pairs, needed = [], 0
+    home = os.path.expanduser("~")
+    while True:
+        answer = ask("Number, or a path like Work/Reports (Enter = done)")
+        if not answer:
+            return pairs
+        if answer.isdigit() and 1 <= int(answer) <= len(folders):
+            target = folders[int(answer) - 1]
+        else:
+            target = os.path.normpath(answer.strip("/"))
+            if target.startswith("..") or target == ".":
+                say("  That is not a folder in the cloud.")
+                continue
+            above, name = os.path.split(target)
+            try:
+                exists = name in (list_folders(remote, above) if above else folders)
+            except Stop:
+                exists = False
+            if not exists:
+                say(f"  “{target}” is not in the cloud.")
+                continue
+        local = os.path.expanduser(ask("  Folder on this computer", shorten(os.path.join(home, os.path.basename(target)))))
+        local = os.path.normpath(local)
+        problem = get_problem(
+            local, target, account_pairs + [t for _, t in pairs], all_locals + [p for p, _ in pairs], mounts
+        )
+        if problem:
+            say("  " + problem)
+            continue
+        say("  Reading its size…")
+        size = get_size(remote, target)
+        above = local
+        while not os.path.isdir(above):
+            above = os.path.dirname(above)
+        free = shutil.disk_usage(above).free - cloud.SPARE_BYTES - needed
+        if size is None:
+            if not confirm("  It is large, its size is not known. Use it anyway?"):
+                continue
+        elif size > free:
+            say(f"  It has {size / 1024**3:.1f} GB, there is only space for {max(free, 0) / 1024**3:.1f} GB.")
+            continue
+        else:
+            say(f"  {size / 1024**3:.2f} GB")
+        if os.path.isdir(local) and os.listdir(local):
+            say(f"  {shorten(local)} is not empty. What is in it will be uploaded to “{target}” too. Files with the same")
+            say("  name and different content are kept twice, one of them marked as a conflict.")
+            if not confirm("  Merge them?"):
+                continue
+        needed += size or 0
+        pairs.append((local, target))
+
+
+# ---- all together
+
+
+def choose_connection():
+    """(remote, server, user, password), the last one only after signing in"""
+    remotes = read_remotes()
+    if remotes:
+        say("Already connected:")
+        names = list(remotes)
+        for number, name in enumerate(names, 1):
+            say(f"  {number}) {name}: {remotes[name][1]} on {urllib.parse.urlparse(remotes[name][0]).netloc}")
+        while True:
+            answer = ask("Number, or n to sign in to another one", "n")
+            if answer == "n":
+                break
+            if answer.isdigit() and 1 <= int(answer) <= len(names):
+                name = names[int(answer) - 1]
+                return (name, *remotes[name], None)
+    server = ask_server()
+    user, password = sign_in(server)
+    for name, connection in remotes.items():
+        if connection == (server, user):
+            return name, server, user, password
+    while True:
+        name = ask("Short name for it", "Nextcloud")
+        if not re.fullmatch(r"[A-Za-z][\w-]*", name):
+            say("  Only letters, digits, - and _.")
+        elif name.lower() in map(str.lower, read_remotes()):
+            say("  There is one with this name.")
+        else:
+            return name, server, user, password
+
+
+def setup():
+    missing = [package for command, package in NEEDED.items() if not shutil.which(command)]
+    if missing:
+        raise Stop("Please install first: " + " ".join(missing))
+    say("This connects a Nextcloud. It is mounted, and you choose the folders that are also synced to this computer.\n")
+    remote, server, user, password = choose_connection()
+
+    accounts, client_pairs = read_accounts()
+    account = next((number for number, value in accounts.items() if value == (server, user)), None)
+    if account is None and password is None:
+        say("The Nextcloud client does not know this account yet, so please sign in once more.")
+        new_user, password = sign_in(server)
+        if new_user != user:
+            raise Stop(f"That was {new_user}, not {user}. Nothing was changed.")
+
+    is_new_remote = remote not in read_remotes()
+    mountpoint = None if is_new_remote else get_mountpoint(remote)
+    has_mount = mountpoint is not None
+    while mountpoint is None:
+        mountpoint = os.path.normpath(os.path.expanduser(ask("Folder for the mount", f"~/{remote}")))
+        if not is_inside(mountpoint, os.path.expanduser("~")) or mountpoint == os.path.expanduser("~"):
+            say("  Choose a folder inside of your home folder.")
+        elif os.path.lexists(mountpoint) and (not os.path.isdir(mountpoint) or os.listdir(mountpoint)):
+            say("  It has to be empty.")
+        elif any(is_inside(mountpoint, p) or is_inside(p, mountpoint) for _, p, _ in client_pairs):
+            say("  It can't be in a synced folder.")
+        else:
+            continue
+        mountpoint = None
+
+    say()
+    if is_new_remote:
+        add_remote(remote, server, user, password)  # needed to read the folders
+    applied = False
+    try:
+        pairs = choose_pairs(
+            remote,
+            [target for number, _, target in client_pairs if number == account],
+            [local for _, local, _ in client_pairs],
+            [mountpoint, *(folder for _, folder in cloud._read_mounts())],
+        )
+        limit = "useNewBigFolderSizeLimit=false" not in _read_config().split("\n")
+        big = bool(pairs) and limit and confirm("Also download folders over 500 MB without asking each time?", True)
+
+        say("\nSummary")
+        say(f"  Mount:  {shorten(mountpoint)}" + (" (as before)" if has_mount else ""))
+        for local, target in pairs:
+            say(f"  Synced: {target}  ↔  {shorten(local)}")
+        if has_mount and not pairs:
+            say("Nothing to change.")
+            return
+        if not confirm("Set it up like this?", True):
+            raise Stop("Cancelled, nothing was changed.")
+        applied = True
+        if is_new_remote or (pairs and account is None):
+            unused.clear()
+    finally:
+        if is_new_remote and not applied:
+            subprocess.run(["rclone", "config", "delete", remote], capture_output=True, check=False)
+
+    if not has_mount:
+        say("Mounting…")
+        add_mount(remote, server, mountpoint)
+    if pairs:
+        say("Setting up the Nextcloud client…")
+        for local, _ in pairs:
+            os.makedirs(local, exist_ok=True)
+        close_client()
+        try:
+            if account is None:
+                account = add_account(server, user, password, pairs[0][1])
+            add_folders(account, pairs)
+            if big:
+                allow_big_folders()
+        finally:
+            start_client()
+        time.sleep(3)
+        known = {(local, target) for _, local, target in read_accounts()[1]}
+        lost = [target for local, target in pairs if (local, target) not in known]
+        if lost:
+            raise Stop("The Nextcloud client did not keep these folders: " + ", ".join(lost) + ". Run the setup again.")
+    say("\nDone." + (" The client downloads the folders now." if pairs else ""))
+    say("In Files, right-click an item in them: Nextcloud > Switch to Mount or Switch to Mirror.")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1:
+        sys.exit(__doc__)
+    try:
+        setup()
+    except KeyboardInterrupt:
+        sys.exit("\nCancelled.")
+    except (Stop, OSError, subprocess.SubprocessError, KeyError, ValueError) as error:
+        sys.exit(f"\n{error}")
+    finally:
+        for access in unused:
+            sign_out(*access)

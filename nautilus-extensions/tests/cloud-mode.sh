@@ -90,7 +90,7 @@ until_ok '[ -f fresh/new/late/l.txt ]' 100; ok $? 0 "into a folder that was made
 ok "$(id P/fresh/new/late)" "$L1" "also on the server"
 "$CM" move "$D/M/Out/single.txt" "$D/L/single.txt"; ok "$?:$(cat single.txt)" 4:s "something is there: Files asks"
 put later.txt server; "$CM" move "$D/M/Out/hidden.txt" "$D/L/later.txt"; R=$?; ok "$([ $R = 1 ] || [ $R = 4 ] && curl -s -u "admin:$PW" "$DAV/P/later.txt")" server "not synced yet: the one in the cloud is not replaced"
-until_ok '[ -f later.txt ]' 80
+until_ok '[ -f later.txt ]' 160 # the client may take a minute to look
 "$CM" move "$D/M/P/later.txt" "$D/L/later.txt"; ok "$?:$(cat later.txt)" 1:server "onto itself: refused"
 "$CM" move "$D/M/Out" "$D/L/x"; ok "$?" 0 "the whole folder"
 until_ok '[ -d x/again ]' 80; printf 'build\n' >.sync-exclude.lst; "$CM" move "$D/M/P/x/build" "$D/L/build"; ok $? 3 "excluded from the sync: left to Files"

@@ -6,7 +6,7 @@ cd "$(dirname "$0")"
 mkdir -p ~/.local/share/nautilus-python/extensions ~/.local/share/folder-colors
 cp extensions/*.py ~/.local/share/nautilus-python/extensions/
 mkdir -p ~/.local/bin
-install -m 755 bin/cloud-mode ~/.local/bin/
+install -m 755 bin/cloud-mode bin/cloud-mode-setup ~/.local/bin/
 # lets the server move files, see src/cloud-move.c; Files copies them without it
 if command -v cc >/dev/null && pkg-config --exists gio-2.0 2>/dev/null; then
     mkdir -p ~/.local/lib

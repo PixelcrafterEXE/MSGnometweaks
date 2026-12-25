@@ -6,6 +6,7 @@ mount:  only the cloud has it. In its place is a link into the rclone mount.
 
 Usage: cloud-mode mount|mirror|status PATH...
        cloud-mode move SOURCE DESTINATION
+       cloud-mode setup
 
 An item is taken out of the sync with a line in .sync-exclude.lst. The client must
 have read that before the local copy is gone: it would take that for a deletion, and
@@ -71,7 +72,19 @@ def _read_mounts():
     return mounts
 
 
-def _read_pairs():
+def _unquote(value):
+    """QSettings puts values with a comma or similar in quotes"""
+    if len(value) > 1 and value[0] == value[-1] == '"':
+        return re.sub(r"\\(.)", r"\1", value[1:-1])
+    return value
+
+
+def quote_value(value):
+    return '"' + re.sub(r'(["\\])', r"\\\1", value) + '"' if re.search(r'[",;=\\]', value) else value
+
+
+def read_client():
+    """The accounts as they are in the file, {(account, number): folder}"""
     config = configparser.RawConfigParser(strict=False)
     config.optionxform = str
     config.read(CONFIG, encoding="utf-8")
@@ -80,7 +93,12 @@ def _read_pairs():
     for key, value in accounts.items():
         match = re.fullmatch(r"(\d+)\\Folders\\([^\\]+)\\(\w+)", key)
         if match:
-            folders.setdefault(match.group(1, 2), {})[match[3]] = value
+            folders.setdefault(match.group(1, 2), {})[match[3]] = _unquote(value)
+    return accounts, folders
+
+
+def _read_pairs():
+    accounts, folders = read_client()
     if not folders:
         return []
 
@@ -522,6 +540,9 @@ def _wake_client(destination):
 
 
 def main():
+    if sys.argv[1:] == ["setup"]:
+        program = os.path.join(os.path.dirname(os.path.realpath(__file__)), "cloud-mode-setup")
+        os.execv(program, [program])
     if len(sys.argv) == 4 and sys.argv[1] == "move":
         try:
             sys.exit(move(*sys.argv[2:]))

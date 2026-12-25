@@ -23,11 +23,12 @@ cd MSGnometweaks
 ./install.sh
 ```
 
-The installer shows a menu, and says at the end what is left to do, such as logging out. Every part works without the others.
+The installer shows a menu, and says at the end what is left to do, such as logging out. Every part works without the others, only `cloud` brings `files` with it.
 
 | Part | What you get | Needs administrator rights |
 |---|---|:-:|
 | [`files`](#files) | README panel, folder colors, and more for the Files app | |
+| [`cloud`](nautilus-extensions/README.md#mirror-and-mount) | connects a Nextcloud: sign in, choose the folders to sync, mount the rest | |
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
@@ -39,7 +40,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 
 ```sh
 ./install.sh files tiling         # only these
-./install.sh --all                # all that need no administrator rights
+./install.sh --all                # all that need no administrator rights and no answers
 ./install.sh --dry-run --all      # only show what would be done
 ./install.sh --uninstall files    # remove again
 ```
@@ -50,6 +51,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | Part | Packages |
 |---|---|
 | `files` | `nautilus-python python-mistune gcc glib2` |
+| `cloud` | those of `files`, `nextcloud-client rclone fuse3 psmisc zenity` |
 | `tiling`, `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |

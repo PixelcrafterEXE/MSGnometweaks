@@ -47,9 +47,22 @@ copy for a deletion. Files that are only on this computer (e.g. an excluded `.gi
 listed first, with the choice to cancel. `.sync-exclude.lst` is synced too, so another
 computer that syncs the same folder stops updating the item as well.
 
+**Setting it up**: `./install.sh cloud` in the repository, or `cloud-mode setup`, asks for everything in the terminal:
+
+1. You sign in to your Nextcloud in the browser. It makes a password for this computer only, which
+   you can revoke in the security settings of your account. One that is in rclone already can be used too.
+2. You choose the folder for the mount, which shows the whole cloud (rclone, as a systemd user service).
+3. You choose the folders to sync and where they go on this computer. It checks the free space, and asks before it
+   merges with a folder that has something in it.
+4. It shows a summary, and changes nothing before you agree. If you don't, it also revokes the new password.
+
+Run it again to add more folders. The client is closed for a moment while its folders are added; the previous
+configuration is kept as `nextcloud.cfg.before-setup`. The password is stored by rclone in `rclone.conf`
+(only obscured, but readable by you only) and by the client in the keyring.
+
 Also without Files: `cloud-mode mount|mirror|status PATH...`. Requires the Nextcloud
 client, rclone, `fuser` (psmisc), and zenity. `tests/cloud-mode.sh` tests it with the real
-client and a throwaway server in Docker, separate from your own account.
+client and a throwaway server in Docker, separate from your own account, and `tests/cloud-setup.sh` the setup.
 
 ## Notes
 

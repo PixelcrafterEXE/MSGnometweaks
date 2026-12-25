@@ -2,7 +2,7 @@
 # One installer for everything in this repository.
 #   ./install.sh                      choose from a menu
 #   ./install.sh files tiling         install these parts
-#   ./install.sh --all                every part that needs no administrator rights
+#   ./install.sh --all                every part that needs no administrator rights and no answers
 #   ./install.sh --uninstall files    remove parts again
 #   ./install.sh --list | --dry-run PART...
 set -euo pipefail
@@ -14,10 +14,11 @@ DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.deskt
 PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files tiling gestures app-hider pinned zweisitzer wallpaper studip-backup nextcloud-sidebar)
+PARTS=(files cloud tiling gestures app-hider pinned zweisitzer wallpaper studip-backup nextcloud-sidebar)
 USER_PARTS=(files tiling gestures app-hider pinned zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
+    [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
     [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
@@ -50,8 +51,22 @@ install_files() {
 uninstall_files() {
     local f
     for f in nautilus-extensions/extensions/*.py; do run rm -f "$FILES_EXT/$(basename "$f")"; done
-    run rm -f "$HOME/.local/bin/cloud-mode" "$HOME/.local/lib/cloud-move.so" || return 1
+    run rm -f "$HOME/.local/bin/cloud-mode" "$HOME/.local/bin/cloud-mode-setup" "$HOME/.local/lib/cloud-move.so" || return 1
     note "Folders that you colored keep their icons in ~/.local/share/folder-colors."
+}
+
+install_cloud() {
+    need rclone rclone && need nextcloud nextcloud-client && need fusermount3 fuse3 && need fuser psmisc || return 1
+    # Files and its menu come first
+    cmp -s nautilus-extensions/bin/cloud-mode-setup "$HOME/.local/bin/cloud-mode-setup" || install_files || return 1
+    if ((!DRY)) && [ ! -t 0 ]; then
+        note "Connect your Nextcloud in a terminal: ~/.local/bin/cloud-mode setup"
+        return 0
+    fi
+    run "$HOME/.local/bin/cloud-mode" setup
+}
+uninstall_cloud() {
+    note "Your mounts and synced folders stay. Remove folders and accounts in the Nextcloud client, and a mount with: systemctl --user disable --now rclone-NAME.service"
 }
 
 install_tiling() {
