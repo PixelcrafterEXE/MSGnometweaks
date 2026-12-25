@@ -14,11 +14,13 @@ DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.deskt
 PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files tiling zweisitzer wallpaper studip-backup nextcloud-sidebar)
-USER_PARTS=(files tiling zweisitzer wallpaper)
+PARTS=(files tiling gestures app-hider zweisitzer wallpaper studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling gestures app-hider zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
+    [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
+    [app-hider]="App Hider: hides applications from the app grid"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
     [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
@@ -73,6 +75,32 @@ uninstall_tiling() {
     fi
     run rm -rf "$EXT/tilingshell-winsnap@local" || return 1
 }
+
+# extensions by others, with my settings
+install_with_settings() { # FOLDER UUID DCONF-NAME
+    local path="/org/gnome/shell/extensions/$3/"
+    if [ -e "$EXT/$2" ]; then
+        echo "  Already installed, left as it is."
+    else
+        run mkdir -p "$EXT" || return 1
+        run cp -r "$1/extension" "$EXT/$2" || return 1
+        enable_later "$2"
+    fi
+    need dconf dconf || return 1
+    if [ -n "$(dconf dump "$path")" ]; then
+        note "Your settings of $3 were kept. To use the ones from here: dconf load $path < $PWD/$1/settings.dconf"
+    elif ((DRY)); then
+        echo "  would run: dconf load $path < $1/settings.dconf"
+    else
+        dconf load "$path" <"$1/settings.dconf" || return 1
+    fi
+}
+install_gestures() {
+    install_with_settings touchpad-gestures touchpad-gesture-customization@coooolapps.com touchpad-gesture-customization
+}
+uninstall_gestures() { run rm -rf "$EXT/touchpad-gesture-customization@coooolapps.com"; }
+install_app-hider() { install_with_settings app-hider app-hider@lynith.dev app-hider; }
+uninstall_app-hider() { run rm -rf "$EXT/app-hider@lynith.dev"; }
 
 install_zweisitzer() {
     need make base-devel && need cc base-devel && need wayland-scanner wayland || return 1
@@ -144,7 +172,7 @@ menu() {
     local answer word
     bold "MSGnometweaks"
     list
-    read -rp "Numbers or names, separated by spaces (a = 1-4, Enter = cancel): " answer || answer=
+    read -rp "Numbers or names, separated by spaces (a = 1-${#USER_PARTS[@]}, Enter = cancel): " answer || answer=
     for word in $answer; do
         if [[ $word == a ]]; then CHOSEN+=("${USER_PARTS[@]}")
         elif [[ $word =~ ^[0-9]+$ ]] && ((word >= 1 && word <= ${#PARTS[@]})); then CHOSEN+=("${PARTS[word - 1]}")

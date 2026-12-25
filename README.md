@@ -29,6 +29,8 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 |---|---|:-:|
 | [`files`](#files) | README panel, folder colors, and more for the Files app | |
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
+| [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
+| [`app-hider`](app-hider) | hides applications from the app grid | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
 | [`studip-backup`](studip-backup) | a backup of your Stud.IP courses, twice a day | ✓ |
@@ -36,7 +38,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 
 ```sh
 ./install.sh files tiling         # only these
-./install.sh --all                # files, tiling, zweisitzer and wallpaper
+./install.sh --all                # all that need no administrator rights
 ./install.sh --dry-run --all      # only show what would be done
 ./install.sh --uninstall files    # remove again
 ```
@@ -93,6 +95,15 @@ Turn off the original Tiling Shell while you use this one, they share their sett
 
 [All changes to the original →](tilingshell-winsnap/FORK.md)
 
+## Touchpad gestures and App Hider
+
+Two extensions by others that belong to my setup, included with my settings:
+
+- [**Touchpad Gesture Customization**](touchpad-gestures): three fingers sideways switch windows, up and down open the overview.
+- [**App Hider**](app-hider): hides applications from the app grid.
+
+Settings that you already have for them are kept.
+
 ## Zweisitzer
 
 German for *two-seater*: several people use one PC at the same time, each with their own monitor, keyboard, mouse, sound and
@@ -130,6 +141,8 @@ It is written for my own setup, so read its settings first.
 | Folder | License |
 |---|---|
 | `tilingshell-winsnap` | [GPL-3.0](tilingshell-winsnap/LICENSE), based on Tiling Shell by Domenico Ferraro |
+| `touchpad-gestures` | [GPL-3.0](touchpad-gestures/LICENSE), by HieuTNg |
+| `app-hider` | [GPL-2.0](app-hider/LICENSE), by LynithDev |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by somebody else and parts of it, not covered by any license here |

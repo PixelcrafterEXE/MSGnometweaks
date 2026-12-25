@@ -1,0 +1,2 @@
+[/]
+hidden-apps=['org.cachyos.KernelManager.desktop', 'micro.desktop', 'Alacritty.desktop', 'bssh.desktop', 'bvnc.desktop', 'avahi-discover.desktop', 'btop.desktop', 'arch-update-tray.desktop', 'qvidcap.desktop', 'qv4l2.desktop', 'org.freedesktop.MalcontentControl.desktop', 'org.gnome.Loupe.desktop', 'org.gnome.FileRoller.desktop', 'org.gnome.Papers.desktop', 'org.gnome.Decibels.desktop', 'solidworks2025.desktop', 'linguist.desktop', 'designer.desktop', 'assistant.desktop', 'qdbusviewer.desktop', 'torbrowser-settings.desktop']
