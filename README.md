@@ -45,6 +45,8 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 ./install.sh --uninstall files    # remove again
 ```
 
+There are no numbered versions: `main` is always the current one. To update, run `git pull` and the installer again.
+
 <details>
 <summary><b>Packages to install first</b> (Arch, Manjaro)</summary>
 

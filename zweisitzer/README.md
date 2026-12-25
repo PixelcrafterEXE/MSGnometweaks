@@ -17,14 +17,14 @@ The window is in German at the moment.
 
 ## Install
 
-Download `zweisitzer@local.shell-extension.zip` from the [releases](https://github.com/PixelcrafterEXE/MSGnometweaks/releases) and run:
+In the main folder of this repository:
 
 ```sh
-gnome-extensions install --force zweisitzer@local.shell-extension.zip      # then log out and back in
+./install.sh zweisitzer                   # then log out and back in
 gnome-extensions enable zweisitzer@local
 ```
 
-The package contains a helper compiled for 64-bit PCs (x86_64, glibc 2.38 or newer). To build it yourself, run `make install` instead of the first line.
+This compiles a small helper, hence the packages to build.
 
 Click the icon. The window offers the one-time setup, which asks for your password. [`extension/system/setup`](extension/system/setup)
 shows what it does: it turns on GNOME's remote login service, blocks its port from the network (with ufw), allows
