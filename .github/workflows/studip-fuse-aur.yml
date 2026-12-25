@@ -35,6 +35,7 @@ jobs:
         working-directory: studip-fuse
     steps:
       - name: Install tools
+        working-directory: /  # nothing is checked out yet
         run: |
           pacman -Syu --noconfirm --needed git openssh pacman-contrib \
             python-build python-installer python-setuptools python-wheel
