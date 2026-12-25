@@ -1,6 +1,7 @@
 """Context-menu entries for creating symbolic and hard links.
 
-On selected items:   Create Symlink / Create Hard Link  (next to the original)
+On selected items:   Links > Create Link / Create Symlink / Create Hard Link
+                     (next to the original; the first one is the one of Files)
 On folder background: Paste as Symlink / Paste as Hard Link  (from Ctrl+C clipboard)
 """
 import os
@@ -11,7 +12,8 @@ from urllib.parse import unquote, urlparse
 import gi
 
 gi.require_version("Gdk", "4.0")
-from gi.repository import Gdk, GLib, GObject, Nautilus  # noqa: E402
+gi.require_version("Gtk", "4.0")
+from gi.repository import Gdk, GLib, GObject, Gtk, Nautilus  # noqa: E402
 
 
 def _path(f):
@@ -79,6 +81,13 @@ class CreateLinks(GObject.GObject, Nautilus.MenuProvider):
     def _on_create(self, _item, kind, paths):
         _run(kind, paths)
 
+    def _on_create_builtin(self, _item):
+        app = Gtk.Application.get_default()
+        window = app.get_active_window() if app else None
+        focus = window.get_focus() if window else None
+        if focus is None or not focus.activate_action("view.create-link-in-place", None):
+            _notify("A link can't be created here.")
+
     def get_file_items(self, *args):
         files = args[-1]
         paths = [_path(f) for f in files]
@@ -86,12 +95,20 @@ class CreateLinks(GObject.GObject, Nautilus.MenuProvider):
             return []
         sym = Nautilus.MenuItem(name="CreateLinks::sym", label="Create Symlink")
         sym.connect("activate", self._on_create, "sym", paths)
-        items = [sym]
+        # its entry is taken out of the menu by tidy_menu.py
+        link = Nautilus.MenuItem(name="CreateLinks::link", label="Create Link")
+        link.connect("activate", self._on_create_builtin)
+        items = [link, sym]
         if not any(f.is_directory() for f in files):
             hard = Nautilus.MenuItem(name="CreateLinks::hard", label="Create Hard Link")
             hard.connect("activate", self._on_create, "hard", paths)
             items.append(hard)
-        return items
+        menu = Nautilus.Menu()
+        for item in items:
+            menu.append_item(item)
+        top = Nautilus.MenuItem(name="CreateLinks::menu", label="Links")
+        top.set_submenu(menu)
+        return [top]
 
     # ---- paste from clipboard --------------------------------------------
     def _on_paste(self, _item, kind, dest_dir):

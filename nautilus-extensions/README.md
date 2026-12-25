@@ -4,13 +4,14 @@ Personal nautilus-python extensions for GNOME Files (tested on Nautilus 51).
 
 | File | What it adds |
 |---|---|
-| `create_links.py` | **Create Symlink / Create Hard Link** on selected items; **Paste as Symlink / Paste as Hard Link** on the folder background (uses the Ctrl+C clipboard) |
+| `create_links.py` | **Links** submenu with **Create Link / Create Symlink / Create Hard Link** on selected items; **Paste as Symlink / Paste as Hard Link** on the folder background (uses the Ctrl+C clipboard) |
 | `hide_files.py` | **Hide / Unhide** via the folder's `.hidden` file (no renaming) |
 | `folder_colors.py` | Row of round **folder color swatches** at the top of the right-click menu (sets `metadata::custom-icon`) |
 | `open_terminal_here.py` | **Open Terminal Here** (Ptyxis) |
 | `open_claude_here.py` | **Open Claude Code Here** (runs `claude` in Ptyxis, drops to a shell afterwards) |
 | `cloud_mode.py` | **Switch to Mount / Switch to Mirror**: cloud only, or a synced copy (see below) |
 | `readme_panel.py` | Shows a folder's **README.md** rendered beside or above its files. Drag its edge to resize it, or all the way to hide it; the slim tab at the edge, **Shift+F9** or **Show README** in the right-click menu brings it back. Buttons open the file and switch between side and top |
+| `tidy_menu.py` | Hides built-in entries (**Email…**, and **Create Link**, which is in the Links submenu) |
 | `tab_shortcuts.py` | **Super+Ctrl+Down** moves the current tab into its own window |
 
 ## Install
@@ -28,6 +29,8 @@ nautilus -q   # restart Files
 For a Nextcloud that is both synced by the desktop client (*mirror*) and mounted with
 `rclone mount` (*mount*). Nothing is hard-coded: the folders come from
 `nextcloud.cfg`, and the rclone remote with the same server and user is found by itself.
+
+Both are in the **Nextcloud** submenu of the right-click menu.
 
 - **Switch to Mount**: adds the item to `.sync-exclude.lst`, moves the local copy to the
   trash and puts a link into the mount in its place. Paths stay valid.

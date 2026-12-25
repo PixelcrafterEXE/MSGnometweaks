@@ -68,7 +68,7 @@ brings it back. It remembers size and position, and never loads images from the 
 <img src="docs/colors.gif" width="840" alt="Two folders are colored from the right-click menu">
 
 **Also in the right-click menu:** symbolic and hard links, hide without renaming, open a terminal or Claude Code here,
-and switch a Nextcloud folder between a synced copy and the cloud only.
+and switch a Nextcloud folder between a synced copy and the cloud only. Entries that are only in the way are removed.
 
 [More about the Files extensions →](nautilus-extensions)
 
