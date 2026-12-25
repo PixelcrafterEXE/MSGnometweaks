@@ -1,0 +1,6 @@
+{
+  "uuid": "living-wallpaper@local",
+  "name": "Living Wallpaper",
+  "description": "Animates the exhaust and smoke of the rocket launch wallpaper. Only repaints those regions, and pauses whenever nobody can see them.",
+  "shell-version": ["51"]
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=Restic Backup Stud.IP (TUHH) to MSCloud
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=michael
+Group=michael
+ExecStart=/usr/local/bin/studip-backup.sh
+
+# Logs will automatically go to journald
+StandardOutput=journal
+StandardError=journal

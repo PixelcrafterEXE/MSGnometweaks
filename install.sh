@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# One installer for everything in this repository.
+#   ./install.sh                      choose from a menu
+#   ./install.sh files tiling         install these parts
+#   ./install.sh --all                every part that needs no administrator rights
+#   ./install.sh --uninstall files    remove parts again
+#   ./install.sh --list | --dry-run PART...
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+EXT="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
+FILES_EXT="$HOME/.local/share/nautilus-python/extensions"
+DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.desktop
+HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
+
+PARTS=(files tiling zweisitzer wallpaper studip-fuse studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling zweisitzer wallpaper)
+declare -A ABOUT=(
+    [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
+    [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
+    [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
+    [wallpaper]="Living Wallpaper: animates a rocket launch photo"
+    [studip-fuse]="Stud.IP courses as a folder (from the AUR)"
+    [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
+    [nextcloud-sidebar]="Hide Nextcloud from the sidebar of Files (administrator)"
+)
+
+DRY=0; MODE=install; CHOSEN=(); NOTES=(); FAILED=()
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+note() { NOTES+=("$*"); }
+run() { if ((DRY)); then printf '  would run: %s\n' "$*"; else "$@"; fi; }
+need() { # need COMMAND PACKAGE
+    command -v "$1" >/dev/null || { echo "  missing: $1 (Arch package: $2)" >&2; return 1; }
+}
+enable_later() {
+    note "Log out and back in, then: gnome-extensions enable $1"
+}
+
+# -- parts ----------------------------------------------------------------------
+
+install_files() {
+    python3 -c 'import mistune' 2>/dev/null || note "Install python-mistune, otherwise the README panel shows plain text."
+    [ -e /usr/lib/nautilus/extensions-4/libnautilus-python.so ] || note "Install nautilus-python, Files needs it for these extensions."
+    run nautilus-extensions/install.sh || return 1
+    note "Restart Files to load its extensions (closes its windows): nautilus -q"
+}
+uninstall_files() {
+    local f
+    for f in nautilus-extensions/extensions/*.py; do run rm -f "$FILES_EXT/$(basename "$f")"; done
+    run rm -f "$HOME/.local/bin/cloud-mode" || return 1
+    note "Folders that you colored keep their icons in ~/.local/share/folder-colors."
+}
+
+install_tiling() {
+    local uuid=tilingshell-winsnap@local first=1
+    need npm npm && need glib-compile-schemas glib2 && need glib-compile-resources glib2 || return 1
+    [ -e "$EXT/$uuid/extension.js" ] && first=0
+    run npm --prefix tilingshell-winsnap install --no-audit --no-fund --loglevel=error || return 1
+    run npm --prefix tilingshell-winsnap run --silent build || return 1
+    run tilingshell-winsnap/scripts/install-live.sh "$EXT/$uuid" || return 1
+    if ((first)); then
+        enable_later $uuid
+        note "Disable the original first, if you have it: gnome-extensions disable tilingshell@ferrarodomenico.com"
+    else
+        note "Tiling Shell was updated. Switch to it without a logout: npm --prefix tilingshell-winsnap run reload"
+    fi
+}
+uninstall_tiling() {
+    echo "  In its preferences, turn off \"Configure the applications\" first: that restores their settings."
+    if ((!DRY)); then
+        read -rp "  Done? [y/N] " answer || answer=n
+        [[ $answer == [yY]* ]] || { echo "  Skipped."; return 1; }
+    fi
+    run rm -rf "$EXT/tilingshell-winsnap@local" || return 1
+}
+
+install_zweisitzer() {
+    need make base-devel && need cc base-devel && need wayland-scanner wayland || return 1
+    run make -C zweisitzer install || return 1
+    enable_later zweisitzer@local
+}
+uninstall_zweisitzer() {
+    if [ -e "$EXT/zweisitzer@local/system/remove" ]; then
+        note "The system part of Zweisitzer was not removed. Before deleting $EXT/zweisitzer@local run: sudo bash $EXT/zweisitzer@local/system/remove"
+    fi
+}
+
+install_wallpaper() {
+    local uuid=living-wallpaper@local
+    run mkdir -p "$EXT/$uuid" || return 1
+    run cp --remove-destination living-wallpaper/{extension.js,metadata.json} living-wallpaper/*.png "$EXT/$uuid/" || return 1
+    enable_later $uuid
+    note "Living Wallpaper only moves with its own photo as the background, see living-wallpaper/README.md"
+}
+uninstall_wallpaper() { run rm -rf "$EXT/living-wallpaper@local"; }
+
+install_studip-fuse() {
+    local helper
+    for helper in pamac paru yay; do
+        command -v $helper >/dev/null || continue
+        case $helper in
+            pamac) run pamac build studip-fuse ;;
+            *) run $helper -S studip-fuse ;;
+        esac
+        return
+    done
+    echo "  No AUR helper found. See studip-fuse/README.md for other ways." >&2
+    return 1
+}
+uninstall_studip-fuse() { run sudo pacman -Rs studip-fuse; }
+
+install_studip-backup() {
+    need restic restic && need rclone rclone && need studip-fuse studip-fuse || return 1
+    local unit
+    unit=$(mktemp)
+    sed "s/^User=.*/User=$(id -un)/; s/^Group=.*/Group=$(id -gn)/" studip-backup/studip-backup.service >"$unit"
+    run sudo install -m 755 studip-backup/studip-backup.sh /usr/local/bin/ || return 1
+    run sudo install -m 644 "$unit" /etc/systemd/system/studip-backup.service || return 1
+    run sudo install -m 644 studip-backup/studip-backup.timer /etc/systemd/system/ || return 1
+    rm "$unit"
+    run sudo systemctl daemon-reload || return 1
+    run sudo systemctl enable --now studip-backup.timer || return 1
+}
+uninstall_studip-backup() {
+    run sudo systemctl disable --now studip-backup.timer || return 1
+    run sudo rm -f /usr/local/bin/studip-backup.sh /etc/systemd/system/studip-backup.{service,timer} || return 1
+    run sudo systemctl daemon-reload || return 1
+    note "The backups themselves were not touched."
+}
+
+install_nextcloud-sidebar() {
+    need pacman pacman || return 1
+    run sudo install -Dm 644 nextcloud-sidebar/nextcloud-hide-sidebar.hook "$HOOK" || return 1
+    if [ -e $DESKTOP_FILE ]; then
+        run sudo sed -i /^Implements=org.freedesktop.CloudProviders/d $DESKTOP_FILE || return 1
+    fi
+    note "Restart Files to update its sidebar (closes its windows): nautilus -q"
+}
+uninstall_nextcloud-sidebar() {
+    run sudo rm -f "$HOOK" || return 1
+    note "Reinstall nextcloud-client to get its entry in the sidebar back."
+}
+
+# -- choosing ---------------------------------------------------------------------
+
+list() {
+    local i
+    for i in "${!PARTS[@]}"; do printf '  %d) %-18s %s\n' $((i + 1)) "${PARTS[i]}" "${ABOUT[${PARTS[i]}]}"; done
+}
+menu() {
+    local answer word
+    bold "MSGnometweaks"
+    list
+    read -rp "Numbers or names, separated by spaces (a = 1-4, Enter = cancel): " answer || answer=
+    for word in $answer; do
+        if [[ $word == a ]]; then CHOSEN+=("${USER_PARTS[@]}")
+        elif [[ $word =~ ^[0-9]+$ ]] && ((word >= 1 && word <= ${#PARTS[@]})); then CHOSEN+=("${PARTS[word - 1]}")
+        else CHOSEN+=("$word"); fi
+    done
+}
+
+while (($#)); do
+    case $1 in
+        -h | --help) sed -n '2,7s/^# \{0,1\}//p' "$0"; list; exit ;;
+        --list) list; exit ;;
+        --all) CHOSEN+=("${USER_PARTS[@]}") ;;
+        --uninstall) MODE=uninstall ;;
+        --dry-run) DRY=1 ;;
+        -*) echo "Unknown option: $1" >&2; exit 2 ;;
+        *) CHOSEN+=("$1") ;;
+    esac
+    shift
+done
+if [ "$(id -u)" = 0 ]; then echo "Run this as yourself. It asks for sudo where it is needed." >&2; exit 2; fi
+((${#CHOSEN[@]})) || menu
+((${#CHOSEN[@]})) || { echo "Nothing chosen."; exit; }
+for part in "${CHOSEN[@]}"; do
+    [ -n "${ABOUT[$part]:-}" ] || { echo "Unknown part: $part" >&2; list >&2; exit 2; }
+done
+
+declare -A DONE=()
+for part in "${CHOSEN[@]}"; do
+    [ -z "${DONE[$part]:-}" ] || continue
+    DONE[$part]=1
+    bold "== $MODE $part"
+    # "set -e" does not work inside of a condition, so the steps return their errors
+    if ! "${MODE}_$part"; then FAILED+=("$part"); fi
+done
+if ((${#NOTES[@]})); then echo; bold "Still to do"; printf ' - %s\n' "${NOTES[@]}" | awk '!seen[$0]++'; fi
+if ((${#FAILED[@]})); then echo; bold "Not done: ${FAILED[*]}"; exit 1; fi

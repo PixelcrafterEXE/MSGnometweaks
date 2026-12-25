@@ -1,0 +1,10 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Path
+Target = usr/share/applications/com.nextcloud.desktopclient.nextcloud.desktop
+
+[Action]
+Description = Hiding Nextcloud from the Files sidebar...
+When = PostTransaction
+Exec = /usr/bin/sed -i /^Implements=org.freedesktop.CloudProviders/d /usr/share/applications/com.nextcloud.desktopclient.nextcloud.desktop
