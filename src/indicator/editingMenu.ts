@@ -24,16 +24,8 @@ export default class EditingMenu implements CurrentMenu {
             _('Menu'),
             this._indicator.path,
         );
-        openMenuBtn.connect('clicked', () => this._indicator.openMenu(false));
+        openMenuBtn.connect('clicked', () => this._indicator.openMenu());
         boxLayout.add_child(openMenuBtn);
-
-        const infoMenuBtn = createButton(
-            'info-symbolic',
-            _('Info'),
-            this._indicator.path,
-        );
-        infoMenuBtn.connect('clicked', () => this._indicator.openMenu(true));
-        boxLayout.add_child(infoMenuBtn);
 
         const saveBtn = createButton(
             'save-symbolic',
@@ -41,7 +33,6 @@ export default class EditingMenu implements CurrentMenu {
             this._indicator.path,
         );
         saveBtn.connect('clicked', () => {
-            this._indicator.menu.toggle();
             this._indicator.saveLayoutOnClick();
         });
         boxLayout.add_child(saveBtn);
@@ -52,7 +43,6 @@ export default class EditingMenu implements CurrentMenu {
             this._indicator.path,
         );
         cancelBtn.connect('clicked', () => {
-            this._indicator.menu.toggle();
             this._indicator.cancelLayoutOnClick();
         });
         boxLayout.add_child(cancelBtn);

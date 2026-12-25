@@ -1,6 +1,9 @@
 const node = `<node>
     <interface name="org.gnome.Shell.Extensions.TilingShell">
         <method name="openLayoutEditor" />
+        <method name="getTabGroups">
+            <arg type="s" direction="out" name="json" />
+        </method>
     </interface>
 </node>`;
 

@@ -36,19 +36,76 @@
         font-weight: 800;
         @include functions.fontsize(15pt);
     }
+}
 
-    .legend {
-        spacing: 12px;
+.layout-editor.deleting .editable-tile-preview-button:hover {
+    background-color: rgba(224, 27, 36, 0.4);
+}
+
+.layout-editor-toolbar {
+    background-color: #2e2e32;
+    color: #ffffff;
+    border-radius: 99px;
+    padding: 6px 10px;
+    spacing: 4px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.5);
+}
+
+.layout-editor-toolbar-button {
+    border-radius: 99px;
+    padding: 10px;
+    color: #ffffff;
+    transition-duration: 150ms;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.12);
     }
 
-    .kbd {
-        @include functions.fontsize(constants.$base_font_size);
-        font-weight: bold;
-        text-align: center;
-        font-family: monospace;
-        padding: calc(constants.$base-padding / 3) calc(constants.$base-padding * 2);
-        box-shadow: inset 0px -3px 0px 0px rgba(0, 0, 0, 0.2);
+    &:checked {
+        background-color: rgba(255, 255, 255, 0.24);
     }
+
+    &.suggested {
+        background-color: #3584e4;
+
+        &:hover {
+            background-color: #4a92e8;
+        }
+    }
+}
+
+.layout-editor-toolbar-separator {
+    width: 1px;
+    margin: 6px;
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+.layout-editor-tooltip {
+    background-color: #1b1b1e;
+    color: #ffffff;
+    border-radius: 10px;
+    padding: 6px 10px;
+    spacing: 10px;
+}
+
+.layout-editor-tooltip-shortcut {
+    font-weight: bold;
+    border-radius: 6px;
+    padding: 2px 8px;
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+.layout-editor-guide {
+    background-color: #ffffff;
+}
+
+.layout-editor-guide-label {
+    border-radius: 99px;
+    padding: 4px 12px;
+    font-weight: bold;
+    font-size: 18px;
+    color: #1c5fb0;
+    background-color: #ffffff;
 }
 
 .hover-line {

@@ -343,6 +343,95 @@ export default class TilingShellExtensionPreferences extends ExtensionPreference
         );
         behaviourGroup.add(syncLayoutRow);
 
+        // Tabs section
+        const tabsGroup = new Adw.PreferencesGroup({
+            title: _('Tabs'),
+            description: _(
+                'Group the windows of any application into tabs. Drag a window onto another one and hold it there to group them',
+            ),
+            headerSuffix: new Gtk.Switch({
+                vexpand: false,
+                valign: Gtk.Align.CENTER,
+            }),
+        });
+        Settings.bind(
+            Settings.KEY_ENABLE_SHELL_TABS,
+            tabsGroup.headerSuffix,
+            'active',
+        );
+        prefsPage.add(tabsGroup);
+        const tabsRows = [
+            this._buildSwitchRow(
+                Settings.KEY_DISABLE_NATIVE_TABS,
+                _('Disable the tabs of the applications'),
+                _(
+                    'Catch the shortcuts applications use to open and switch their own tabs, and use these tabs instead',
+                ),
+            ),
+            this._buildSwitchRow(
+                Settings.KEY_CONFIGURE_APPS,
+                _('Configure the applications'),
+                _(
+                    'Change the settings of Firefox, Chromium, Thunderbird, GIMP, OnlyOffice and Ptyxis to avoid their tabs, and hide the title bar of Ptyxis. Restart them to apply. Turn off to restore the original settings',
+                ),
+            ),
+            this._buildSwitchRow(
+                Settings.KEY_TAB_OVERVIEW_HOT_CORNER,
+                _('Tab overview from the top right corner'),
+                _(
+                    'Push the pointer into the corner to see all the tabs of the focused window',
+                ),
+            ),
+            this._buildSwitchRow(
+                Settings.KEY_HIDE_APP_BUTTONS,
+                _('Hide the window buttons of the applications'),
+                _(
+                    'Every window gets a tab bar with the window buttons, instead of the ones each application draws',
+                ),
+            ),
+            this._buildSwitchRow(
+                Settings.KEY_TAB_BAR_TITLE_ROW,
+                _('Window decorations above the tabs'),
+                _(
+                    'Show a title bar above the tabs, unless the application has one without buttons. Turn off to put the window buttons next to the tabs and save space',
+                ),
+            ),
+            this._buildSwitchRow(
+                Settings.KEY_AUTO_TAB_NEW_WINDOWS,
+                _('Open new windows as tabs'),
+                _(
+                    'A window that is opened by another one of the same application, or by the file manager, becomes a tab next to it',
+                ),
+            ),
+            ...(
+                [
+                    [Settings.SETTING_TAB_NEW, _('Open a new tab')],
+                    [Settings.SETTING_TAB_NEXT, _('Next tab')],
+                    [Settings.SETTING_TAB_PREV, _('Previous tab')],
+                    [
+                        Settings.SETTING_TAB_MERGE,
+                        _('Group with the window behind'),
+                    ],
+                    [
+                        Settings.SETTING_TAB_DETACH,
+                        _('Move the tab to its own window'),
+                    ],
+                ] as [string, string][]
+            ).map(([key, title]) =>
+                this._buildShortcutButtonRow(
+                    key,
+                    undefined,
+                    this.getSettings(),
+                    title,
+                    undefined,
+                ),
+            ),
+        ];
+        tabsRows.forEach((row) => {
+            Settings.bind(Settings.KEY_ENABLE_SHELL_TABS, row, 'sensitive');
+            tabsGroup.add(row);
+        });
+
         // Screen Edges section
         const activeScreenEdgesGroup = new Adw.PreferencesGroup({
             title: _('Screen Edges'),
@@ -655,6 +744,34 @@ export default class TilingShellExtensionPreferences extends ExtensionPreference
                 Settings.SETTING_MOVE_WINDOW_DOWN,
                 _('Move window to tile below'),
                 _('Move the focused window to the tile below'),
+                false,
+                true,
+            ],
+            [
+                Settings.SETTING_MOVE_TAB_RIGHT,
+                _('Move tab right'),
+                _('Into the window next to it, or else into a new one'),
+                false,
+                true,
+            ],
+            [
+                Settings.SETTING_MOVE_TAB_LEFT,
+                _('Move tab left'),
+                _('Into the window next to it, or else into a new one'),
+                false,
+                true,
+            ],
+            [
+                Settings.SETTING_MOVE_TAB_UP,
+                _('Move tab up'),
+                _('Into the window next to it, or else into a new one'),
+                false,
+                true,
+            ],
+            [
+                Settings.SETTING_MOVE_TAB_DOWN,
+                _('Move tab down'),
+                _('Into the window next to it, or else into a new one'),
                 false,
                 true,
             ],

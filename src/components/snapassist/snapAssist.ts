@@ -195,6 +195,11 @@ class SnapAssistContent extends St.BoxLayout {
         });
     }
 
+    // [winsnap fork]
+    public get isOpen(): boolean {
+        return this._showing && this._isEnlarged;
+    }
+
     private get _desiredY(): number {
         return this._isEnlarged
             ? Math.max(
@@ -420,6 +425,11 @@ export default class SnapAssist extends St.Widget {
         ease: boolean = false,
     ) {
         this._content.onMovingWindow(window, currPointerPos, ease);
+    }
+
+    // [winsnap fork] true if the layouts are shown, since the pointer is near
+    public get isOpen(): boolean {
+        return this._content.isOpen;
     }
 
     public close(ease: boolean = false) {

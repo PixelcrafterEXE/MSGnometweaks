@@ -393,7 +393,7 @@ export default class DefaultMenu implements CurrentMenu {
             this._indicator.path,
         );
         newLayoutBtn.connect('clicked', () =>
-            this._indicator.newLayoutOnClick(true),
+            this._indicator.newLayoutOnClick(),
         );
         buttonsBoxLayout.add_child(newLayoutBtn);
 

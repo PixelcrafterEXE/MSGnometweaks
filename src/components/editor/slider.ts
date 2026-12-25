@@ -3,6 +3,15 @@ import { GObject, St, Clutter, Mtk, Meta } from '../../gi/ext';
 import EditableTilePreview from './editableTilePreview';
 import { getScalingFactorOf } from '../../utils/ui';
 import { getEventCoords } from '../../utils/gnomesupport';
+import { Snap } from './snapping';
+
+/** Where the slider should be instead, or null to leave it there */
+export type SnapFunction = (
+    _coord: number,
+    _horizontal: boolean,
+    _space: [number, number],
+    _slider: Slider | null,
+) => Snap | null;
 
 export default class Slider extends St.Button {
     static { registerGObjectClass(this, {
@@ -10,6 +19,7 @@ export default class Slider extends St.Button {
             slide: {
                 param_types: [GObject.TYPE_INT], // movement
             },
+            released: {},
         },
         GTypeName: 'Slider',
     })};
@@ -21,7 +31,10 @@ export default class Slider extends St.Button {
     private _dragging: boolean;
     private _grab: any;
     private _horizontalDir: boolean;
-    private _lastEventCoord: { x: number; y: number } | null;
+    // from the pointer to the center, while it is dragged
+    private _grabOffset: number | null;
+    private readonly _snap: SnapFunction | null;
+    private _fraction: number | null = null;
 
     private _previousTiles: EditableTilePreview[];
     private _nextTiles: EditableTilePreview[];
@@ -35,6 +48,7 @@ export default class Slider extends St.Button {
         x: number,
         y: number,
         horizontal: boolean,
+        snap: SnapFunction | null = null,
     ) {
         super({
             styleClass: 'layout-editor-slider',
@@ -59,7 +73,8 @@ export default class Slider extends St.Button {
         this._maxTileCoord = Number.MIN_VALUE;
 
         this._dragging = false;
-        this._lastEventCoord = null;
+        this._grabOffset = null;
+        this._snap = snap;
         this.set_position(
             Math.round(Math.round(x - this.width / 2)),
             Math.round(y - this.height / 2),
@@ -71,6 +86,26 @@ export default class Slider extends St.Button {
 
     public get groupId(): number {
         return this._groupId;
+    }
+
+    public get isDragging(): boolean {
+        return this._dragging;
+    }
+
+    public get isHorizontal(): boolean {
+        return this._horizontalDir;
+    }
+
+    /** Where it divides the zones, in pixels */
+    public get center(): number {
+        return this._horizontalDir
+            ? this.x + this.width / 2
+            : this.y + this.height / 2;
+    }
+
+    /** The same in parts of the screen, if it is known exactly */
+    public get fraction(): number | null {
+        return this._fraction;
     }
 
     private get desiredWidth(): number {
@@ -345,7 +380,8 @@ export default class Slider extends St.Button {
         this._grab = global.stage.grab(this);
 
         const [stageX, stageY] = getEventCoords(event);
-        this._move(stageX, stageY);
+        this._grabOffset =
+            this.center - (this._horizontalDir ? stageX : stageY);
         return Clutter.EVENT_STOP;
     }
 
@@ -357,47 +393,57 @@ export default class Slider extends St.Button {
             }
 
             this._dragging = false;
-            this._lastEventCoord = null;
+            this._grabOffset = null;
+            this.emit('released');
         }
         this._setPreferredCursor();
         return Clutter.EVENT_STOP;
     }
 
     private _move(eventX: number, eventY: number) {
-        eventX = Math.round(eventX);
-        eventY = Math.round(eventY);
-        if (this._lastEventCoord !== null) {
-            const movement = {
-                x: this._horizontalDir ? eventX - this._lastEventCoord.x : 0,
-                y: this._horizontalDir ? 0 : eventY - this._lastEventCoord.y,
-            };
+        if (this._grabOffset === null) return;
+        const coord =
+            (this._horizontalDir ? eventX : eventY) + this._grabOffset;
 
-            // compute new sizes and validate them. If any size is not permitted,
-            // do not move slider and do not change any size
-            for (const prevTile of this._previousTiles) {
-                if (
-                    prevTile.rect.width + movement.x <
-                        EditableTilePreview.MIN_TILE_SIZE ||
-                    prevTile.rect.height + movement.y <
-                        EditableTilePreview.MIN_TILE_SIZE
-                )
-                    return;
-            }
-            for (const nextTile of this._nextTiles) {
-                if (
-                    nextTile.rect.width - movement.x <
-                        EditableTilePreview.MIN_TILE_SIZE ||
-                    nextTile.rect.height - movement.y <
-                        EditableTilePreview.MIN_TILE_SIZE
-                )
-                    return;
-            }
-            // all the computed new sizes of each previous and next tile are valid,
-            // we can update the slider position and the tiles size
-            this.set_position(this.x + movement.x, this.y + movement.y);
-            this.emit('slide', this._horizontalDir ? movement.x : movement.y);
-        }
-        this._lastEventCoord = { x: eventX, y: eventY };
+        // the zones on both sides must not get too small
+        const start = (tile: EditableTilePreview) =>
+            this._horizontalDir ? tile.rect.x : tile.rect.y;
+        const end = (tile: EditableTilePreview) =>
+            start(tile) +
+            (this._horizontalDir ? tile.rect.width : tile.rect.height);
+        const min =
+            Math.max(...this._previousTiles.map(start)) +
+            EditableTilePreview.MIN_TILE_SIZE;
+        const max =
+            Math.min(...this._nextTiles.map(end)) -
+            EditableTilePreview.MIN_TILE_SIZE;
+        if (min > max) return;
+
+        const size = this._horizontalDir
+            ? this.get_parent()!.width
+            : this.get_parent()!.height;
+        const snap =
+            this._snap?.(
+                coord,
+                this._horizontalDir,
+                [
+                    (min - EditableTilePreview.MIN_TILE_SIZE) / size,
+                    (max + EditableTilePreview.MIN_TILE_SIZE) / size,
+                ],
+                this,
+            ) ?? null;
+        const isAllowed = !!snap && snap.coord >= min && snap.coord <= max;
+        const target = isAllowed
+            ? snap.coord
+            : Math.max(min, Math.min(Math.round(coord), max));
+        const fraction = isAllowed ? snap.fraction : null;
+        const movement = Math.round(target - this.center);
+        if (movement === 0 && fraction === this._fraction) return;
+
+        this._fraction = fraction;
+        if (this._horizontalDir) this.set_x(this.x + movement);
+        else this.set_y(this.y + movement);
+        this.emit('slide', movement);
     }
 
     private _onDestroy(): void {
@@ -408,7 +454,7 @@ export default class Slider extends St.Button {
         this._maxTileCoord = Number.MIN_VALUE;
         this._previousTiles = [];
         this._nextTiles = [];
-        this._lastEventCoord = null;
-        this._endDragging();
+        this._grabOffset = null;
+        if (this._grab) this._endDragging();
     }
 }

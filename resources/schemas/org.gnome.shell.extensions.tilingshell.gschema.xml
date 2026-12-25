@@ -138,7 +138,7 @@
             <description>Add snap assistant and auto-tile buttons in the menu that shows up when you right click on a window title.</description>
         </key>
         <key name="override-alt-tab" type="b">
-            <default>true</default>
+            <default>false</default>
             <summary>Add tiled windows group to alt+tab menu</summary>
             <description>Add the tiled windows to the alt+tab menu to open all the tiled windows at once</description>
         </key>
@@ -219,6 +219,84 @@
             <description>When a layout is selected, apply it to all workspaces instead of just the active one.</description>
         </key>
 
+        <!-- tabs -->
+        <key name="enable-shell-tabs" type="b">
+            <default>true</default>
+            <summary>Enable tabs for all the windows</summary>
+            <description>Group the windows of any application into tabs, with a tab bar provided by the shell.</description>
+        </key>
+        <key name="disable-native-tabs" type="b">
+            <default>true</default>
+            <summary>Disable the tabs of the applications</summary>
+            <description>Catch the shortcuts used by the applications to open and switch their own tabs, and use the shell's tabs instead.</description>
+        </key>
+        <key name="auto-tab-new-windows" type="b">
+            <default>true</default>
+            <summary>Open new windows as tabs</summary>
+            <description>When a window opens another one of the same application, show it as a tab next to it.</description>
+        </key>
+        <key name="configure-apps" type="b">
+            <default>true</default>
+            <summary>Configure the applications to not use tabs</summary>
+            <description>Change the configuration of Firefox, Chromium, Thunderbird, GIMP, OnlyOffice and Ptyxis. The original values are restored when this is turned off.</description>
+        </key>
+        <key name="configured-apps" type="s">
+            <default>'{}'</default>
+            <summary>Configured applications</summary>
+            <description>What was changed by configure-apps and the original values.</description>
+        </key>
+        <key name="tab-overview-hot-corner" type="b">
+            <default>true</default>
+            <summary>Show the tabs from the top right corner</summary>
+            <description>Push the pointer into the top right corner of the screen to show all the tabs of the focused window.</description>
+        </key>
+        <key name="hide-app-buttons" type="b">
+            <default>true</default>
+            <summary>Hide the window buttons of the applications</summary>
+            <description>Every window gets a tab bar with the window buttons, and the applications do not show their own ones.</description>
+        </key>
+        <key name="original-button-layout" type="s">
+            <default>''</default>
+            <summary>Original button layout</summary>
+            <description>The system setting to restore when the buttons of the applications are shown again.</description>
+        </key>
+        <key name="tab-bar-title-row" type="b">
+            <default>true</default>
+            <summary>Show the window decorations above the tabs</summary>
+            <description>Show a title bar with the window buttons above the tabs. Otherwise the buttons are next to the tabs.</description>
+        </key>
+        <key name="native-tab-apps" type="as">
+            <default><![CDATA[[
+                'org.gnome.Nautilus=<Control>t',
+                'org.gnome.TextEditor=<Control>t',
+                'org.gnome.Epiphany=<Control>t',
+                'org.gnome.Ptyxis=<Control><Shift>t',
+                'org.gnome.Console=<Control><Shift>t',
+                'org.gnome.Terminal=<Control><Shift>t',
+                'com.mitchellh.ghostty=<Control><Shift>t',
+                'org.kde.konsole=<Control><Shift>t',
+                'org.kde.dolphin=<Control>t',
+                'kitty=<Control><Shift>t',
+                'firefox=<Control>t',
+                'org.mozilla.firefox=<Control>t',
+                'librewolf=<Control>t',
+                'chromium=<Control>t',
+                'org.chromium.Chromium=<Control>t',
+                'google-chrome=<Control>t',
+                'com.google.Chrome=<Control>t',
+                'brave-browser=<Control>t',
+                'com.brave.Browser=<Control>t',
+                'microsoft-edge=<Control>t',
+                'vivaldi-stable=<Control>t',
+                'gimp=',
+                'onlyoffice-desktopeditors=',
+                'org.mozilla.Thunderbird=',
+                'obsidian='
+            ]]]></default>
+            <summary>Applications with their own tabs</summary>
+            <description>List of "application id=shortcut", where shortcut is the one used by the application to open a new tab. It is empty if there is none.</description>
+        </key>
+
         <!-- keybindings -->
 		<key type="as" name="move-window-right">
 			<default><![CDATA[['<Super>Right']]]></default>
@@ -237,19 +315,19 @@
 			<summary>Move focused window to the tile below</summary>
 		</key>
 		<key type="as" name="span-window-right">
-			<default><![CDATA[['']]]></default>
+			<default><![CDATA[['<Super><Shift>Right']]]></default>
 			<summary>Span focused window to the tile to its right</summary>
 		</key>
 		<key type="as" name="span-window-left">
-			<default><![CDATA[['']]]></default>
+			<default><![CDATA[['<Super><Shift>Left']]]></default>
 			<summary>Span focused window to the tile to its left</summary>
 		</key>
 		<key type="as" name="span-window-up">
-			<default><![CDATA[['']]]></default>
+			<default><![CDATA[['<Super><Shift>Up']]]></default>
 			<summary>Span focused window to the tile above</summary>
 		</key>
 		<key type="as" name="span-window-down">
-			<default><![CDATA[['']]]></default>
+			<default><![CDATA[['<Super><Shift>Down']]]></default>
 			<summary>Span focused window to the tile below</summary>
 		</key>
 		<key type="as" name="span-window-all-tiles">
@@ -303,6 +381,42 @@
         <key type="as" name="cycle-layouts-backward">
             <default><![CDATA[['']]]></default>
             <summary>Cycle backwards through available workspace layouts</summary>
+        </key>
+        <key type="as" name="tab-new">
+            <default><![CDATA[['<Super>t']]]></default>
+            <summary>Open a new window of the focused application as a tab</summary>
+        </key>
+        <key type="as" name="tab-next">
+            <default><![CDATA[['<Super><Control>Page_Down']]]></default>
+            <summary>Switch to the next tab</summary>
+        </key>
+        <key type="as" name="tab-prev">
+            <default><![CDATA[['<Super><Control>Page_Up']]]></default>
+            <summary>Switch to the previous tab</summary>
+        </key>
+        <key type="as" name="tab-merge">
+            <default><![CDATA[['<Super>g']]]></default>
+            <summary>Group the focused window and the one behind it into tabs</summary>
+        </key>
+        <key type="as" name="move-tab-right">
+            <default><![CDATA[['<Super><Control>Right']]]></default>
+            <summary>Move the current tab into the window to its right</summary>
+        </key>
+        <key type="as" name="move-tab-left">
+            <default><![CDATA[['<Super><Control>Left']]]></default>
+            <summary>Move the current tab into the window to its left</summary>
+        </key>
+        <key type="as" name="move-tab-up">
+            <default><![CDATA[['<Super><Control>Up']]]></default>
+            <summary>Move the current tab into the window above</summary>
+        </key>
+        <key type="as" name="move-tab-down">
+            <default><![CDATA[['<Super><Control>Down']]]></default>
+            <summary>Move the current tab into the window below</summary>
+        </key>
+        <key type="as" name="tab-detach">
+            <default><![CDATA[['<Super><Shift>g']]]></default>
+            <summary>Move the current tab to its own window</summary>
         </key>
     </schema>
 

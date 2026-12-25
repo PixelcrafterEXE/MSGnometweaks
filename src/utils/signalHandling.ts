@@ -4,46 +4,34 @@ type ObjectWithSignals = {
 };
 
 export default class SignalHandling {
-    private readonly _signalsIds: {
-        [key: string]: { id: number; obj: ObjectWithSignals };
-    };
-
-    constructor() {
-        this._signalsIds = {};
-    }
+    // a list, since the same signal may be connected on many objects
+    private _signals: { id: number; obj: ObjectWithSignals }[] = [];
 
     public connect(
         obj: ObjectWithSignals,
         key: string,
         fun: (..._args: never[]) => void,
     ) {
-        const signalId = obj.connect(key, fun);
-        this._signalsIds[key] = { id: signalId, obj };
-
-        return signalId;
+        const id = obj.connect(key, fun);
+        this._signals.push({ id, obj });
+        return id;
     }
 
-    public disconnect(): boolean;
-    public disconnect(_obj: ObjectWithSignals): boolean;
-    public disconnect(obj?: ObjectWithSignals) {
-        if (!obj) {
-            const toDelete: string[] = [];
-            Object.keys(this._signalsIds).forEach((key) => {
-                this._signalsIds[key].obj.disconnect(this._signalsIds[key].id);
-                toDelete.push(key);
-            });
-            const result = toDelete.length > 0;
-            toDelete.forEach((key) => delete this._signalsIds[key]);
-            return result;
-        } else {
-            const keyFound = Object.keys(this._signalsIds).find(
-                (key) => this._signalsIds[key].obj === obj,
-            );
-            if (keyFound) {
-                obj.disconnect(this._signalsIds[keyFound].id);
-                delete this._signalsIds[keyFound];
+    /** Disconnect everything, or only what was connected on an object */
+    public disconnect(obj?: ObjectWithSignals): boolean {
+        const removed = this._signals.filter(
+            (signal) => !obj || signal.obj === obj,
+        );
+        this._signals = this._signals.filter(
+            (signal) => !removed.includes(signal),
+        );
+        removed.forEach((signal) => {
+            try {
+                signal.obj.disconnect(signal.id);
+            } catch (_unused) {
+                // the object is gone, and its signals with it
             }
-            return keyFound;
-        }
+        });
+        return removed.length > 0;
     }
 }

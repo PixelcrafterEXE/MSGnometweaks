@@ -7,6 +7,7 @@ import St from 'gi://St';
 import Graphene from 'gi://Graphene';
 import Atk from 'gi://Atk';
 import Pango from 'gi://Pango';
+import GdkPixbuf from 'gi://GdkPixbuf';
 
 export {
     Clutter,
@@ -20,4 +21,5 @@ export {
     Graphene,
     Atk,
     Pango,
+    GdkPixbuf,
 };

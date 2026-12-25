@@ -21,11 +21,44 @@ export enum FocusSwitchDirection {
     PREV,
 }
 
+const MOVE_TAB_KEYBINDINGS: [string, KeyBindingsDirection][] = [
+    [Settings.SETTING_MOVE_TAB_RIGHT, KeyBindingsDirection.RIGHT],
+    [Settings.SETTING_MOVE_TAB_LEFT, KeyBindingsDirection.LEFT],
+    [Settings.SETTING_MOVE_TAB_UP, KeyBindingsDirection.UP],
+    [Settings.SETTING_MOVE_TAB_DOWN, KeyBindingsDirection.DOWN],
+];
+
+const SPAN_KEYBINDINGS: [string, KeyBindingsDirection, string][] = [
+    [
+        Settings.SETTING_SPAN_WINDOW_RIGHT,
+        KeyBindingsDirection.RIGHT,
+        'move-to-monitor-right',
+    ],
+    [
+        Settings.SETTING_SPAN_WINDOW_LEFT,
+        KeyBindingsDirection.LEFT,
+        'move-to-monitor-left',
+    ],
+    [
+        Settings.SETTING_SPAN_WINDOW_UP,
+        KeyBindingsDirection.UP,
+        'move-to-monitor-up',
+    ],
+    [
+        Settings.SETTING_SPAN_WINDOW_DOWN,
+        KeyBindingsDirection.DOWN,
+        'move-to-monitor-down',
+    ],
+];
+
 export default class KeyBindings extends GObject.Object {
     static { registerGObjectClass(this, {
         GTypeName: 'KeyBindings',
         Signals: {
             'move-window': {
+                param_types: [Meta.Display.$gtype, GObject.TYPE_INT], // Meta.Display, KeyBindingsDirection
+            },
+            'move-tab': {
                 param_types: [Meta.Display.$gtype, GObject.TYPE_INT], // Meta.Display, KeyBindingsDirection
             },
             'span-window': {
@@ -100,44 +133,17 @@ export default class KeyBindings extends GObject.Object {
         // Disable native keybindings for Super + Left/Right
         this._overrideNatives(extensionSettings);
 
-        Main.wm.addKeybinding(
-            Settings.SETTING_SPAN_WINDOW_RIGHT,
-            extensionSettings,
-            Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL,
-            (display: Meta.Display) => {
-                this.emit('span-window', display, KeyBindingsDirection.RIGHT);
-            },
-        );
-
-        Main.wm.addKeybinding(
-            Settings.SETTING_SPAN_WINDOW_LEFT,
-            extensionSettings,
-            Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL,
-            (display: Meta.Display) => {
-                this.emit('span-window', display, KeyBindingsDirection.LEFT);
-            },
-        );
-
-        Main.wm.addKeybinding(
-            Settings.SETTING_SPAN_WINDOW_UP,
-            extensionSettings,
-            Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL,
-            (display: Meta.Display) => {
-                this.emit('span-window', display, KeyBindingsDirection.UP);
-            },
-        );
-
-        Main.wm.addKeybinding(
-            Settings.SETTING_SPAN_WINDOW_DOWN,
-            extensionSettings,
-            Meta.KeyBindingFlags.NONE,
-            Shell.ActionMode.NORMAL,
-            (display: Meta.Display) => {
-                this.emit('span-window', display, KeyBindingsDirection.DOWN);
-            },
+        // [winsnap fork] into the window next to it
+        MOVE_TAB_KEYBINDINGS.forEach(([name, direction]) =>
+            Main.wm.addKeybinding(
+                name,
+                extensionSettings,
+                Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL,
+                (display: Meta.Display) => {
+                    this.emit('move-tab', display, direction);
+                },
+            ),
         );
 
         Main.wm.addKeybinding(
@@ -345,6 +351,20 @@ export default class KeyBindings extends GObject.Object {
             desktopWm,
             'unmaximize',
         );
+
+        // [winsnap fork] Super + Shift + arrows move to another monitor in GNOME,
+        // move-window does so too at the edge of the screen
+        SPAN_KEYBINDINGS.forEach(([name, direction, native]) =>
+            this._overrideKeyBinding(
+                name,
+                (display: Meta.Display) => {
+                    this.emit('span-window', display, direction);
+                },
+                extensionSettings,
+                desktopWm,
+                native,
+            ),
+        );
     }
 
     private _overrideKeyBinding(
@@ -375,6 +395,9 @@ export default class KeyBindings extends GObject.Object {
 
     private _removeKeybindings() {
         this._restoreNatives();
+        MOVE_TAB_KEYBINDINGS.forEach(([name]) =>
+            Main.wm.removeKeybinding(name),
+        );
         Main.wm.removeKeybinding(Settings.SETTING_MOVE_WINDOW_RIGHT);
         Main.wm.removeKeybinding(Settings.SETTING_MOVE_WINDOW_LEFT);
         Main.wm.removeKeybinding(Settings.SETTING_MOVE_WINDOW_UP);
@@ -416,6 +439,9 @@ export default class KeyBindings extends GObject.Object {
         const desktopWm = new Gio.Settings({
             schema_id: 'org.gnome.desktop.wm.keybindings',
         });
+        SPAN_KEYBINDINGS.forEach(([, , native]) =>
+            SettingsOverride.get().restoreKey(desktopWm, native),
+        );
         SettingsOverride.get().restoreKey(desktopWm, 'maximize');
         SettingsOverride.get().restoreKey(desktopWm, 'unmaximize');
     }

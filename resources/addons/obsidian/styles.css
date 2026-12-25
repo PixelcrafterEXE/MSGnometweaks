@@ -1,0 +1,9 @@
+/* The tab bar of Tiling Shell takes the place of these */
+body.tilingshell-no-tabs:not(.is-fullscreen) .titlebar-button-container.mod-right,
+body.tilingshell-no-tabs .mod-root .workspace-tab-header-container {
+    display: none;
+}
+
+body.tilingshell-no-tabs {
+    --frame-right-space: 0px;
+}

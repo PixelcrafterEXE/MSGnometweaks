@@ -160,7 +160,10 @@ export default class EditableTilePreview extends TilePreview {
     }
 
     private _updateLabelText() {
-        this._btn.label = `${this.innerWidth}x${this.innerHeight}`;
+        const percent = (part: number) => `${Math.round(part * 1000) / 10}%`;
+        this._btn.label =
+            `${this.innerWidth}x${this.innerHeight}\n` +
+            `${percent(this._tile.width)} × ${percent(this._tile.height)}`;
     }
 
     private _onSliderMove(side: St.Side) {
@@ -168,9 +171,11 @@ export default class EditableTilePreview extends TilePreview {
         if (slider === null) return;
 
         const posHoriz =
+            slider.fraction ??
             (slider.x + slider.width / 2 - this._containerRect.x) /
             this._containerRect.width;
         const posVert =
+            slider.fraction ??
             (slider.y + slider.height / 2 - this._containerRect.y) /
             this._containerRect.height;
         switch (side) {

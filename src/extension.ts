@@ -52,6 +52,8 @@ import { LayoutSwitcherPopup } from './components/layoutSwitcher/layoutSwitcher'
 import { unmaximizeWindow } from './utils/gnomesupport';
 import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import { RaiseTogetherManager } from './components/raiseTogether/raiseTogetherManager';
+import { TabManager } from './components/tabs/tabManager';
+import AppConfigurator from './components/tabs/appConfigurator';
 
 const debug = logger('extension');
 
@@ -65,6 +67,7 @@ export default class TilingShellExtension extends Extension {
     private _resizingManager: ResizingManager | null;
     private _windowBorderManager: WindowBorderManager | null;
     private _raiseTogetherManager: RaiseTogetherManager | null;
+    private _tabManager: TabManager | null;
 
     constructor(metadata: ExtensionMetadata) {
         super(metadata);
@@ -77,6 +80,7 @@ export default class TilingShellExtension extends Extension {
         this._resizingManager = null;
         this._windowBorderManager = null;
         this._raiseTogetherManager = null;
+        this._tabManager = null;
     }
 
     createIndicator() {
@@ -175,6 +179,11 @@ export default class TilingShellExtension extends Extension {
         this._raiseTogetherManager = new RaiseTogetherManager();
         this._raiseTogetherManager.enable();
 
+        this._tabManager?.destroy();
+        AppConfigurator.extensionPath = this.path;
+        this._tabManager = new TabManager();
+        this._tabManager.enable();
+
         this.createIndicator();
 
         if (this._dbus) this._dbus.disable();
@@ -189,6 +198,11 @@ export default class TilingShellExtension extends Extension {
 
     public openLayoutEditor() {
         this._indicator?.openLayoutEditor();
+    }
+
+    /** D-Bus method, to find out why a window isn't shown */
+    public getTabGroups(): string {
+        return JSON.stringify(this._tabManager?.describe() ?? []);
     }
 
     private _createTilingManagers() {
@@ -257,6 +271,29 @@ export default class TilingShellExtension extends Extension {
                     dir: KeyBindingsDirection,
                 ) => {
                     this._onKeyboardMoveWin(dp, dir, false);
+                },
+            );
+            this._signals.connect(
+                this._keybindings,
+                'move-tab',
+                (
+                    kb: KeyBindings,
+                    dp: Meta.Display,
+                    dir: KeyBindingsDirection,
+                ) => {
+                    const tab = this._tabManager?.moveIntoNeighbour(
+                        dp.focus_window,
+                        dir,
+                        (window, target) =>
+                            this._tilingManagers[
+                                target.get_monitor()
+                            ]?.expandInto(target, window),
+                    );
+                    if (tab)
+                        this._tilingManagers[tab.get_monitor()]?.popOutTab(
+                            tab,
+                            dir,
+                        );
                 },
             );
             this._signals.connect(
@@ -782,9 +819,16 @@ export default class TilingShellExtension extends Extension {
     }
 
     disable(): void {
+        // ungroup the tabs first, since it moves windows
+        this._tabManager?.destroy();
+        this._tabManager = null;
+
         // disconnect signals
         this._signals?.disconnect();
         this._signals = null;
+
+        this._tilingManagers.forEach((manager) => manager.destroy());
+        this._tilingManagers = [];
 
        // bring back overridden keybindings
         this._keybindings?.destroy();

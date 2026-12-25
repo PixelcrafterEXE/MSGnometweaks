@@ -106,6 +106,7 @@ export default class Settings {
     static KEY_RAISE_TOGETHER = 'raise-together';
     static KEY_RAISE_TOGETHER_CURRENT_MONITOR_ONLY =
         'raise-together-current-monitor-only';
+
     static KEY_ACTIVE_SCREEN_EDGES = 'active-screen-edges';
     static KEY_TOP_EDGE_MAXIMIZE = 'top-edge-maximize';
     static KEY_OVERRIDE_WINDOW_MENU = 'override-window-menu';
@@ -127,11 +128,25 @@ export default class Settings {
     static KEY_ENABLE_SCREEN_EDGES_WINDOWS_SUGGESTIONS = 'enable-screen-edges-windows-suggestions';
     static KEY_EDGE_TILING_MODE = 'edge-tiling-mode';
     static KEY_SYNC_LAYOUT_ACROSS_WORKSPACES = 'sync-layout-across-workspaces';
+    static KEY_ENABLE_SHELL_TABS = 'enable-shell-tabs';
+    static KEY_DISABLE_NATIVE_TABS = 'disable-native-tabs';
+    static KEY_AUTO_TAB_NEW_WINDOWS = 'auto-tab-new-windows';
+    static KEY_NATIVE_TAB_APPS = 'native-tab-apps';
+    static KEY_CONFIGURE_APPS = 'configure-apps';
+    static KEY_CONFIGURED_APPS = 'configured-apps';
+    static KEY_TAB_BAR_TITLE_ROW = 'tab-bar-title-row';
+    static KEY_TAB_OVERVIEW_HOT_CORNER = 'tab-overview-hot-corner';
+    static KEY_HIDE_APP_BUTTONS = 'hide-app-buttons';
+    static KEY_ORIGINAL_BUTTON_LAYOUT = 'original-button-layout';
 
     static SETTING_MOVE_WINDOW_RIGHT = 'move-window-right';
     static SETTING_MOVE_WINDOW_LEFT = 'move-window-left';
     static SETTING_MOVE_WINDOW_UP = 'move-window-up';
     static SETTING_MOVE_WINDOW_DOWN = 'move-window-down';
+    static SETTING_MOVE_TAB_RIGHT = 'move-tab-right';
+    static SETTING_MOVE_TAB_LEFT = 'move-tab-left';
+    static SETTING_MOVE_TAB_UP = 'move-tab-up';
+    static SETTING_MOVE_TAB_DOWN = 'move-tab-down';
     static SETTING_SPAN_WINDOW_RIGHT = 'span-window-right';
     static SETTING_SPAN_WINDOW_LEFT = 'span-window-left';
     static SETTING_SPAN_WINDOW_UP = 'span-window-up';
@@ -149,6 +164,11 @@ export default class Settings {
     static SETTING_HIGHLIGHT_CURRENT_WINDOW = 'highlight-current-window';
     static SETTING_CYCLE_LAYOUTS = 'cycle-layouts';
     static SETTING_CYCLE_LAYOUTS_BACKWARD = 'cycle-layouts-backward';
+    static SETTING_TAB_NEW = 'tab-new';
+    static SETTING_TAB_NEXT = 'tab-next';
+    static SETTING_TAB_PREV = 'tab-prev';
+    static SETTING_TAB_MERGE = 'tab-merge';
+    static SETTING_TAB_DETACH = 'tab-detach';
 
     static initialize(settings: Gio.Settings) {
         if (this._is_initialized) return;
@@ -344,6 +364,66 @@ export default class Settings {
 
     static set ENABLE_AUTO_TILING(val: boolean) {
         set_boolean(Settings.KEY_ENABLE_AUTO_TILING, val);
+    }
+
+    static get ENABLE_SHELL_TABS(): boolean {
+        return get_boolean(Settings.KEY_ENABLE_SHELL_TABS);
+    }
+
+    static set ENABLE_SHELL_TABS(val: boolean) {
+        set_boolean(Settings.KEY_ENABLE_SHELL_TABS, val);
+    }
+
+    static get DISABLE_NATIVE_TABS(): boolean {
+        return get_boolean(Settings.KEY_DISABLE_NATIVE_TABS);
+    }
+
+    static set DISABLE_NATIVE_TABS(val: boolean) {
+        set_boolean(Settings.KEY_DISABLE_NATIVE_TABS, val);
+    }
+
+    static get AUTO_TAB_NEW_WINDOWS(): boolean {
+        return get_boolean(Settings.KEY_AUTO_TAB_NEW_WINDOWS);
+    }
+
+    static set AUTO_TAB_NEW_WINDOWS(val: boolean) {
+        set_boolean(Settings.KEY_AUTO_TAB_NEW_WINDOWS, val);
+    }
+
+    static get CONFIGURE_APPS(): boolean {
+        return get_boolean(Settings.KEY_CONFIGURE_APPS);
+    }
+
+    static get TAB_BAR_TITLE_ROW(): boolean {
+        return get_boolean(Settings.KEY_TAB_BAR_TITLE_ROW);
+    }
+
+    static get TAB_OVERVIEW_HOT_CORNER(): boolean {
+        return get_boolean(Settings.KEY_TAB_OVERVIEW_HOT_CORNER);
+    }
+
+    static get HIDE_APP_BUTTONS(): boolean {
+        return get_boolean(Settings.KEY_HIDE_APP_BUTTONS);
+    }
+
+    static get ORIGINAL_BUTTON_LAYOUT(): string {
+        return get_string(Settings.KEY_ORIGINAL_BUTTON_LAYOUT);
+    }
+
+    static set ORIGINAL_BUTTON_LAYOUT(val: string) {
+        set_string(Settings.KEY_ORIGINAL_BUTTON_LAYOUT, val);
+    }
+
+    static get CONFIGURED_APPS(): string {
+        return get_string(Settings.KEY_CONFIGURED_APPS);
+    }
+
+    static set CONFIGURED_APPS(val: string) {
+        set_string(Settings.KEY_CONFIGURED_APPS, val);
+    }
+
+    static get NATIVE_TAB_APPS(): string[] {
+        return Settings.gioSetting.get_strv(Settings.KEY_NATIVE_TAB_APPS);
     }
 
     static get RAISE_TOGETHER(): boolean {

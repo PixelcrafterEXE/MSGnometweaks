@@ -7,6 +7,8 @@ const excludedKeys: string[] = [
     Settings.KEY_SETTING_LAYOUTS_JSON,
     Settings.KEY_LAST_VERSION_NAME_INSTALLED,
     Settings.KEY_OVERRIDDEN_SETTINGS,
+    Settings.KEY_CONFIGURED_APPS,
+    Settings.KEY_ORIGINAL_BUTTON_LAYOUT,
 ];
 
 export default class SettingsExport {

@@ -95,7 +95,7 @@ export default class Indicator extends PanelMenu.Button {
         this.menu.toggle();
     }
 
-    public newLayoutOnClick(showLegendOnly: boolean) {
+    public newLayoutOnClick() {
         this.menu.close(true);
 
         const newLayout = new Layout(
@@ -109,23 +109,31 @@ export default class Indicator extends PanelMenu.Button {
         if (this._layoutEditor) {
             this._layoutEditor.layout = newLayout;
         } else {
-            this._layoutEditor = new LayoutEditor(
-                newLayout,
-                Main.layoutManager.monitors[Main.layoutManager.primaryIndex],
-                this._enableScaling,
-            );
+            this._openEditor(newLayout);
         }
         this._setState(IndicatorState.CREATE_NEW);
-        if (showLegendOnly) this.openMenu(true);
     }
 
-    public openMenu(showLegend: boolean) {
+    private _openEditor(layout: Layout) {
+        this._layoutEditor = new LayoutEditor(
+            layout,
+            Main.layoutManager.monitors[Main.layoutManager.primaryIndex],
+            this._enableScaling,
+            this._path,
+        );
+        const { toolbar } = this._layoutEditor;
+        toolbar.connect('layouts', () => this.openMenu());
+        toolbar.connect('cancel', () => this.cancelLayoutOnClick());
+        toolbar.connect('save', () => this.saveLayoutOnClick());
+    }
+
+    public openMenu() {
         if (this._editorDialog) return;
 
         this._editorDialog = new EditorDialog({
             enableScaling: this._enableScaling,
             onNewLayout: () => {
-                this.newLayoutOnClick(false);
+                this.newLayoutOnClick();
             },
             onDeleteLayout: (ind: number, lay: Layout) => {
                 GlobalState.get().deleteLayout(lay);
@@ -154,13 +162,7 @@ export default class Indicator extends PanelMenu.Button {
                 if (this._layoutEditor) {
                     this._layoutEditor.layout = layCopy;
                 } else {
-                    this._layoutEditor = new LayoutEditor(
-                        layCopy,
-                        Main.layoutManager.monitors[
-                            Main.layoutManager.primaryIndex
-                        ],
-                        this._enableScaling,
-                    );
+                    this._openEditor(layCopy);
                 }
 
                 this._setState(IndicatorState.EDITING_LAYOUT);
@@ -173,13 +175,12 @@ export default class Indicator extends PanelMenu.Button {
                 GlobalState.get().swapLayouts(fromIndex, toIndex);
             },
             path: this._path,
-            legend: showLegend,
         });
         this._editorDialog.open();
     }
 
     public openLayoutEditor() {
-        this.openMenu(false);
+        this.openMenu();
     }
 
     public saveLayoutOnClick() {
@@ -194,7 +195,7 @@ export default class Indicator extends PanelMenu.Button {
             GlobalState.get().addLayout(newLayout);
         else GlobalState.get().editLayout(newLayout);
 
-        this.menu.toggle();
+        this.menu.close(true);
 
         this._layoutEditor.destroy();
         this._layoutEditor = null;
@@ -209,7 +210,7 @@ export default class Indicator extends PanelMenu.Button {
         )
             return;
 
-        this.menu.toggle();
+        this.menu.close(true);
 
         this._layoutEditor.destroy();
         this._layoutEditor = null;
@@ -244,6 +245,11 @@ export default class Indicator extends PanelMenu.Button {
                         const symbol = event.get_key_symbol();
                         if (symbol === Clutter.KEY_Escape)
                             this.cancelLayoutOnClick();
+                        else if (
+                            symbol === Clutter.KEY_Return ||
+                            symbol === Clutter.KEY_KP_Enter
+                        )
+                            this.saveLayoutOnClick();
 
                         return Clutter.EVENT_PROPAGATE;
                     },

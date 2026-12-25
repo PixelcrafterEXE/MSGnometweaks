@@ -29,7 +29,6 @@ export default class EditorDialog extends ModalDialog.ModalDialog {
         onDeleteLayout: (_ind: number, _lay: Layout) => void;
         onSelectLayout: (_ind: number, _lay: Layout) => void;
         onNewLayout: () => void;
-        legend: boolean;
         onClose: () => void;
         path: string;
         onReorderLayout: (_fromIndex: number, _toIndex: number) => void;
@@ -62,169 +61,16 @@ export default class EditorDialog extends ModalDialog.ModalDialog {
         });
         this.contentLayout.add_child(this._layoutsBoxLayout);
 
-        if (!params.legend) {
-            this._drawLayouts({
-                layouts: GlobalState.get().layouts,
-                ...params,
-            });
-            /* this._signals.connect(GlobalState.get(), GlobalState.SIGNAL_LAYOUTS_CHANGED, () => {
-                this._drawLayouts({ layouts: GlobalState.get().layouts, ...params });
-            });*/
-        }
+        this._drawLayouts({
+            layouts: GlobalState.get().layouts,
+            ...params,
+        });
 
         this.addButton({
             label: _('Close'),
             default: true,
             key: Clutter.KEY_Escape,
             action: () => params.onClose(),
-        });
-
-        if (params.legend) {
-            this._makeLegendDialog({
-                onClose: params.onClose,
-                path: params.path,
-            });
-        }
-    }
-
-    private _makeLegendDialog(params: { onClose: () => void; path: string }) {
-        const suggestion1 = new St.BoxLayout();
-        // LEFT-CLICK to split a tile
-        suggestion1.add_child(
-            new St.Label({
-                text: 'LEFT CLICK',
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: 'button kbd',
-                xExpand: false,
-                pseudoClass: 'active',
-            }),
-        );
-        suggestion1.add_child(
-            new St.Label({
-                text: ` ${_('to split a tile')}.`,
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: '',
-                xExpand: false,
-            }),
-        );
-
-        const suggestion2 = new St.BoxLayout();
-        // LEFT-CLICK + CTRL to split a tile vertically
-        suggestion2.add_child(
-            new St.Label({
-                text: 'LEFT CLICK',
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: 'button kbd',
-                xExpand: false,
-                pseudoClass: 'active',
-            }),
-        );
-        suggestion2.add_child(
-            new St.Label({
-                text: ' + ',
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: '',
-                xExpand: false,
-            }),
-        );
-        suggestion2.add_child(
-            new St.Label({
-                text: 'CTRL',
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: 'button kbd',
-                xExpand: false,
-                pseudoClass: 'active',
-            }),
-        );
-        suggestion2.add_child(
-            new St.Label({
-                text: ` ${_('to split a tile vertically')}.`,
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: '',
-                xExpand: false,
-            }),
-        );
-
-        const suggestion3 = new St.BoxLayout();
-        // RIGHT-CLICK to delete a tile
-        suggestion3.add_child(
-            new St.Label({
-                text: 'RIGHT CLICK',
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: 'button kbd',
-                xExpand: false,
-                pseudoClass: 'active',
-            }),
-        );
-        suggestion3.add_child(
-            new St.Label({
-                text: ` ${_('to delete a tile')}.`,
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: '',
-                xExpand: false,
-            }),
-        );
-
-        const suggestion4 = new St.BoxLayout({
-            xExpand: true,
-            margin_top: 16,
-        });
-        // use indicator to save or cancel
-        suggestion4.add_child(
-            new St.Icon({
-                iconSize: 16,
-                yAlign: Clutter.ActorAlign.CENTER,
-                gicon: Gio.icon_new_for_string(
-                    `${params.path}/icons/indicator-symbolic.svg`,
-                ),
-                styleClass: 'button kbd',
-                pseudoClass: 'active',
-            }),
-        );
-        suggestion4.add_child(
-            new St.Label({
-                text: ` ${_('use the indicator button to save or cancel')}.`,
-                xAlign: Clutter.ActorAlign.CENTER,
-                yAlign: Clutter.ActorAlign.CENTER,
-                styleClass: '',
-                xExpand: false,
-            }),
-        );
-
-        const legend = new St.BoxLayout({
-            styleClass: 'legend',
-            ...widgetOrientation(true),
-        });
-        legend.add_child(suggestion1);
-        legend.add_child(suggestion2);
-        legend.add_child(suggestion3);
-        legend.add_child(suggestion4);
-
-        this.contentLayout.destroy_all_children();
-        this.contentLayout.add_child(
-            new St.Label({
-                text: _('How to use the editor'),
-                xAlign: Clutter.ActorAlign.CENTER,
-                xExpand: true,
-                styleClass: 'editor-dialog-title',
-            }),
-        );
-        this.contentLayout.add_child(legend);
-
-        this.clearButtons();
-        this.addButton({
-            label: _('Start editing'),
-            default: true,
-            key: Clutter.KEY_Escape,
-            action: params.onClose,
         });
     }
 
@@ -331,10 +177,7 @@ export default class EditorDialog extends ModalDialog.ModalDialog {
             }
             btn.connect('clicked', () => {
                 params.onSelectLayout(btnInd, lay);
-                this._makeLegendDialog({
-                    onClose: params.onClose,
-                    path: params.path,
-                });
+                params.onClose();
             });
             return btn;
         });
@@ -365,10 +208,7 @@ export default class EditorDialog extends ModalDialog.ModalDialog {
         newLayoutBtn.child.add_child(icon);
         newLayoutBtn.connect('clicked', () => {
             params.onNewLayout();
-            this._makeLegendDialog({
-                onClose: params.onClose,
-                path: params.path,
-            });
+            params.onClose();
         });
     }
 }

@@ -1,0 +1,9 @@
+{
+    "id": "tilingshell-no-tabs",
+    "name": "Tiling Shell: no native tabs",
+    "version": "1.0.0",
+    "minAppVersion": "1.0.0",
+    "description": "Opens every tab in its own window, so that Tiling Shell can group the windows into tabs. Does nothing on computers without Tiling Shell.",
+    "author": "Tiling Shell",
+    "isDesktopOnly": true
+}

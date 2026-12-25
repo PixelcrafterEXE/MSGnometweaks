@@ -25,18 +25,29 @@ import GlobalState from '../../utils/globalState';
 import { Monitor } from 'resource:///org/gnome/shell/ui/layout.js';
 import ExtendedWindow from './extendedWindow';
 import EdgeTilingManager from './edgeTilingManager';
+import ZoneMoves, {
+    Direction,
+    doZonesOverlap,
+    isSameZone,
+    Zone,
+} from './zoneMoves';
 import TouchPointer from './touchPointer';
 import { KeyBindingsDirection } from '../../keybindings';
 import TilingShellWindowManager from '../../components/windowManager/tilingShellWindowManager';
 import TilingLayoutWithSuggestions from '../windowsSuggestions/tilingLayoutWithSuggestions';
+import {
+    animateNextRect,
+    enforceRect,
+    getEnforcedRect,
+    releaseRect,
+} from '../../utils/enforceRect';
+import { TabManager } from '../tabs/tabManager';
 import {
     getDefaultSeat,
     maximizeWindow,
     unmaximizeWindow,
 } from '../../utils/gnomesupport';
 
-// [winsnap fork] running rect enforcers, so a new snap cancels the previous one
-const enforcers = new WeakMap<Meta.Window, () => void>();
 const MINIMUM_DISTANCE_TO_RESTORE_ORIGINAL_SIZE = 90;
 
 class SnapAssistingInfo {
@@ -60,12 +71,31 @@ class SnapAssistingInfo {
     }
 }
 
+// [winsnap fork]
+const DIRECTIONS: { [direction: number]: Direction | undefined } = {
+    [KeyBindingsDirection.LEFT]: 'left',
+    [KeyBindingsDirection.RIGHT]: 'right',
+    [KeyBindingsDirection.UP]: 'up',
+    [KeyBindingsDirection.DOWN]: 'down',
+};
+
+// [winsnap fork] a window that only just reaches into a place does not take it
+const MIN_TAKEN_SHARE = 0.05;
+
+// [winsnap fork] a tab group is maximized without covering its tab bar
+function maximizeOrFill(window: Meta.Window) {
+    const { tabGroup } = window as ExtendedWindow;
+    if (tabGroup) tabGroup.fillWorkArea();
+    else maximizeWindow(window);
+}
+
 export class TilingManager {
     private readonly _monitor: Monitor;
 
     private _selectedTilesPreview: SelectionTilePreview;
     private _snapAssist: SnapAssist;
     private _workspaceTilingLayout: Map<Meta.Workspace, TilingLayout>;
+    private _zoneMoves: { key: string; moves: ZoneMoves } | null = null;
     private _edgeTilingManager: EdgeTilingManager;
     private _tilingSuggestionsLayout: TilingLayoutWithSuggestions;
 
@@ -168,6 +198,7 @@ export class TilingManager {
      *  - handle grabbed window's movement.
      */
     public enable() {
+        TabManager.tileOffers.add(this._isOfferingTile);
         this._signals.connect(
             Settings,
             Settings.KEY_SETTING_SELECTED_LAYOUTS,
@@ -333,15 +364,25 @@ export class TilingManager {
         (window as ExtendedWindow).assignedTile = undefined;
     }
 
+    /** [winsnap fork] The rules for the layout chosen in the status bar */
+    private _getZoneMoves(window: Meta.Window): ZoneMoves {
+        const { tiles } = GlobalState.get().getSelectedLayoutOfMonitor(
+            this._monitor.index,
+            window.get_workspace()?.index() ?? 0,
+        );
+        // the editor changes the tiles in place
+        const key = JSON.stringify(tiles);
+        if (this._zoneMoves?.key !== key)
+            this._zoneMoves = { key, moves: new ZoneMoves(tiles) };
+        return this._zoneMoves.moves;
+    }
+
     /**
-     * [winsnap fork] Windows-style keyboard snapping, independent of the layout:
-     *   Left/Right: half of the screen (keeps the top/bottom quarter row);
-     *               swaps with a window already in the target spot;
-     *               from maximized, the window behind fills the other half
-     *   Up:   half -> top quarter -> maximize; bottom quarter -> half
-     *   Down: maximized -> restore; half -> bottom quarter -> minimize;
-     *         top quarter -> half; floating -> minimize
-     *   Half -> quarter: the window behind fills the freed quarter
+     * [winsnap fork] Windows-style keyboard snapping, see ZoneMoves for where a
+     * window goes. A window without a zone goes to the left or right edge, is
+     * maximized or minimized.
+     *   It swaps with a window that already is in the new place.
+     *   If it leaves a part of its place, the window behind fills it.
      * Returns true/false when handled, or null to fall back to Tiling Shell.
      */
     private _winSnap(
@@ -349,50 +390,39 @@ export class TilingManager {
         direction: KeyBindingsDirection,
         clamp: boolean,
     ): boolean | null {
-        type Side = 'L' | 'R';
-        type Row = 'full' | 'top' | 'bottom';
         const D = KeyBindingsDirection;
+        const towards = DIRECTIONS[direction];
+        if (!towards) return null;
+        // a tab group filling the work area is handled as a maximized window
+        const tabGroup = (window as ExtendedWindow).tabGroup;
+        if (tabGroup?.fillsWorkArea) {
+            if (direction === D.UP) return clamp;
+            if (direction === D.DOWN) {
+                tabGroup.restoreFromFill();
+                return true;
+            }
+        }
         const isMax = (w: Meta.Window) =>
             w.maximizedHorizontally || w.maximizedVertically;
         const isMaximized = isMax(window);
-        const onThisMonitor = window.get_monitor() === this._monitor.index;
-        const eq = (a: number, b: number) => Math.abs(a - b) < 0.01;
-        const t =
-            onThisMonitor && !isMaximized
-                ? (window as ExtendedWindow).assignedTile
-                : undefined;
-        let side: Side | null = null;
-        let row: Row | null = null;
-        if (t && eq(t.width, 0.5)) {
-            side = eq(t.x, 0) ? 'L' : eq(t.x, 0.5) ? 'R' : null;
-            if (eq(t.y, 0) && eq(t.height, 1)) row = 'full';
-            else if (eq(t.y, 0) && eq(t.height, 0.5)) row = 'top';
-            else if (eq(t.y, 0.5) && eq(t.height, 0.5)) row = 'bottom';
+        if (isMaximized && direction === D.UP) return null;
+        if (isMaximized && direction === D.DOWN) {
+            unmaximizeWindow(window);
+            return true;
         }
-        const snapped = side !== null && row !== null;
 
-        const tile = (s: Side, r: Row, win: Meta.Window = window) => {
+        const onThisMonitor = window.get_monitor() === this._monitor.index;
+        const moves = this._getZoneMoves(window);
+        const from =
+            onThisMonitor && !isMaximized
+                ? moves.find((window as ExtendedWindow).assignedTile)
+                : null;
+        const tile = (zone: Zone, win: Meta.Window = window) => {
             this._easeWindowRectFromTile(
-                new Tile({
-                    x: s === 'L' ? 0 : 0.5,
-                    y: r === 'bottom' ? 0.5 : 0,
-                    width: 0.5,
-                    height: r === 'full' ? 1 : 0.5,
-                    groups: [],
-                }),
+                new Tile({ ...zone, groups: [] }),
                 win,
             );
             return true;
-        };
-        const isAt = (w: Meta.Window, s: Side, r: Row) => {
-            const a = (w as ExtendedWindow).assignedTile;
-            if (!a || isMax(w)) return false;
-            return (
-                eq(a.width, 0.5) &&
-                eq(a.x, s === 'L' ? 0 : 0.5) &&
-                eq(a.y, r === 'bottom' ? 0.5 : 0) &&
-                eq(a.height, r === 'full' ? 1 : 0.5)
-            );
         };
         // Other visible, normal windows on the same monitor + workspace, topmost first.
         const others = (): Meta.Window[] => {
@@ -411,66 +441,193 @@ export class TilingManager {
                 );
             return global.display.sort_windows_by_stacking(list).reverse();
         };
+        const zoneOf = (w: Meta.Window) =>
+            isMax(w) ? undefined : (w as ExtendedWindow).assignedTile;
+        const maximize = () => {
+            if (window.can_maximize()) maximizeOrFill(window);
+            return true;
+        };
         const minimize = () => {
             if (window.can_minimize()) window.minimize();
             return true;
         };
-        // Half -> quarter: the window right behind fills the freed quarter,
-        // skipping windows already tiled on the other side of the screen.
-        const fill = (s: Side, r: Row) => {
-            const otherX = s === 'L' ? 0.5 : 0;
-            const below = others().find((w) => {
-                const a = (w as ExtendedWindow).assignedTile;
-                const tiledOtherSide =
-                    a && !isMax(w) && eq(a.width, 0.5) && eq(a.x, otherX);
-                return !tiledOtherSide;
-            });
-            if (below) tile(s, r, below);
-        };
 
-        switch (direction) {
-            case D.UP:
-                if (isMaximized) return null;
-                if (snapped && side && row === 'full') {
-                    fill(side, 'bottom');
-                    return tile(side, 'top');
-                }
-                if (snapped && side && row === 'bottom')
-                    return tile(side, 'full');
-                if (window.can_maximize()) maximizeWindow(window);
-                return true;
-            case D.DOWN:
-                if (isMaximized) {
-                    unmaximizeWindow(window);
-                    return true;
-                }
-                if (snapped && side && row === 'full') {
-                    fill(side, 'top');
-                    return tile(side, 'bottom');
-                }
-                if (snapped && side && row === 'top') return tile(side, 'full');
+        if (!from) {
+            if (direction === D.UP) return maximize();
+            if (direction === D.DOWN) return minimize();
+            // Arrived from a neighbouring monitor: take the zones facing it.
+            const isFlipped = !onThisMonitor;
+            const start = moves.getStart(
+                (direction === D.LEFT) !== isFlipped ? 'left' : 'right',
+            );
+            if (!start) return null;
+            if (onThisMonitor && isMaximized) {
+                // The window right behind fills the rest.
+                const rest = moves.getRest(start);
+                const below = rest && others()[0];
+                if (below) tile(rest, below);
+            }
+            return tile(start);
+        }
+
+        const move = moves.move(from, towards);
+        switch (move.type) {
+            case 'maximize':
+                return maximize();
+            case 'minimize':
                 return minimize();
-            case D.LEFT:
-            case D.RIGHT: {
-                const want: Side = direction === D.LEFT ? 'L' : 'R';
-                // Arrived from a neighbouring monitor: take the half facing it.
-                if (!onThisMonitor) return tile(want === 'L' ? 'R' : 'L', 'full');
-                // Already at this edge: let Tiling Shell move it to the next monitor.
-                if (snapped && side === want) return clamp;
-                const r: Row = snapped && row ? row : 'full';
-                if (snapped && side && row) {
-                    // Swap: whoever occupies the target spot takes the one we leave.
-                    const occupant = others().find((w) => isAt(w, want, r));
-                    if (occupant) tile(side, row, occupant);
-                } else if (isMaximized) {
-                    // Maximized -> half: the window right behind fills the other half.
-                    const below = others()[0];
-                    if (below) tile(want === 'L' ? 'R' : 'L', 'full', below);
+            case 'edge':
+                // let Tiling Shell move it to the next monitor
+                return clamp;
+            case 'zone': {
+                const { zone, freed, swaps } = move;
+                if (freed) {
+                    // skip the windows that are somewhere else
+                    const below = others().find((w) => {
+                        const own = zoneOf(w);
+                        return !own || doZonesOverlap(own, from);
+                    });
+                    if (below) tile(freed, below);
                 }
-                return tile(want, r);
+                if (swaps) {
+                    const occupant = others().find((w) => {
+                        const own = zoneOf(w);
+                        return !!own && isSameZone(own, zone);
+                    });
+                    if (occupant) tile(from, occupant);
+                }
+                return tile(zone);
+            }
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * [winsnap fork] Adds the next zones in that direction to the window's own
+     * ones. A window without a zone gets the ones along that edge.
+     */
+    private _expandWindow(
+        window: Meta.Window,
+        direction: KeyBindingsDirection,
+    ) {
+        const towards = DIRECTIONS[direction];
+        const ext = window as ExtendedWindow;
+        if (!towards || ext.tabGroup?.fillsWorkArea) return;
+        const moves = this._getZoneMoves(window);
+        const from = moves.find(ext.assignedTile);
+        const zone = from
+            ? moves.expand(from, towards)
+            : moves.getStart(towards);
+        if (zone)
+            this._easeWindowRectFromTile(
+                new Tile({ ...zone, groups: [] }),
+                window,
+            );
+    }
+
+    /**
+     * [winsnap fork] The last tab of a snapped window is about to move into the
+     * one next to it, which gets its place too. Not if there is another window.
+     */
+    public expandInto(target: Meta.Window, leaving: Meta.Window) {
+        const own = (target as ExtendedWindow).assignedTile;
+        const freed = (leaving as ExtendedWindow).assignedTile;
+        if (
+            !own ||
+            !freed ||
+            target.get_monitor() !== this._monitor.index ||
+            leaving.get_monitor() !== this._monitor.index
+        )
+            return;
+
+        const eq = (a: number, b: number) => Math.abs(a - b) < 0.01;
+        const [ownRight, ownBottom] = [own.x + own.width, own.y + own.height];
+        const right = freed.x + freed.width;
+        const bottom = freed.y + freed.height;
+        const grown = new Tile({ ...own });
+        // it grows to one side only, the freed place may be smaller or bigger
+        const added = new Tile({ ...own });
+        if (eq(right, own.x) || eq(freed.x, ownRight)) {
+            grown.x = Math.min(own.x, freed.x);
+            grown.width = Math.max(ownRight, right) - grown.x;
+            added.x = freed.x;
+            added.width = freed.width;
+        } else if (eq(bottom, own.y) || eq(freed.y, ownBottom)) {
+            grown.y = Math.min(own.y, freed.y);
+            grown.height = Math.max(ownBottom, bottom) - grown.y;
+            added.y = freed.y;
+            added.height = freed.height;
+        } else {
+            return;
+        }
+
+        const area = TileUtils.apply_props(added, this._workArea);
+        const isTaken = target
+            .get_workspace()
+            .list_windows()
+            .some((win) => {
+                if (
+                    win === target ||
+                    win === leaving ||
+                    win.minimized ||
+                    win.is_skip_taskbar() ||
+                    win.get_window_type() !== Meta.WindowType.NORMAL
+                )
+                    return false;
+                const [overlaps, common] = win.get_frame_rect().intersect(area);
+                return (
+                    overlaps &&
+                    common.width * common.height >=
+                        MIN_TAKEN_SHARE * area.width * area.height
+                );
+            });
+        if (isTaken) return;
+
+        if (eq(grown.width, 1) && eq(grown.height, 1)) maximizeOrFill(target);
+        else this._easeWindowRectFromTile(grown, target);
+    }
+
+    /**
+     * [winsnap fork] The tab, with its tab section, becomes a window of its own
+     * on that side. Nothing happens at the edge of the screen.
+     */
+    public popOutTab(window: Meta.Window, direction: KeyBindingsDirection) {
+        const tabs = TabManager.get();
+        if (!tabs?.canMoveOut(window)) return;
+
+        const towards = DIRECTIONS[direction];
+        if (!towards) return;
+        const ext = window as ExtendedWindow;
+        const moves = this._getZoneMoves(window);
+        const isFull =
+            window.maximizedHorizontally ||
+            window.maximizedVertically ||
+            !!ext.tabGroup?.fillsWorkArea;
+        const from = isFull ? null : moves.find(ext.assignedTile);
+        let zone: Zone | null;
+        // the other tabs make room, if they would be covered
+        let rest: Zone | null = null;
+        if (!from) {
+            zone = moves.getStart(towards);
+            if (zone && isFull) rest = moves.getRest(zone);
+        } else {
+            zone = moves.getNext(from, towards);
+            if (!zone) {
+                const move = moves.move(from, towards);
+                if (move.type !== 'zone' || !move.freed) return;
+                zone = move.zone;
+                rest = move.freed;
             }
         }
-        return null;
+        if (!zone) return;
+
+        const originalSize = ext.originalSize?.copy();
+        const other = tabs.moveOut(window);
+        const build = (place: Zone) => new Tile({ ...place, groups: [] });
+        if (other && rest) this._easeWindowRectFromTile(build(rest), other);
+        this._easeWindowRectFromTile(build(zone), window);
+        if (originalSize) ext.originalSize = originalSize;
     }
 
     public onKeyboardMoveWindow(
@@ -480,6 +637,10 @@ export class TilingManager {
         spanFlag: boolean,
         clamp: boolean,
     ): boolean {
+        if (spanFlag && direction !== KeyBindingsDirection.NODIRECTION) {
+            this._expandWindow(window, direction);
+            return true;
+        }
         // [winsnap fork] Windows-style snapping takes precedence
         if (!spanFlag && direction !== KeyBindingsDirection.NODIRECTION) {
             const handled = this._winSnap(window, direction, clamp);
@@ -516,7 +677,7 @@ export class TilingManager {
             extWin.assignedTile &&
             extWin.assignedTile?.y === 0
         ) {
-            maximizeWindow(window);
+            maximizeOrFill(window);
             return true;
         }
 
@@ -582,7 +743,7 @@ export class TilingManager {
                 direction === KeyBindingsDirection.UP &&
                 window.can_maximize()
             ) {
-                maximizeWindow(window);
+                maximizeOrFill(window);
                 return true;
             }
             return false;
@@ -601,6 +762,12 @@ export class TilingManager {
 
         if (isMaximized) unmaximizeWindow(window);
 
+        // leave room for the tab bar, if any
+        if (direction !== KeyBindingsDirection.NODIRECTION) {
+            destination.rect =
+                extWin.tabGroup?.reserveBar(destination.rect) ??
+                destination.rect;
+        }
         this._easeWindowRect(window, destination.rect, false, force);
 
         if (direction !== KeyBindingsDirection.NODIRECTION) {
@@ -615,7 +782,15 @@ export class TilingManager {
     /**
      * Destroys the tiling manager and cleans up resources.
      */
+    // [winsnap fork] a window can't be dropped on another one at that time
+    private readonly _isOfferingTile = () =>
+        this._isGrabbingWindow &&
+        (this._snapAssist.isOpen ||
+            this._snapAssistingInfo.isSnapAssisting ||
+            this._edgeTilingManager.isPerformingEdgeTiling());
+
     public destroy() {
+        TabManager.tileOffers.delete(this._isOfferingTile);
         if (this._movingWindowTimerId) {
             GLib.Source.remove(this._movingWindowTimerId);
             this._movingWindowTimerId = null;
@@ -860,6 +1035,17 @@ export class TilingManager {
         if (this._grabStartPosition === null)
             this._grabStartPosition = { x, y };
 
+        // the window is about to be dropped on a tab bar or a title bar: do not
+        // offer any tile
+        if (TabManager.isDropArmed) {
+            tilingLayout.close();
+            this._selectedTilesPreview.close(true);
+            this._snapAssist.close(true);
+            this._snapAssistingInfo.update(undefined);
+            this._edgeTilingManager.abortEdgeTiling();
+            return GLib.SOURCE_CONTINUE;
+        }
+
         // if there is "originalSize" attached, it means the window were tiled and
         // it is the first time the window is moved. If that's the case, change
         // window's size to the size it had before it were tiled (the originalSize)
@@ -1040,6 +1226,7 @@ export class TilingManager {
         this._grabStartPosition = null;
 
         this._signals.disconnect(window);
+        this._signals.disconnect(global.stage);
         TouchPointer.get().reset();
 
         const currentWs = window.get_workspace();
@@ -1055,6 +1242,13 @@ export class TilingManager {
         this._selectedTilesPreview.close(true);
         this._snapAssist.close(true);
         this._lastCursorPos = null;
+
+        // the window becomes a tab of another window, see TabManager
+        if (TabManager.isDropArmed) {
+            this._snapAssistingInfo.update(undefined);
+            this._edgeTilingManager.abortEdgeTiling();
+            return;
+        }
 
         const isTilingSystemActivated = this._activationKeyStatus(
             global.get_pointer()[2],
@@ -1081,7 +1275,7 @@ export class TilingManager {
             this._edgeTilingManager.needMaximize() &&
             window.can_maximize()
         )
-            maximizeWindow(window);
+            maximizeOrFill(window);
 
         // disable edge-tiling
         const wasEdgeTiling = this._edgeTilingManager.isPerformingEdgeTiling();
@@ -1111,7 +1305,12 @@ export class TilingManager {
         (window as ExtendedWindow).assignedTile = new Tile({
             ...TileUtils.build_tile(selectedTilesRect, this._workArea),
         });
-        this._easeWindowRect(window, desiredWindowRect);
+        this._easeWindowRect(
+            window,
+            (window as ExtendedWindow).tabGroup?.reserveBar(
+                desiredWindowRect,
+            ) ?? desiredWindowRect,
+        );
 
         // Sync the desktop layout to match the snap-assisted layout if enabled
         if (wasSnapAssistingLayout && Settings.SNAP_ASSIST_SYNC_LAYOUT) {
@@ -1206,9 +1405,8 @@ export class TilingManager {
         user_op: boolean = false,
         force: boolean = false,
     ) {
-        const windowActor = window.get_compositor_private() as Clutter.Actor;
-
-        const beforeRect = window.get_frame_rect();
+        // it may be about to move somewhere else
+        const beforeRect = getEnforcedRect(window) ?? window.get_frame_rect();
         // do not animate the window if it will not move or scale
         if (
             destRect.x === beforeRect.x &&
@@ -1219,14 +1417,8 @@ export class TilingManager {
             return;
 
         // apply animations when tiling the window
-        windowActor.remove_all_transitions();
-        // @ts-expect-error "Main.wm has the "private" function _prepareAnimationInfo"
-        Main.wm._prepareAnimationInfo(
-            global.windowManager,
-            windowActor,
-            beforeRect.copy(),
-            Meta.SizeChange.UNMAXIMIZE,
-        );
+        animateNextRect(window);
+        releaseRect(window);
 
         // move and resize the window to the current selection
         window.move_to_monitor(this._monitor.index);
@@ -1238,69 +1430,7 @@ export class TilingManager {
             destRect.width,
             destRect.height,
         );
-        this._enforceRect(window, destRect);
-    }
-
-    /**
-     * [winsnap fork] On Wayland, resizes are applied asynchronously and a late
-     * unmaximize-restore or the initial (centered) placement of a new window
-     * can override the requested size/position. For a short time, re-apply
-     * the target rect (bounded, and stopped as soon as the user grabs it).
-     */
-    private _enforceRect(window: Meta.Window, destRect: Mtk.Rectangle) {
-        enforcers.get(window)?.();
-        const { x, y, width: w, height: h } = destRect;
-        let attempts = 0;
-        const fix = () => {
-            if (
-                window.maximizedHorizontally ||
-                window.maximizedVertically ||
-                window.minimized
-            )
-                return;
-            const r = window.get_frame_rect();
-            const sizeOk =
-                Math.abs(r.width - w) <= 2 && Math.abs(r.height - h) <= 2;
-            const posOk = r.x === x && r.y === y;
-            if (sizeOk && posOk) return;
-            if (attempts++ >= 4) return;
-            if (sizeOk) window.move_frame(false, x, y);
-            else window.move_resize_frame(false, x, y, w, h);
-        };
-        const ids = [
-            window.connect('size-changed', fix),
-            window.connect('position-changed', fix),
-        ];
-        let timeoutId = 0;
-        let grabId = 0;
-        const stop = () => {
-            if (timeoutId) GLib.Source.remove(timeoutId);
-            timeoutId = 0;
-            ids.splice(0).forEach((id) => {
-                try {
-                    window.disconnect(id);
-                } catch {
-                    /* window already gone */
-                }
-            });
-            if (grabId) global.display.disconnect(grabId);
-            grabId = 0;
-            enforcers.delete(window);
-        };
-        ids.push(window.connect('unmanaging', stop));
-        grabId = global.display.connect(
-            'grab-op-begin',
-            (_d: Meta.Display, win: Meta.Window) => {
-                if (win === window) stop();
-            },
-        );
-        enforcers.set(window, stop);
-        timeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
-            timeoutId = 0;
-            fix();
-            stop();
-            return GLib.SOURCE_REMOVE;
-        });
+        enforceRect(window, destRect);
     }
 
     private _onSnapAssist(_: SnapAssist, tile: Tile, layoutId: string) {
@@ -1500,7 +1630,7 @@ export class TilingManager {
                 : undefined,
         ).gaps;
 
-        const destinationRect = buildRectangle({
+        let destinationRect = buildRectangle({
             x: scaledRect.x + gaps.left,
             y: scaledRect.y + gaps.top,
             width: scaledRect.width - gaps.left - gaps.right,
@@ -1512,8 +1642,12 @@ export class TilingManager {
 
         const isMaximized =
             window.maximizedHorizontally || window.maximizedVertically;
-        const rememberOriginalSize = !isMaximized;
+        const tabGroup = (window as ExtendedWindow).tabGroup;
+        const rememberOriginalSize = !isMaximized && !tabGroup?.fillsWorkArea;
         if (isMaximized) unmaximizeWindow(window);
+        // leave room for the tab bar, if any
+        destinationRect =
+            tabGroup?.reserveBar(destinationRect) ?? destinationRect;
 
         if (rememberOriginalSize && !(window as ExtendedWindow).assignedTile) {
             (window as ExtendedWindow).originalSize = window
@@ -1530,6 +1664,7 @@ export class TilingManager {
             this._workArea,
         );
         if (skipAnimation) {
+            releaseRect(window);
             window.move_resize_frame(
                 false,
                 destinationRect.x,
@@ -1537,6 +1672,8 @@ export class TilingManager {
                 destinationRect.width,
                 destinationRect.height,
             );
+            // [winsnap fork] a tab bar may be added before it is applied
+            enforceRect(window, destinationRect);
         } else {
             this._easeWindowRect(window, destinationRect);
         }
@@ -1574,6 +1711,9 @@ export class TilingManager {
         )
             return;
 
+        // tabs follow the position of their group
+        if ((window as ExtendedWindow).tabGroup) return;
+
         (window as ExtendedWindow).assignedTile = undefined;
         const vacantTile = this._findEmptyTile(window);
         if (!vacantTile) return;
@@ -1582,6 +1722,12 @@ export class TilingManager {
             const windowActor =
                 window.get_compositor_private() as Meta.WindowActor;
             const id = windowActor.connect('first-frame', () => {
+                // the new window may open as a tab instead
+                if (TabManager.get()?.adopt(window)) {
+                    windowActor.disconnect(id);
+                    return;
+                }
+
                 // while we restore the opacity, making the window visible
                 // again, we perform easing of movement too
                 // if the window is no longer a good candidate for

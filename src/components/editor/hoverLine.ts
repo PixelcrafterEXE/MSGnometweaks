@@ -11,11 +11,30 @@ export default class HoverLine extends St.Widget {
 
     private _hoveredTile: EditableTilePreview | null;
 
-    constructor(parent: Clutter.Actor) {
+    // side by side or not, or null if a click doesn't split the tile
+    private readonly _getDirection: (_modifiers: number) => boolean | null;
+    private readonly _snap: (
+        _tile: EditableTilePreview,
+        _horizontal: boolean,
+        _coord: number,
+    ) => number;
+
+    constructor(
+        parent: Clutter.Actor,
+        getDirection: (_modifiers: number) => boolean | null,
+        // where the tile would be split
+        snap: (
+            _tile: EditableTilePreview,
+            _horizontal: boolean,
+            _coord: number,
+        ) => number,
+    ) {
         super({ styleClass: 'hover-line' });
         parent.add_child(this);
 
         this._hoveredTile = null;
+        this._getDirection = getDirection;
+        this._snap = snap;
 
         const [, scalingFactor] = getScalingFactorOf(this);
         this._size = 16 * scalingFactor;
@@ -43,9 +62,7 @@ export default class HoverLine extends St.Widget {
 
         const modifier = Shell.Global.get().get_pointer()[2];
 
-        // split horizontally when CTRL is NOT pressed, split vertically instead
-        const splitHorizontally =
-            (modifier & Clutter.ModifierType.CONTROL_MASK) === 0;
+        const splitHorizontally = this._getDirection(modifier);
         this._drawLine(splitHorizontally, x, y);
     }
 
@@ -59,9 +76,7 @@ export default class HoverLine extends St.Widget {
         }
 
         const [x, y, modifier] = global.get_pointer();
-        // split horizontally when CTRL is NOT pressed, split vertically instead
-        const splitHorizontally =
-            (modifier & Clutter.ModifierType.CONTROL_MASK) === 0;
+        const splitHorizontally = this._getDirection(modifier);
 
         this._drawLine(
             splitHorizontally,
@@ -72,8 +87,15 @@ export default class HoverLine extends St.Widget {
         return GLib.SOURCE_CONTINUE;
     }
 
-    private _drawLine(splitHorizontally: boolean, x: number, y: number) {
+    private _drawLine(splitHorizontally: boolean | null, x: number, y: number) {
         if (!this._hoveredTile) return;
+        if (splitHorizontally === null) {
+            this.hide();
+            return;
+        }
+
+        if (splitHorizontally) x = this._snap(this._hoveredTile, true, x);
+        else y = this._snap(this._hoveredTile, false, y);
 
         if (splitHorizontally) {
             const newX = x - this._size / 2;

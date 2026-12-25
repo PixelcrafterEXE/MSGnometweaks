@@ -8,6 +8,7 @@ import {
     buildTileGaps,
     enableScalingFactorSupport,
     getMonitorScalingFactor,
+    getScalingFactorOf,
     getWindowsOfMonitor,
 } from '../../utils/ui';
 import Layout from '../layout/Layout';
@@ -18,6 +19,8 @@ import Tile from '../layout/Tile';
 import HoverLine from './hoverLine';
 import { Monitor } from 'resource:///org/gnome/shell/ui/layout.js';
 import { getEventCoords } from '../../utils/gnomesupport';
+import { findSnap, Snap } from './snapping';
+import EditorToolbar from './editorToolbar';
 
 export default class LayoutEditor extends St.Widget {
     static { registerGObjectClass(this) }
@@ -28,10 +31,19 @@ export default class LayoutEditor extends St.Widget {
     private _outerGaps: Clutter.Margin;
     private _hoverWidget: HoverLine;
     private _sliders: Slider[];
+    private readonly _toolbar: EditorToolbar;
+    // shows where something snaps to, with its label
+    private _guide: St.Widget | null = null;
+    private _guideLabel: St.Label | null = null;
 
     private _minimizedWindows: Meta.Window[];
 
-    constructor(layout: Layout, monitor: Monitor, enableScaling: boolean) {
+    constructor(
+        layout: Layout,
+        monitor: Monitor,
+        enableScaling: boolean,
+        path: string,
+    ) {
         super({ styleClass: 'layout-editor' });
 
         Main.layoutManager.addChrome(this);
@@ -50,6 +62,13 @@ export default class LayoutEditor extends St.Widget {
         const workArea = Main.layoutManager.getWorkAreaForMonitor(
             monitor.index,
         );
+        this._toolbar = new EditorToolbar(path);
+        this._toolbar.placeIn(workArea);
+        this._toolbar.connect('tool-changed', () => {
+            if (this._toolbar.tool === 'delete')
+                this.add_style_class_name('deleting');
+            else this.remove_style_class_name('deleting');
+        });
         this.set_position(workArea.x, workArea.y);
         this.set_size(workArea.width, workArea.height);
         this._innerGaps = buildMargin(Settings.get_inner_gaps());
@@ -69,13 +88,17 @@ export default class LayoutEditor extends St.Widget {
             (win) => win.can_minimize() && win.minimize(),
         );
 
-        this._hoverWidget = new HoverLine(this);
+        this._hoverWidget = this._buildHoverLine();
 
         this._layout = layout;
         this._drawEditor();
         this.grab_key_focus();
 
         this.connect('destroy', this._onDestroy.bind(this));
+    }
+
+    public get toolbar(): EditorToolbar {
+        return this._toolbar;
     }
 
     public get layout(): Layout {
@@ -86,12 +109,118 @@ export default class LayoutEditor extends St.Widget {
         // cleanup
         this.destroy_all_children();
         this._sliders = [];
-        this._hoverWidget = new HoverLine(this);
+        this._guide = null;
+        this._guideLabel = null;
+        this._hoverWidget = this._buildHoverLine();
 
         // change layout
         this._layout = newLayout;
 
         this._drawEditor();
+    }
+
+    /** Side by side. Ctrl means the opposite of the chosen tool */
+    private _splitsHorizontally(modifiers: number): boolean {
+        const isInverted = !!(modifiers & Clutter.ModifierType.CONTROL_MASK);
+        return (this._toolbar.tool === 'rows') === isInverted;
+    }
+
+    private _buildHoverLine(): HoverLine {
+        const getDirection = (modifiers: number) =>
+            this._toolbar.tool === 'delete'
+                ? null
+                : this._splitsHorizontally(modifiers);
+        const line = new HoverLine(this, getDirection, (tile, horizontal, coord) => {
+            // a slider is dragged over it
+            if (this._sliders.some((slider) => slider.isDragging)) return coord;
+            const snap = this._snapSplit(tile.tile, horizontal, coord);
+            this._showGuide(snap, horizontal);
+            return snap?.coord ?? coord;
+        });
+        line.connect('notify::visible', () => {
+            if (!line.visible) this._showGuide(null, true);
+        });
+        return line;
+    }
+
+    private _snapSplit(
+        tile: Tile,
+        horizontal: boolean,
+        coord: number,
+    ): Snap | null {
+        const start = horizontal ? tile.x : tile.y;
+        const length = horizontal ? tile.width : tile.height;
+        const snap = this._findSnap(coord, horizontal, [start, start + length]);
+        // both parts must be big enough
+        const size = horizontal
+            ? this._containerRect.width
+            : this._containerRect.height;
+        const min = EditableTilePreview.MIN_TILE_SIZE;
+        return snap &&
+            snap.coord - start * size >= min &&
+            (start + length) * size - snap.coord >= min
+            ? snap
+            : null;
+    }
+
+    private _findSnap(
+        coord: number,
+        horizontal: boolean,
+        space: [number, number],
+        slider: Slider | null = null,
+    ): Snap | null {
+        const [, , modifiers] = global.get_pointer();
+        const isInverted = !!(modifiers & Clutter.ModifierType.SHIFT_MASK);
+        if (this._toolbar.isSnapping === isInverted) return null;
+
+        const size = horizontal
+            ? this._containerRect.width
+            : this._containerRect.height;
+        const edges = this._sliders
+            .filter(
+                (other) => other !== slider && other.isHorizontal === horizontal,
+            )
+            .map((other) => other.fraction ?? other.center / size);
+        const [, scale] = getScalingFactorOf(this);
+        return findSnap(coord, size, edges, space, scale);
+    }
+
+    private _showGuide(snap: Snap | null, horizontal: boolean) {
+        if (!snap) {
+            this._guide?.hide();
+            this._guideLabel?.hide();
+            return;
+        }
+        if (!this._guide || !this._guideLabel) {
+            this._guide = new St.Widget({ styleClass: 'layout-editor-guide' });
+            this._guideLabel = new St.Label({
+                styleClass: 'layout-editor-guide-label',
+            });
+            this.add_child(this._guide);
+            this.add_child(this._guideLabel);
+        }
+        const [, scale] = getScalingFactorOf(this);
+        const thickness = 2 * scale;
+        const at = snap.coord - thickness / 2;
+        const { width, height } = this._containerRect;
+        this._guide.set_position(horizontal ? at : 0, horizontal ? 0 : at);
+        this._guide.set_size(
+            horizontal ? thickness : width,
+            horizontal ? height : thickness,
+        );
+        this.set_child_above_sibling(this._guide, null);
+        this._guide.show();
+
+        this._guideLabel.visible = snap.label.length > 0;
+        this._guideLabel.text = horizontal
+            ? snap.label
+            : snap.label.replace('↔', '↕');
+        const margin = 12 * scale;
+        this._guideLabel.set_position(
+            Math.round(horizontal ? at + margin : margin),
+            Math.round(horizontal ? margin : at + margin),
+        );
+        this.set_child_above_sibling(this._guideLabel, null);
     }
 
     private _drawEditor() {
@@ -192,9 +321,10 @@ export default class LayoutEditor extends St.Widget {
         editableTile.open();
         editableTile.connect('clicked', (_, clicked_button: number) => {
             // St.ButtonMask.ONE is left click. 3 is right click (but for some reason St.ButtonMask.THREE is equal to 4, so we cannot use it)
-            if (clicked_button === St.ButtonMask.ONE)
+            if (clicked_button === 3 || this._toolbar.tool === 'delete')
+                this.deleteTile(editableTile);
+            else if (clicked_button === St.ButtonMask.ONE)
                 this.splitTile(editableTile);
-            else if (clicked_button === 3) this.deleteTile(editableTile);
         });
         editableTile.connect('motion-event', (_, event: Clutter.Event) => {
             const [stageX, stageY] = getEventCoords(event);
@@ -224,11 +354,14 @@ export default class LayoutEditor extends St.Widget {
         if (index < 0) return;
 
         const [x, y, modifier] = global.get_pointer();
-        const splitX = (x - this.x) / this._containerRect.width;
-        const splitY = (y - this.y) / this._containerRect.height;
-        // split horizontally when CTRL is NOT pressed, split vertically instead
-        const splitHorizontally =
-            (modifier & Clutter.ModifierType.CONTROL_MASK) === 0;
+        const splitHorizontally = this._splitsHorizontally(modifier);
+        const snap = splitHorizontally
+            ? this._snapSplit(oldTile, true, x - this.x)
+            : this._snapSplit(oldTile, false, y - this.y);
+        const splitX =
+            snap?.fraction ?? (x - this.x) / this._containerRect.width;
+        const splitY =
+            snap?.fraction ?? (y - this.y) / this._containerRect.height;
 
         const prevTile = new Tile({
             x: oldTile.x,
@@ -357,12 +490,28 @@ export default class LayoutEditor extends St.Widget {
                 }
             }
         }
-        return new Slider(this, groupId, coord, coord, isHorizontal);
+        const slider = new Slider(
+            this,
+            groupId,
+            coord,
+            coord,
+            isHorizontal,
+            (position, horizontal, space, self) => {
+                const snap = this._findSnap(position, horizontal, space, self);
+                this._showGuide(snap, horizontal);
+                return snap;
+            },
+        );
+        slider.connect('released', () => this._showGuide(null, isHorizontal));
+        return slider;
     }
 
     private _onDestroy() {
+        this._toolbar.destroy();
         this._minimizedWindows.forEach((win) => win.unminimize());
 
+        this._guide = null;
+        this._guideLabel = null;
         this.destroy_all_children();
         this._sliders = [];
 
