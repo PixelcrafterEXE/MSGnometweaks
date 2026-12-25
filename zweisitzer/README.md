@@ -17,7 +17,7 @@ The window is in German at the moment.
 
 ## Install
 
-Download `zweisitzer@local.shell-extension.zip` from the [latest release](https://github.com/PixelcrafterEXE/zweisitzer/releases/latest) and run:
+Download `zweisitzer@local.shell-extension.zip` from the [releases](https://github.com/PixelcrafterEXE/MSGnometweaks/releases) and run:
 
 ```sh
 gnome-extensions install --force zweisitzer@local.shell-extension.zip      # then log out and back in

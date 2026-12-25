@@ -5,7 +5,9 @@ pkgver=3.3
 pkgrel=1
 pkgdesc="FUSE driver that mounts the files of your Stud.IP courses as a read-only file system"
 arch=('any')
-url="https://github.com/PixelcrafterEXE/studip-fuse"
+_repo="https://github.com/PixelcrafterEXE/MSGnometweaks"
+_tag="studip-fuse-v$pkgver"
+url="$_repo/tree/main/studip-fuse"
 license=('GPL-3.0-or-later')
 depends=(
   'fuse2'
@@ -26,16 +28,16 @@ depends=(
   'python-yarl'
 )
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
-source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+source=("$pkgname-$pkgver.tar.gz::$_repo/archive/refs/tags/$_tag.tar.gz")
 sha256sums=('SKIP')
 
 build() {
-  cd "$pkgname-$pkgver"
+  cd "MSGnometweaks-$_tag/studip-fuse"
   python -m build --wheel --no-isolation
 }
 
 package() {
-  cd "$pkgname-$pkgver"
+  cd "MSGnometweaks-$_tag/studip-fuse"
   python -m installer --destdir="$pkgdir" dist/*.whl
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
 }
