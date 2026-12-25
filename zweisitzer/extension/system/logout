@@ -1,0 +1,21 @@
+#!/bin/bash
+# Logs out whoever is logged in on one of the extra desktops: politely first, by force after 10 seconds.
+# The argument is the local port of that desktop's connection; its other end belongs to the user's session.
+PORT="${1:-}"; [[ "$PORT" =~ ^[0-9]{1,5}$ ]] || exit 1
+U=
+for p in $(ss -Htnp state established "( sport = :3389 and dport = :$PORT )" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | sort -u); do
+    [[ "$(readlink "/proc/$p/exe")" == /usr/lib/gnome-remote-desktop-daemon ]] || continue
+    ID="$(stat -c %u "/proc/$p")"
+    if (( ID >= 1000 && ID < 60000 )); then U="$(id -un "$ID")"; fi
+done
+[[ -n "$U" ]] || { echo "Nobody is logged in there."; exit 0; }          # still at the login screen
+ID="$(id -u "$U")"
+if loginctl list-sessions --no-legend | awk -v u="$ID" '$2 == u && $4 != "-"' | grep -q .; then echo "$U is also logged in directly at this PC, stopping."; exit 1; fi
+active() { loginctl list-sessions --no-legend | awk -v u="$ID" '$2 == u && $6 == "user"' | grep -q .; }
+active || exit 0
+echo "Logging out $U"
+runuser -u "$U" -- env -i PATH=/usr/bin HOME="$(getent passwd "$U" | cut -d: -f6)" XDG_RUNTIME_DIR="/run/user/$ID" \
+    DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$ID/bus" timeout 5 gnome-session-quit --logout --no-prompt
+for _ in {1..20}; do active || exit 0; sleep 0.5; done
+echo "Still logged in after 10 seconds, ending the session."
+loginctl terminate-user "$U"

@@ -1,0 +1,74 @@
+#!/usr/bin/env bash
+# One-time setup of everything that needs administrator rights. Can be repeated: what already exists is kept.
+# Started from the window (pkexec) or with:  sudo bash setup
+#   1. GNOME's remote login service, reachable only from this PC. It provides the login screens.
+#   2. Logging out an extra desktop from the window, without a password.
+#   3. A hidden placeholder screen for extra desktops, so games survive when their monitor is taken away.
+# Undo with the script "remove" in this folder.
+set -euo pipefail
+export PATH=/usr/bin
+[[ $EUID -eq 0 ]] || { echo "Needs administrator rights." >&2; exit 1; }
+OWNER="$(getent passwd "${PKEXEC_UID:-${SUDO_UID:?Start this from your own account}}" | cut -d: -f1)"
+[[ "$OWNER" =~ ^[a-z_][a-z0-9_-]*$ && "$OWNER" != root ]] || { echo "Start this from your own account." >&2; exit 1; }
+SRC="$(dirname "$(realpath "$0")")"; HOME_DIR="$(getent passwd "$OWNER" | cut -d: -f6)"
+ARGS="$HOME_DIR/.config/zweisitzer/rdp.args"; GRD=/var/lib/gnome-remote-desktop; LIB=/usr/local/lib/zweisitzer
+for c in grdctl openssl sdl-freerdp3 ss runuser; do command -v $c >/dev/null || { echo "Missing program: $c (see README)" >&2; exit 1; }; done
+
+# --- 1. login service
+if command -v ufw >/dev/null; then
+    ufw status | grep -qE '^3389/tcp +DENY' || ufw prepend deny 3389/tcp
+    ufw status | grep -q '^Status: active' || echo "WARNING: the firewall ufw is off, so port 3389 can be reached from the network."
+else
+    echo "WARNING: ufw isn't installed. Block port 3389 from the network in your firewall."
+fi
+if [[ ! -s "$ARGS" ]]; then
+    install -d -o gnome-remote-desktop -g gnome-remote-desktop -m 700 "$GRD/zweisitzer"
+    if [[ ! -s "$GRD/zweisitzer/tls.key" ]]; then
+        (umask 077; openssl req -x509 -newkey rsa:3072 -nodes -days 3650 -subj /CN=localhost \
+            -keyout "$GRD/zweisitzer/tls.key" -out "$GRD/zweisitzer/tls.crt" 2>/dev/null)
+    fi
+    chown gnome-remote-desktop:gnome-remote-desktop "$GRD"/zweisitzer/tls.*
+    PASS="$(openssl rand -hex 24)"        # only opens the login screen, not an account
+    systemctl enable --now gnome-remote-desktop.service
+    grdctl --system rdp set-tls-key "$GRD/zweisitzer/tls.key"
+    grdctl --system rdp set-tls-cert "$GRD/zweisitzer/tls.crt"
+    grdctl --system rdp set-credentials zweisitzer "$PASS"
+    grdctl --system rdp disable-port-negotiation || true
+    grdctl --system rdp enable
+    systemctl restart gnome-remote-desktop.service
+    printf '%s\n' /v:127.0.0.1:3389 /u:zweisitzer "/p:$PASS" /cert:ignore '/auth-pkg-list:!kerberos,!u2u' /network:lan /gfx /sound |
+        runuser -u "$OWNER" -- sh -c 'umask 077; mkdir -p "${1%/*}" && cat >"$1"' _ "$ARGS"
+fi
+
+# --- 2. and 3. These files belong to root, so no normal account can change what they do.
+install -d -m 755 "$LIB"
+for f in logout keep-screen shell-args; do install -m 755 "$SRC/$f" "$LIB/$f"; done
+cat >/etc/systemd/system/zweisitzer-logout@.service <<'UNIT'
+[Unit]
+Description=Log out the extra desktop using port %i
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/zweisitzer/logout %i
+UNIT
+cat >/etc/polkit-1/rules.d/49-zweisitzer-logout.rules <<RULE
+// $OWNER may log out the extra desktops without a password, nothing else.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" && subject.user == "$OWNER" &&
+        /^zweisitzer-logout@[0-9]+\.service\$/.test(action.lookup("unit")) && action.lookup("verb") == "start")
+        return polkit.Result.YES;
+});
+RULE
+# The leading "-" means: if this ever fails, GNOME starts as usual.
+D=/etc/systemd/user/org.gnome.Shell@user.service.d; mkdir -p "$D"
+cat >"$D/zweisitzer-placeholder.conf" <<'CONF'
+[Service]
+EnvironmentFile=-%t/zweisitzer-shell.env
+ExecStartPre=-/usr/local/lib/zweisitzer/shell-args
+ExecStart=
+ExecStart=/usr/bin/gnome-shell --mode=%i $ZWEISITZER_SHELL_ARGS
+CONF
+printf '%s\n' "[Desktop Entry]" "Type=Application" "Name=Placeholder screen" "Exec=$LIB/keep-screen" "NoDisplay=true" >/etc/xdg/autostart/zweisitzer-keep-screen.desktop
+chmod 644 /etc/polkit-1/rules.d/49-zweisitzer-logout.rules /etc/systemd/system/zweisitzer-logout@.service "$D/zweisitzer-placeholder.conf" /etc/xdg/autostart/zweisitzer-keep-screen.desktop
+systemctl daemon-reload
+echo "Done."

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Runs before every GNOME desktop starts. Desktops without a directly connected monitor (the extra
+# desktops) get a hidden placeholder screen. The normal desktop gets nothing.
+args=
+sessions="$(loginctl list-sessions --no-legend | awk -v u="$(id -u)" '$2 == u && $6 == "user" { print $4 }')"
+[ "$sessions" = "-" ] && args="--virtual-monitor 1920x1080"
+printf 'ZWEISITZER_SHELL_ARGS=%s\n' "$args" >"$XDG_RUNTIME_DIR/zweisitzer-shell.env"
