@@ -365,7 +365,17 @@ class Renderer:
                 markup += self._image_link(piece[1], piece[2])
                 continue
             text = re.sub(r" *\n *", "\n", re.sub(r"\n\s*\n\s*", "\n\n", markup)).strip()
-            markup = ""
+            # a tag that is still open goes on after the image
+            open_tags = []
+            for tag in re.finditer(r"<(/?)(\w+)[^>]*>", text):
+                if not tag[1]:
+                    open_tags.append(tag)
+                elif open_tags:
+                    open_tags.pop()
+            text += "".join(f"</{tag[2]}>" for tag in reversed(open_tags))
+            if not re.sub(r"<[^>]+>", "", text).strip():
+                text = ""
+            markup = "".join(tag[0] for tag in open_tags)
             for widget in (self._label(text, css) if text else None, image):
                 if widget is not None:
                     box.append(widget)
