@@ -18,5 +18,10 @@ are at the top of `extension.js`.
 
 For GNOME 51. Install with `./install.sh wallpaper` in the main folder.
 
-The photo is by somebody else, its author and license are not known here. It and the regions
-cut from it are not covered by any license of this repository.
+## Photo
+
+["NASA Crew-6 Mission"](https://www.flickr.com/photos/spacex/52723746397/) by [SpaceX](https://www.flickr.com/photos/spacex/), [CC BY-NC 2.0](https://creativecommons.org/licenses/by-nc/2.0/).
+
+The photo is unchanged. `flame.png` and `smoke-*.png` are adapted from it (scaled, cut out, with a mask
+in the alpha channel), and so is the recording `docs/wallpaper.gif` (animated). They are under the same
+license: share them with this credit, and not for commercial purposes.

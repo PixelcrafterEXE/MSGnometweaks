@@ -123,7 +123,7 @@ It needs a second monitor and a setup with administrator rights. The window is i
 
 <img src="docs/wallpaper.gif" width="640" alt="Fire and smoke move in a photo of a rocket launch">
 
-Animates the fire and smoke of one particular photo, and pauses whenever nobody can see it. The photo is included.
+Animates the fire and smoke of one particular photo, and pauses whenever nobody can see it. The photo is included: ["NASA Crew-6 Mission"](https://www.flickr.com/photos/spacex/52723746397/) by [SpaceX](https://www.flickr.com/photos/spacex/), [CC BY-NC 2.0](https://creativecommons.org/licenses/by-nc/2.0/).
 
 [Settings →](living-wallpaper)
 
@@ -149,5 +149,5 @@ It is written for my own setup, so read its settings first.
 | `app-hider` | submodule, GPL-2.0, by LynithDev |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
-| `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by somebody else and parts of it, not covered by any license here |
+| `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by SpaceX and adaptations of it, [CC BY-NC 2.0](living-wallpaper/README.md#photo): with credit, not for commercial purposes |
 | everything else | no license yet |
