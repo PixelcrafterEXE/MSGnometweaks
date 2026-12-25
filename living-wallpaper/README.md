@@ -2,8 +2,8 @@
 
 A GNOME Shell extension that animates the exhaust and the smoke of one particular
 rocket launch photo. It repaints only those regions, and stands still whenever nobody
-can see them: behind windows, in the overview, on battery, in the Power Saver mode, and
-after two minutes without input.
+can see them: behind windows, in the overview, and after two minutes without input. On
+battery and in the Power Saver mode it shows just the photo.
 
 It is made for a single picture, which is included. The installer copies it to
 `~/.local/share/backgrounds` and shows the command that sets it as the background; with any

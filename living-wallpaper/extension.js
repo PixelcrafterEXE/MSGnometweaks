@@ -12,7 +12,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 // ---- Settings -------------------------------------------------------------
 const FPS_AC = 20;        // frame rate when plugged in
-const FPS_BATTERY = 0;    // frame rate on battery; 0 = stand still
+const FPS_BATTERY = 0;    // frame rate on battery; 0 = only the photo
 const SPEED = 0.4;        // 1 = original speed, lower = calmer
 const IDLE_SECONDS = 120; // pause after this long without input
 const WALLPAPER = '2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg';
@@ -305,9 +305,13 @@ export default class LivingWallpaper extends Extension {
 
     _update() {
         this._updateVisibility();
-        const paused = this._idle || Main.overview.visible ||
-            this._powerProfile.power_saver_enabled ||
+        // GNOME shows the bare photo while workspaces are switched. A frozen frame
+        // differs from it, so show the photo too when nothing moves for long.
+        const off = this._powerProfile.power_saver_enabled ||
             !this._interface.get_boolean('enable-animations') ||
+            (this._onBattery && !FPS_BATTERY);
+        this._layers.forEach(l => (l.actor.visible = !off));
+        const paused = off || this._idle || Main.overview.visible ||
             !this._layers.some(l => l.seen);
         this._setFps(paused ? 0 : this._onBattery ? FPS_BATTERY : FPS_AC);
     }
