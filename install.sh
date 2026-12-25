@@ -14,14 +14,13 @@ DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.deskt
 PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files tiling zweisitzer wallpaper studip-fuse studip-backup nextcloud-sidebar)
+PARTS=(files tiling zweisitzer wallpaper studip-backup nextcloud-sidebar)
 USER_PARTS=(files tiling zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
-    [studip-fuse]="Stud.IP courses as a folder (from the AUR)"
     [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
     [nextcloud-sidebar]="Hide Nextcloud from the sidebar of Files (administrator)"
 )
@@ -102,21 +101,6 @@ uninstall_wallpaper() {
     run rm -rf "$EXT/living-wallpaper@local" || return 1
     note "The photo stays in ~/.local/share/backgrounds."
 }
-
-install_studip-fuse() {
-    local helper
-    for helper in pamac paru yay; do
-        command -v $helper >/dev/null || continue
-        case $helper in
-            pamac) run pamac build studip-fuse ;;
-            *) run $helper -S studip-fuse ;;
-        esac
-        return
-    done
-    echo "  No AUR helper found. See studip-fuse/README.md for other ways." >&2
-    return 1
-}
-uninstall_studip-fuse() { run sudo pacman -Rs studip-fuse; }
 
 install_studip-backup() {
     need restic restic && need rclone rclone && need studip-fuse studip-fuse || return 1

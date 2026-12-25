@@ -31,8 +31,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
-| [`studip-fuse`](#studip) | your Stud.IP courses as a folder | for the package |
-| [`studip-backup`](#studip) | a backup of them, twice a day | ✓ |
+| [`studip-backup`](studip-backup) | a backup of your Stud.IP courses, twice a day | ✓ |
 | [`nextcloud-sidebar`](nextcloud-sidebar) | removes Nextcloud from the sidebar of Files | ✓ |
 
 ```sh
@@ -50,8 +49,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | `files` | `nautilus-python python-mistune` |
 | `tiling` | `npm glib2` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
-| `studip-fuse` | an AUR helper: pamac, paru or yay |
-| `studip-backup` | `restic rclone`, and `studip-fuse` |
+| `studip-backup` | `restic rclone`, and `studip-fuse` from the AUR |
 
 </details>
 
@@ -114,13 +112,13 @@ Animates the fire and smoke of one particular photo, and pauses whenever nobody 
 
 [Settings →](living-wallpaper)
 
-## Stud.IP
+## Stud.IP backup
 
-[**studip-fuse**](studip-fuse) shows the files of your Stud.IP courses as a folder. It is a fork of
-[N-Coder/studip-fuse](https://github.com/N-Coder/studip-fuse) that runs on current Python and works with Stud.IP 6.
-
-[**studip-backup**](studip-backup) saves that folder with restic every 12 hours, and keeps files that were deleted from Stud.IP.
+Saves the files of all your Stud.IP courses with restic every 12 hours, and keeps those that are deleted from Stud.IP. It
+reads them from [studip-fuse](https://github.com/PixelcrafterEXE/studip-fuse), a project of its own that shows the courses as a folder.
 It is written for my own setup, so read its settings first.
+
+[Settings →](studip-backup)
 
 ## Good to know
 
@@ -132,7 +130,6 @@ It is written for my own setup, so read its settings first.
 | Folder | License |
 |---|---|
 | `tilingshell-winsnap` | [GPL-3.0](tilingshell-winsnap/LICENSE), based on Tiling Shell by Domenico Ferraro |
-| `studip-fuse` | [GPL-3.0](studip-fuse/LICENSE), based on the work of Niko Fink |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by somebody else and parts of it, not covered by any license here |
