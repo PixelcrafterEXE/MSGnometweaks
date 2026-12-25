@@ -400,7 +400,7 @@ export default class TilingShellExtensionPreferences extends ExtensionPreference
                 Settings.KEY_AUTO_TAB_NEW_WINDOWS,
                 _('Open new windows as tabs'),
                 _(
-                    'A window that is opened by another one of the same application, or by the file manager, becomes a tab next to it',
+                    'A window becomes a tab next to the one it was opened from, unless it was launched from the dash, the application grid, a shortcut or at login',
                 ),
             ),
             ...(

@@ -38,6 +38,32 @@ export function hasNoTitleBar(window: Meta.Window): boolean {
     return result;
 }
 
+// the session starts its applications right after the shell
+const AUTOSTART_S = 30;
+const CLOCK_TICKS_PER_S = 100;
+
+/** Seconds from the start of the computer to the one of the process */
+function getStartTime(pid: number | 'self'): number | null {
+    try {
+        const [, stat] = GLib.file_get_contents(`/proc/${pid}/stat`);
+        // the name of the process, in parentheses, may contain spaces
+        const fields = new TextDecoder().decode(stat).split(') ').pop();
+        const ticks = Number(fields?.split(' ')[19]);
+        return Number.isFinite(ticks) ? ticks / CLOCK_TICKS_PER_S : null;
+    } catch (_unused) {
+        return null;
+    }
+}
+
+/** True if the application was started together with the session */
+export function isAutostarted(window: Meta.Window): boolean {
+    const started = getStartTime(window.get_pid());
+    const shell = getStartTime('self');
+    return (
+        started !== null && shell !== null && started - shell < AUTOSTART_S
+    );
+}
+
 /** Applications that have no shortcut to close a window with one document */
 const NO_CLOSE_SHORTCUT = ['onlyoffice', 'desktopeditors'];
 
@@ -69,11 +95,6 @@ function hasCategory(window: Meta.Window, category: string): boolean {
     const info = getAppOf(window)?.get_app_info() as any;
     const categories: string = info?.get_categories() ?? '';
     return categories.split(';').includes(category);
-}
-
-/** True for applications like Files, that open documents in other ones */
-export function isFileManager(window: Meta.Window): boolean {
-    return hasCategory(window, 'FileManager');
 }
 
 export function isBrowser(window: Meta.Window): boolean {

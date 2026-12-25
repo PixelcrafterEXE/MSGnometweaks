@@ -15,7 +15,7 @@ import TilingShellWindowManager from '../windowManager/tilingShellWindowManager'
 import TabGroup, { DropPlace, TabGroupOwner } from './tabGroup';
 import TabSection from './tabSection';
 import WindowFlight from './windowFlight';
-import { getAppOf, getNativeTabShortcut, hasNoTitleBar, needsCloseShortcut, openNewWindow, isAuxiliary, isFileManager } from './nativeTabs';
+import { getAppOf, getNativeTabShortcut, hasNoTitleBar, needsCloseShortcut, openNewWindow, isAuxiliary, isAutostarted } from './nativeTabs';
 import AppConfigurator from './appConfigurator';
 import { removeTitleBar, restoreTitleBars } from './appTitleBars';
 import AppButtons from './appButtons';
@@ -43,8 +43,18 @@ const SHORTCUT_MS = 5000;
 // terminals have a size that is a multiple of the one of a character
 const MAX_SIZE_DIFFERENCE = 0.1;
 const NEW_TAB_TIMEOUT_MS = 10000;
+// big applications take long to start, and show a splash screen before
+const START_TIMEOUT_MS = 60000;
+// the windows that an application opens when it starts appear within this time
+const STARTED_MS = 5000;
+// dialogs that the system shows for an application
+const PORTAL = /^(org\.freedesktop\.impl\.portal|xdg-desktop-portal)/i;
 // an application that is dropped onto a tab bar may have to be started first
 const DROPPED_APP_TIMEOUT_MS = 30000;
+// a running application that has not opened another window by then has only one
+const ONLY_WINDOW_TIMEOUT_MS = 5000;
+// it showed its window instead of a new one, unless that one is just slower
+const ONLY_WINDOW_SHOWN_MS = 1000;
 // it may ask for the focus again when it is ready
 const BACKGROUND_MS = 2000;
 // the shell isn't told about modifiers pressed inside a window: look at them
@@ -84,6 +94,10 @@ interface DroppedApp {
     before: Meta.Window | null;
     position: number;
     loading: St.Widget;
+    // its window, if it is the only one: it may not be able to open another
+    existing: Meta.Window | null;
+    // the window that had the focus
+    focused: Meta.Window | null;
 }
 
 type SavedGroup = {
@@ -147,6 +161,8 @@ export class TabManager implements TabGroupOwner {
     private readonly _launched: Map<Shell.App, { at: number; count: number }> =
         new Map();
 
+    // when the user started an application that was not running, from the shell
+    private readonly _startedAt: WeakMap<Shell.App, number> = new WeakMap();
     private _restoreLaunchers: (() => void) | null = null;
     private _pending: { origin: Meta.Window; app: Shell.App; at: number } | null;
     private _droppedApps: DroppedApp[] = [];
@@ -267,8 +283,18 @@ export class TabManager implements TabGroupOwner {
         this._removeTitleBars();
 
         const display = global.display;
-        this._signals.connect(display, 'notify::focus-window', () =>
-            this._onFocusChanged(),
+        this._signals.connect(display, 'notify::focus-window', () => {
+            this._onFocusChanged();
+            this._onWindowShown(getRootWindow(display.focus_window));
+        });
+        // or it only asks for the focus
+        ['window-demands-attention', 'window-marked-urgent'].forEach((name) =>
+            this._signals.connect(
+                display,
+                name,
+                (_display: Meta.Display, window: Meta.Window) =>
+                    this._onWindowShown(getRootWindow(window)),
+            ),
         );
         this._signals.connect(display, 'restacked', () =>
             this._groups.forEach((group) => group.syncBar()),
@@ -530,20 +556,11 @@ export class TabManager implements TabGroupOwner {
     public openApp(group: TabGroup, app: Shell.App, place: DropPlace) {
         const before = group.windows[place.index] ?? null;
         const { position } = place;
+        const focused = getRootWindow(global.display.focus_window);
+        const windows = app.get_windows().filter((window) => canBeTab(window));
         // it has only one window: take that one
-        const existing = app.get_windows().find((window) => canBeTab(window));
-        if (existing && !app.can_open_new_window()) {
-            const from = (existing as ExtendedWindow).tabGroup;
-            if (from === group) return;
-            const focused = getRootWindow(global.display.focus_window);
-            from?.remove(existing);
-            this._addInBackground(
-                existing,
-                group,
-                before,
-                position,
-                focused === existing ? group.active : focused,
-            );
+        if (windows.length > 0 && !app.can_open_new_window()) {
+            this._moveToDrop(windows[0], group, before, position, focused);
             return;
         }
 
@@ -553,12 +570,20 @@ export class TabManager implements TabGroupOwner {
             before,
             position,
             loading: group.bar.addLoadingTab(app, before),
+            existing: windows.length === 1 ? windows[0] : null,
+            focused,
         };
         this._droppedApps.push(dropped);
         this.defer(
             () => this._forgetDropped(dropped, false),
             DROPPED_APP_TIMEOUT_MS,
         );
+        // many applications don't tell that they can have only one window
+        if (dropped.existing)
+            this.defer(
+                () => this._takeOnlyWindow(dropped),
+                ONLY_WINDOW_TIMEOUT_MS,
+            );
         try {
             app.open_new_window(-1);
         } catch (error) {
@@ -566,6 +591,71 @@ export class TabManager implements TabGroupOwner {
             Main.notifyError(app.get_name(), `${error}`);
         }
         this._forgetLaunch(app);
+    }
+
+    /** The application showed its window, maybe instead of opening another */
+    private _onWindowShown(window: Meta.Window | null) {
+        if (!window) return;
+        this._droppedApps
+            .filter(
+                ({ existing, focused }) =>
+                    existing === window && focused !== window,
+            )
+            .forEach((dropped) =>
+                this.defer(
+                    () => this._takeOnlyWindow(dropped),
+                    ONLY_WINDOW_SHOWN_MS,
+                ),
+            );
+    }
+
+    /** No other window was opened: move the one that the application has */
+    private _takeOnlyWindow(dropped: DroppedApp) {
+        const { existing, group, before, position, focused } = dropped;
+        // a new window has taken the place, or is about to
+        if (
+            !this._droppedApps.includes(dropped) ||
+            !existing?.get_compositor_private() ||
+            dropped.app.get_windows().filter((window) => canBeTab(window))
+                .length !== 1
+        )
+            return;
+
+        this._forgetDropped(dropped, true);
+        if (this._groups.has(group))
+            this._moveToDrop(existing, group, before, position, focused);
+    }
+
+    /** Move a window, which may be a tab already, to where its icon was dropped */
+    private _moveToDrop(
+        window: Meta.Window,
+        group: TabGroup,
+        before: Meta.Window | null,
+        position: number,
+        focused: Meta.Window | null,
+    ) {
+        const from = (window as ExtendedWindow).tabGroup;
+        if (from === group) {
+            const index = before ? group.windows.indexOf(before) : -1;
+            group.applyMove(
+                group.planMove(
+                    [window],
+                    window,
+                    index === -1
+                        ? { index: group.windows.length, position: 1 }
+                        : { index, position },
+                ),
+            );
+            return;
+        }
+        from?.remove(window);
+        this._addInBackground(
+            window,
+            group,
+            before,
+            position,
+            focused === window ? group.active : focused,
+        );
     }
 
     private _forgetDropped(dropped: DroppedApp, isReplaced: boolean) {
@@ -776,17 +866,22 @@ export class TabManager implements TabGroupOwner {
      * the shell. The hidden tabs are minimized windows, which are listed too.
      */
     private _watchLaunchers() {
-        const { _launched: launched } = this;
+        const { _launched: launched, _startedAt: startedAt } = this;
         const prototype = Shell.App.prototype as any;
         // used by the dash, the grid of applications, the search and the menus.
-        // "activate" only matters for applications without windows
-        const originals = ['open_new_window', 'launch', 'launch_action'].map(
+        const openers = ['open_new_window', 'launch', 'launch_action'];
+        // these start it only if it has no windows
+        const originals = [...openers, 'activate', 'activate_full'].map(
             (name) => [name, prototype[name]] as const,
         );
         originals.forEach(([name, original]) => {
             prototype[name] = function (...args: unknown[]) {
-                const count = launched.get(this)?.count ?? 0;
-                launched.set(this, { at: Date.now(), count: count + 1 });
+                if (this.state !== Shell.AppState.RUNNING)
+                    startedAt.set(this, Date.now());
+                if (openers.includes(name)) {
+                    const count = launched.get(this)?.count ?? 0;
+                    launched.set(this, { at: Date.now(), count: count + 1 });
+                }
                 return original.call(this, ...args);
             };
         });
@@ -1348,7 +1443,7 @@ export class TabManager implements TabGroupOwner {
             canBeTab(origin) &&
             !shown.minimized &&
             !shown.is_fullscreen() &&
-            (isSameApp || this._opensFiles(origin)) &&
+            (isSameApp || this._isOpenedFromOther(window, app)) &&
             window.get_workspace() === origin.get_workspace() &&
             // small and floating windows, like picture-in-picture
             !window.is_above() &&
@@ -1360,10 +1455,32 @@ export class TabManager implements TabGroupOwner {
         );
     }
 
-    /** A document that is opened in a file manager, not a system shortcut */
-    private _opensFiles(origin: Meta.Window): boolean {
+    /**
+     * True for a window that another application has opened, e.g. a link, a
+     * document or a command in a terminal. False if the user started the
+     * application from the shell or with a shortcut, or if the session did
+     */
+    private _isOpenedFromOther(window: Meta.Window, app: Shell.App): boolean {
+        if (
+            Date.now() - this._shortcutAt <= SHORTCUT_MS ||
+            PORTAL.test(window.get_wm_class() ?? '')
+        )
+            return false;
+
+        // what matters is how it was started only until it is in use
+        const isInUse = app
+            .get_windows()
+            .some(
+                (other) =>
+                    other !== window &&
+                    canBeTab(other) &&
+                    this._isResizable(other) &&
+                    Date.now() - (this._openedAt.get(other) ?? 0) > STARTED_MS,
+            );
+        if (isInUse) return true;
         return (
-            isFileManager(origin) && Date.now() - this._shortcutAt > SHORTCUT_MS
+            Date.now() - (this._startedAt.get(app) ?? 0) > START_TIMEOUT_MS &&
+            !isAutostarted(window)
         );
     }
 

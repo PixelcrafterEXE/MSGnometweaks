@@ -70,7 +70,7 @@ tabs are minimized windows.
 |---|---|
 | Group windows | Drag a window onto another one and hold it still until it is highlighted (half a second; release earlier to just move it), or Super+G to group with the window behind |
 | New tab | `+`, Super+T, or the application's own shortcut (e.g. Ctrl+T) |
-| Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background |
+| Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background. If the application can have only one window, that one is moved there |
 | Switch tab | Click, scroll on the bar (on a touchpad the highlight and the windows follow the fingers, and can be held between two tabs), Super+Ctrl+PageUp/PageDown; Ctrl+Tab and Ctrl+PageUp/PageDown in applications with their own tabs |
 | Go to the n-th tab | Ctrl+1…9; hold Ctrl to see the numbers |
 | Close tab | `×` or middle click; the pinch of the extension Touchpad Gesture Customization (`pinchGesture.ts`) |
@@ -82,10 +82,10 @@ tabs are minimized windows.
 | Select several tabs | Ctrl + click adds one, Shift + click a range. Then drag them together, group them with Ctrl+G, close them with Ctrl+W, or right click for more |
 | Reorder / move to another group / detach | Drag the tab, the others move aside to show where it will be. At the edge of a tab group, the half of the place nearer to it means inside of it (the tab gets its color), the other half outside. Out of the bar, the window itself is shown where it will be; Super+Shift+G detaches too |
 
-New windows that an application opens itself become tabs, and so do the files opened
-in a file manager, whatever application shows them. Those launched from the
-shell (dock, application grid, search) or with Ctrl+N (Ctrl+Shift+N in terminals)
-are separate windows.
+New windows become tabs of the window they were opened from (the one with the focus),
+whatever application they belong to: links, files, commands in a terminal. Those
+launched from the shell (dock, application grid, search), with a system shortcut, at
+login, or with Ctrl+N (Ctrl+Shift+N in terminals) are separate windows.
 
 A group is a single window in the overview (`overviewGroups.ts`), with its tab bar.
 It is a single entry in Alt+Tab and in Dash to Dock (`dockGroups.ts`), where
