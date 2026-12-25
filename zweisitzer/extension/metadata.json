@@ -1,6 +1,6 @@
 {
   "uuid": "zweisitzer@local",
-  "name": "Zweisitzer",
+  "name": "MSGnometweaks: Zweisitzer",
   "description": "Use one PC as several desktops at the same time, each with its own monitors, keyboard, mouse and login screen. No second graphics card needed.",
   "url": "https://github.com/PixelcrafterEXE/MSGnometweaks",
   "shell-version": ["51"],

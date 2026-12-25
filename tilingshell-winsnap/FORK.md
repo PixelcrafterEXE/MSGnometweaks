@@ -2,7 +2,7 @@
 
 Fork of [domferr/tilingshell](https://github.com/domferr/tilingshell) (GPL-3.0),
 based on release **18.0**. Installs as a separate extension:
-`tilingshell-winsnap@local` ("Tiling Shell (Windows Snap)"). It shares the
+`tilingshell-winsnap@local` ("MSGnometweaks: Tiling Shell (Windows Snap)"). It shares the
 original's settings schema, so disable the original when using this one.
 
 ## Changes
