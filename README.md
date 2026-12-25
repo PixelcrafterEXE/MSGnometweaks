@@ -110,7 +110,7 @@ It needs a second monitor and a setup with administrator rights. The window is i
 
 <img src="docs/wallpaper.gif" width="640" alt="Fire and smoke move in a photo of a rocket launch">
 
-Animates the fire and smoke of one particular photo, and pauses whenever nobody can see it. It does nothing with other pictures.
+Animates the fire and smoke of one particular photo, and pauses whenever nobody can see it. The photo is included.
 
 [Settings →](living-wallpaper)
 
@@ -135,5 +135,5 @@ It is written for my own setup, so read its settings first.
 | `studip-fuse` | [GPL-3.0](studip-fuse/LICENSE), based on the work of Niko Fink |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
-| `living-wallpaper/*.png`, `docs/wallpaper.gif` | parts of a photo by somebody else, not covered by any license here |
+| `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by somebody else and parts of it, not covered by any license here |
 | everything else | no license yet |

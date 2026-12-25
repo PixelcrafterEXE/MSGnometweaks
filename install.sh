@@ -11,6 +11,7 @@ cd "$(dirname "$(readlink -f "$0")")"
 EXT="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 FILES_EXT="$HOME/.local/share/nautilus-python/extensions"
 DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.desktop
+PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
 PARTS=(files tiling zweisitzer wallpaper studip-fuse studip-backup nextcloud-sidebar)
@@ -90,9 +91,17 @@ install_wallpaper() {
     run mkdir -p "$EXT/$uuid" || return 1
     run cp --remove-destination living-wallpaper/{extension.js,metadata.json} living-wallpaper/*.png "$EXT/$uuid/" || return 1
     enable_later $uuid
-    note "Living Wallpaper only moves with its own photo as the background, see living-wallpaper/README.md"
+    local photo="${XDG_DATA_HOME:-$HOME/.local/share}/backgrounds/$PHOTO"
+    run mkdir -p "${photo%/*}" || return 1
+    [ -e "$photo" ] || run cp "living-wallpaper/$PHOTO" "$photo" || return 1
+    if [[ $(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null) != *"/$PHOTO'" ]]; then
+        note "Living Wallpaper needs its photo as the background: for k in picture-uri picture-uri-dark; do gsettings set org.gnome.desktop.background \$k 'file://$photo'; done"
+    fi
 }
-uninstall_wallpaper() { run rm -rf "$EXT/living-wallpaper@local"; }
+uninstall_wallpaper() {
+    run rm -rf "$EXT/living-wallpaper@local" || return 1
+    note "The photo stays in ~/.local/share/backgrounds."
+}
 
 install_studip-fuse() {
     local helper
