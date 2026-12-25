@@ -19,7 +19,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Gdk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402,F401  the file list is an AdwBin
+from gi.repository import Adw  # noqa: E402  the file list is an AdwBin, too
 from gi.repository import Gdk, GdkPixbuf, Gio, GLib, GObject, Gtk, Nautilus, Pango  # noqa: E402
 
 try:
@@ -34,6 +34,7 @@ MAX_IMAGE = 10 * 1024 * 1024
 MAX_BLOCKS = 1500
 MIN_FRACTION, MAX_FRACTION = 0.1, 0.9
 MIN_SIZE = {"side": 160, "top": 90}  # pixels; dragged below that, it hides
+SLIDE = 250  # milliseconds to hide or show it
 SHORTCUT = "<Shift>F9"  # F9 is the sidebar
 
 CSS = """
@@ -575,11 +576,14 @@ class Panel:
         inside = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
         inside.append(self.tab_icon)
         inside.append(self.tab_label)
-        self.tab = Gtk.Button(child=inside, visible=False, focus_on_click=False,
+        self.tab = Gtk.Button(child=inside, focus_on_click=False,
                               tooltip_text="Show README (Shift+F9)")
         self.tab.add_css_class("flat")
         self.tab.add_css_class("readme-tab")
         self.tab.connect("clicked", lambda _b: set_visible(True))
+        self.edge = Gtk.Revealer(child=self.tab, visible=False)
+        self.animation = None
+        self.value = 0  # while it slides: 0 is hidden, 1 the remembered size
 
         slot.connect("notify::location", lambda *_: self.update())
         slot.connect("notify::loading", lambda *_: self.update())
@@ -618,6 +622,7 @@ class Panel:
         self.outer = self.paned = self.files = self.renderer = None
 
     def _stop(self):
+        self._stop_sliding()
         if self.cancellable:
             self.cancellable.cancel()
             self.cancellable = None
@@ -638,10 +643,11 @@ class Panel:
             return
         if self.outer is not None and view.get_child() is self.outer:
             return
+        self._stop_sliding()
         if self.paned is not None:  # Files made a new list
             self.paned.set_start_child(None)
             self.paned.set_end_child(None)
-            self.outer.remove(self.tab)
+            self.outer.remove(self.edge)
         files = view.get_child()
         view.set_child(None)
         self.files = files
@@ -650,7 +656,7 @@ class Panel:
         self.paned.connect("notify::position", self._on_position)
         self.outer = Gtk.Box()
         self.outer.append(self.paned)
-        self.outer.append(self.tab)
+        self.outer.append(self.edge)
         view.set_child(self.outer)
         self.arrange()
 
@@ -658,6 +664,7 @@ class Panel:
         """README on the right or on top"""
         if self.paned is None:
             return
+        self._stop_sliding()
         side = settings.position == "side"
         self.paned.set_start_child(None)
         self.paned.set_end_child(None)
@@ -668,9 +675,11 @@ class Panel:
         # the files keep their minimum size, the README can be pushed to the edge
         self.paned.set_shrink_start_child(not side)
         self.paned.set_shrink_end_child(side)
-        self.box.set_size_request(MIN_SIZE["side"] if side else -1, -1 if side else MIN_SIZE["top"])
+        self._set_minimum(MIN_SIZE[settings.position])
+        self.edge.set_transition_type(Gtk.RevealerTransitionType.SLIDE_LEFT if side
+                                      else Gtk.RevealerTransitionType.SLIDE_DOWN)
         self.outer.set_orientation(Gtk.Orientation.HORIZONTAL if side else Gtk.Orientation.VERTICAL)
-        self.outer.reorder_child_after(self.tab, self.paned if side else None)
+        self.outer.reorder_child_after(self.edge, self.paned if side else None)
         self.tab.remove_css_class("top" if side else "side")
         self.tab.add_css_class("side" if side else "top")
         self.tab_icon.set_from_icon_name("pan-start-symbolic" if side else "pan-down-symbolic")
@@ -685,17 +694,17 @@ class Panel:
         if not self.box.get_visible() or size <= 0 or size > 100000:
             return
         self.last_max = size
-        length = paned.get_width() if settings.position == "side" else paned.get_height()
-        share = settings.fraction[settings.position]
+        length = self._get_length()
+        share = settings.fraction[settings.position] * (self.value if self.animation else 1)
         self.placing = True
         paned.set_position(round(length * ((1 - share) if settings.position == "side" else share)))
         self.placing = False
 
     def _on_position(self, paned, _pspec):
-        if (self.placing or not self.box.get_visible() or not self.last_max
+        if (self.placing or self.animation or not self.box.get_visible() or not self.last_max
                 or paned.get_property("max-position") != self.last_max):
             return
-        length = paned.get_width() if settings.position == "side" else paned.get_height()
+        length = self._get_length()
         if length <= 0:
             return
         share = paned.get_position() / length
@@ -798,21 +807,81 @@ class Panel:
         self.scroll.get_vadjustment().set_value(offset)
         return False
 
-    def refresh(self):
+    def refresh(self, slide=False):
         slot = self.slot()
         searching = slot is not None and slot.get_property("search-visible")
         available = self.readme is not None and not searching
         show = settings.visible and available
+        slide = slide and available and self.paned is not None and self.paned.get_mapped()
+        value = self._get_value()
+        self._stop_sliding()
+        self.edge.set_transition_duration(SLIDE if slide else 0)
+        self.edge.set_visible(available)
+        self.edge.set_reveal_child(not settings.visible)
         if show and not self.box.get_visible():
             self.last_max = 0
-        self.box.set_visible(show)
-        self.tab.set_visible(available and not settings.visible)
+        if slide:
+            self._slide(value, 1 if show else 0)
+        else:
+            self.box.set_visible(show)
         if show and self.paned is not None:
             GLib.timeout_add(50, self._place)
 
+    # sliding in and out
+
+    def _get_length(self):
+        return self.paned.get_width() if settings.position == "side" else self.paned.get_height()
+
+    def _get_value(self):
+        if self.animation:
+            return self.value
+        if self.paned is None or not self.box.get_visible() or self._get_length() <= 0:
+            return 0
+        share = self.paned.get_position() / self._get_length()
+        return (1 - share if settings.position == "side" else share) / settings.fraction[settings.position]
+
+    def _set_minimum(self, size):
+        side = settings.position == "side"
+        self.box.set_size_request(size if side else -1, -1 if side else size)
+
+    def _slide(self, start, end):
+        # it keeps its size and moves over the edge, instead of wrapping its text again and again
+        size = round(self._get_length() * settings.fraction[settings.position])
+        if start > 0:
+            size = self.box.get_width() if settings.position == "side" else self.box.get_height()
+        self._set_minimum(max(size, MIN_SIZE[settings.position]))
+        self.value = start
+        self.animation = Adw.TimedAnimation.new(
+            self.paned, start, end, SLIDE, Adw.CallbackAnimationTarget.new(self._on_slide))
+        self.animation.set_easing(Adw.Easing.EASE_OUT_CUBIC)
+        self.animation.connect("done", self._on_slid, end)
+        self.box.set_visible(True)
+        self._on_slide(start)
+        self.animation.play()  # at once at the end if animations are turned off
+
+    def _on_slide(self, value, *_args):
+        if self.animation:
+            self.value = value
+            self._on_max(self.paned, None)
+
+    def _on_slid(self, animation, end):
+        if animation is self.animation:
+            self._stop_sliding()
+            if end == 0:
+                self.box.set_visible(False)
+            else:
+                self._on_max(self.paned, None)
+
+    def _stop_sliding(self):
+        if self.animation:
+            animation, self.animation = self.animation, None
+            animation.pause()
+            self._set_minimum(MIN_SIZE[settings.position])
+
     def _place(self):
         """Back to the remembered size, also after it was dragged to the edge"""
-        if self.paned is not None and not self.last_max:
+        # the edge tab may have gone in the meantime
+        if self.paned is not None and not self.animation:
             self._on_max(self.paned, None)
         return False
 
@@ -823,6 +892,8 @@ class Panel:
         settings.save()
         for panel in list(panels):
             panel.arrange()
+            panel.box.set_visible(False)
+            panel.refresh(slide=True)
 
     def _launch(self, uri):
         root = self.box.get_root()
@@ -860,7 +931,7 @@ def set_visible(visible):
     settings.visible = visible
     settings.save()
     for panel in list(panels):
-        panel.refresh()
+        panel.refresh(slide=True)
 
 
 # -- hooking into Files -----------------------------------------------------------
