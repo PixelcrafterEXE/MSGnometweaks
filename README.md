@@ -11,8 +11,6 @@ and several people on one PC.
 ![Wayland](https://img.shields.io/badge/Wayland-only-ffbc00?logo=wayland&logoColor=white)
 ![Arch Linux](https://img.shields.io/badge/tested_on-Manjaro-35bfa4?logo=manjaro&logoColor=white)
 
-<img src="docs/readme.gif" width="840" alt="The README panel in Files is resized, dragged to the edge to hide it, opened again, and moved above the files">
-
 </div>
 
 ## Install
@@ -65,9 +63,11 @@ There are no numbered versions: `main` is always the current one. To update, run
 
 Extensions for the GNOME file manager.
 
-**README panel.** Shows the README of a folder beside or above its files, as in the picture at the top. Drag
+**README panel.** Shows the README of a folder beside or above its files. Drag
 its edge to resize it, or all the way to hide it. The slim tab at the edge or <kbd>Shift</kbd>+<kbd>F9</kbd>
 brings it back. It remembers size and position, and never loads images from the internet.
+
+<img src="docs/readme.gif" width="840" alt="The README panel in Files is resized, dragged to the edge to hide it, opened again, and moved above the files">
 
 **Folder colors.** One click in the right-click menu:
 
@@ -115,7 +115,9 @@ Settings that you already have for them are kept.
 German for *two-seater*: several people use one PC at the same time, each with their own monitor, keyboard, mouse, sound and
 account. One graphics card is enough. Drag the hardware to a desktop and switch it on.
 
-<img src="docs/zwei.gif" width="800" alt="The Zweisitzer window opens from the top bar and a third desktop is added">
+<img src="docs/zwei.gif" width="840" alt="Two monitors side by side. In the enlarged Zweisitzer window, the second monitor, keyboard, mouse and headphones are dragged to Desktop 2. It is switched on, its monitor shows a login form, and then both desktops are used at the same time, each with its own pointer">
+
+<sub>Put together from recordings of two virtual desktops.</sub>
 
 It needs a second monitor and a setup with administrator rights. The window is in German at the moment.
 
