@@ -14,13 +14,14 @@ DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.deskt
 PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files tiling gestures app-hider zweisitzer wallpaper studip-backup nextcloud-sidebar)
-USER_PARTS=(files tiling gestures app-hider zweisitzer wallpaper)
+PARTS=(files tiling gestures app-hider pinned zweisitzer wallpaper studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling gestures app-hider pinned zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
+    [pinned]="Keep the apps of the dock in the app grid too"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
     [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
@@ -127,6 +128,13 @@ install_app-hider() {
     load_settings app-hider app-hider
 }
 uninstall_app-hider() { run rm -rf "$EXT/app-hider@lynith.dev"; }
+
+install_pinned() {
+    run mkdir -p "$EXT/pinned-in-grid@local" || return 1
+    run cp --remove-destination pinned-in-grid/{extension.js,metadata.json} "$EXT/pinned-in-grid@local/" || return 1
+    enable_later pinned-in-grid@local
+}
+uninstall_pinned() { run rm -rf "$EXT/pinned-in-grid@local"; }
 
 install_zweisitzer() {
     need make base-devel && need cc base-devel && need wayland-scanner wayland || return 1

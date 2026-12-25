@@ -31,6 +31,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
+| [`pinned`](pinned-in-grid/extension.js) | apps in the dock stay in the app grid too | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
 | [`studip-backup`](studip-backup) | a backup of your Stud.IP courses, twice a day | ✓ |

@@ -1,0 +1,7 @@
+{
+  "uuid": "pinned-in-grid@local",
+  "name": "MSGnometweaks: Pinned Apps in the Grid",
+  "description": "Apps that are pinned to the dock stay in the app grid and its folders.",
+  "shell-version": ["51"],
+  "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
+}
