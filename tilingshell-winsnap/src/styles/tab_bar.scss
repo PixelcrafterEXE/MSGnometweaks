@@ -1,0 +1,321 @@
+.shell-tab-bar {
+    background-color: #2e2e32;
+    color: #ffffff;
+    border-radius: 12px 12px 0 0;
+
+    &.sharp {
+        border-radius: 0;
+    }
+
+    .shell-tab-row {
+        padding: 3px 4px;
+        spacing: 4px;
+    }
+
+    .shell-tab-title-row {
+        padding: 0 6px;
+        spacing: 6px;
+    }
+
+    .shell-tab-title {
+        font-weight: bold;
+    }
+
+    .shell-tab-controls {
+        spacing: 6px;
+    }
+
+    .shell-tab-control {
+        border-radius: 99px;
+        padding: 4px;
+        transition-duration: 150ms;
+        color: inherit;
+        background-color: rgba(255, 255, 255, 0.1);
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+    }
+
+    .shell-tab-list {
+        spacing: 3px;
+    }
+
+    // some space to drag a window that has no title bar of its own
+    .shell-tab-drag-area {
+        min-width: 32px;
+    }
+
+    .shell-tab {
+        border-radius: 8px;
+        padding: 0 4px 0 10px;
+        color: rgba(255, 255, 255, 0.7);
+        background-color: transparent;
+        font-weight: normal;
+        transition-duration: 150ms;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.08);
+        }
+
+        &:checked {
+            color: #ffffff;
+            background-color: transparent;
+        }
+    }
+
+    .shell-tab.shell-tab-selected {
+        border: 1px solid rgba(98, 160, 234, 0.9);
+        background-color: rgba(98, 160, 234, 0.28);
+    }
+
+    // where the dragged tab would be
+    .shell-tab.shell-tab-dragged {
+        border: 1px dashed rgba(255, 255, 255, 0.55);
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    // the dragged tab would be grouped with this one
+    .shell-tab.shell-tab-group-target {
+        border: 2px solid #62a0ea;
+        background-color: rgba(98, 160, 234, 0.45);
+    }
+
+    // slides to the active tab, below it
+    .shell-tab-highlight {
+        border-radius: 8px;
+        background-color: rgba(255, 255, 255, 0.16);
+        transition-duration: 150ms;
+    }
+
+    .shell-tab-content {
+        spacing: 8px;
+    }
+
+    // the text is dark on every color of a section
+    .shell-tab-section {
+        border-radius: 7px;
+        padding: 1px 8px;
+        margin: 0 2px 0 4px;
+        color: rgba(0, 0, 0, 0.85);
+        font-weight: bold;
+        font-size: 0.9em;
+    }
+
+    .shell-tab-close,
+    .shell-tab-new {
+        border-radius: 99px;
+        padding: 4px;
+        transition-duration: 150ms;
+        color: inherit;
+        background-color: transparent;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.16);
+        }
+    }
+}
+
+.shell-tab-bar.light {
+    background-color: #ebebed;
+    color: #2e2e32;
+
+    .shell-tab {
+        color: rgba(0, 0, 0, 0.65);
+
+        &:hover {
+            background-color: rgba(0, 0, 0, 0.06);
+        }
+
+        &:checked {
+            color: #1e1e20;
+            background-color: transparent;
+        }
+    }
+
+    .shell-tab-highlight {
+        background-color: rgba(0, 0, 0, 0.12);
+    }
+
+    .shell-tab.shell-tab-dragged {
+        border: 1px dashed rgba(0, 0, 0, 0.45);
+        background-color: rgba(0, 0, 0, 0.1);
+    }
+
+    .shell-tab-control {
+        background-color: rgba(0, 0, 0, 0.08);
+    }
+
+    .shell-tab-control:hover,
+    .shell-tab-close:hover,
+    .shell-tab-new:hover {
+        background-color: rgba(0, 0, 0, 0.12);
+    }
+}
+
+.shell-tab-number {
+    min-width: 18px;
+    border-radius: 5px;
+    text-align: center;
+    font-weight: bold;
+    color: #ffffff;
+    background-color: #3584e4;
+}
+
+// as big as the icon it replaces
+.shell-tab-icon-number {
+    min-width: 0;
+    font-size: 0.8em;
+    border-radius: 4px;
+}
+
+.shell-tab-overview {
+    background-color: #1e1e22;
+    color: #ffffff;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 24px 0 rgba(0, 0, 0, 0.5);
+}
+
+.shell-tab-drag-preview {
+    border-radius: 12px;
+    background-color: #242428;
+    box-shadow: 0 8px 28px 0 rgba(0, 0, 0, 0.45);
+}
+
+.shell-tab-overview-drop {
+    border-radius: 12px;
+    border: 3px solid #3584e4;
+    background-color: rgba(53, 132, 228, 0.25);
+}
+
+.shell-tab-overview-line {
+    border-radius: 2px;
+    background-color: #3584e4;
+}
+
+.shell-tab-overview-others {
+    background-color: rgba(255, 255, 255, 0.12);
+}
+
+.shell-tab-overview-count {
+    border-radius: 99px;
+    padding: 3px 9px;
+    font-weight: bold;
+    color: #ffffff;
+    background-color: #3584e4;
+}
+
+.shell-tab-overview-section-name {
+    border-radius: 7px;
+    padding: 1px 8px;
+    color: rgba(0, 0, 0, 0.85);
+    font-weight: bold;
+
+    &:hover,
+    &:focus {
+        box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.25);
+    }
+}
+
+.shell-tab-dock-preview {
+    padding: 10px;
+    spacing: 8px;
+}
+
+.shell-tab-card {
+    padding: 8px;
+    border-radius: 12px;
+    color: #ffffff;
+    font-weight: normal;
+    background-color: rgba(255, 255, 255, 0.06);
+    transition-duration: 150ms;
+
+    &:hover {
+        background-color: rgba(255, 255, 255, 0.14);
+    }
+
+    &:checked {
+        background-color: rgba(255, 255, 255, 0.2);
+    }
+
+    &:focus {
+        box-shadow: inset 0 0 0 2px #3584e4;
+    }
+
+    &:selected {
+        background-color: rgba(53, 132, 228, 0.55);
+    }
+
+    .shell-tab-card-title {
+        height: 22px;
+        padding-bottom: 6px;
+        spacing: 8px;
+    }
+
+    .shell-tab-close {
+        border-radius: 99px;
+        padding: 3px;
+        color: inherit;
+        background-color: transparent;
+
+        &:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+    }
+}
+
+.shell-tab-bar-corner {
+    background-color: #2e2e32;
+
+    &.light {
+        background-color: #ebebed;
+    }
+}
+
+.shell-tab-section-entry {
+    min-width: 200px;
+}
+
+.shell-tab-section-colors {
+    spacing: 8px;
+}
+
+.shell-tab-section-color {
+    width: 18px;
+    height: 18px;
+    border-radius: 99px;
+    border: 2px solid transparent;
+
+    &:checked,
+    &:hover,
+    &:focus {
+        border-color: #ffffff;
+    }
+}
+
+.shell-tab-section-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 99px;
+}
+
+.shell-tab-drop-ghost {
+    border-radius: 8px;
+    border: 1px dashed rgba(98, 160, 234, 0.9);
+    padding: 0 10px;
+    color: #ffffff;
+    background-color: rgba(98, 160, 234, 0.45);
+}
+
+.shell-tab-drop-highlight {
+    border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    background-color: rgba(98, 160, 234, 0.55);
+}
+
+// an application that was dropped onto the bar is being started
+.shell-tab-loading {
+    border-radius: 8px;
+    background-color: rgba(98, 160, 234, 0.3);
+}
