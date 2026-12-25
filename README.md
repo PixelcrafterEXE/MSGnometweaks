@@ -150,4 +150,4 @@ It is written for my own setup, so read its settings first.
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by SpaceX and adaptations of it, [CC BY-NC 2.0](living-wallpaper/README.md#photo): with credit, not for commercial purposes |
-| everything else | no license yet |
+| everything else | [GPL-3.0](LICENSE) or later |
