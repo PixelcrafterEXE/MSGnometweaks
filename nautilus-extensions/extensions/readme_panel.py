@@ -910,6 +910,8 @@ def _start():
 
 
 class ReadmePanel(GObject.GObject, Nautilus.MenuProvider):
+    """Files only loads classes that provide something. This one adds no entries."""
+
     def __init__(self):
         super().__init__()
         GLib.timeout_add(100, _start)
@@ -917,13 +919,5 @@ class ReadmePanel(GObject.GObject, Nautilus.MenuProvider):
     def get_file_items(self, *_args):
         return []
 
-    def get_background_items(self, *args):
-        folder = args[-1].get_location()
-        if not any(p.readme is not None and p.folder is not None and p.folder.equal(folder)
-                   for p in list(panels)):
-            return []
-        item = Nautilus.MenuItem(
-            name="ReadmePanel::toggle",
-            label="Hide README" if settings.visible else "Show README")
-        item.connect("activate", lambda _i: set_visible(not settings.visible))
-        return [item]
+    def get_background_items(self, *_args):
+        return []

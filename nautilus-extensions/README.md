@@ -10,7 +10,8 @@ Personal nautilus-python extensions for GNOME Files (tested on Nautilus 51).
 | `open_terminal_here.py` | **Open Terminal Here** (Ptyxis) |
 | `open_claude_here.py` | **Open Claude Code Here** (runs `claude` in Ptyxis, drops to a shell afterwards) |
 | `cloud_mode.py` | **Switch to Mount / Switch to Mirror**: cloud only, or a synced copy (see below) |
-| `readme_panel.py` | Shows a folder's **README.md** rendered beside or above its files. Drag its edge to resize it, or all the way to hide it; the slim tab at the edge, **Shift+F9** or **Show README** in the right-click menu brings it back. Buttons open the file and switch between side and top |
+| `cloud_move.py` | Moving something from the mount into a synced folder happens **on the server**, without downloading and uploading it again (see below) |
+| `readme_panel.py` | Shows a folder's **README.md** rendered beside or above its files. Drag its edge to resize it, or all the way to hide it; the slim tab at the edge or **Shift+F9** brings it back. Buttons open the file and switch between side and top |
 | `tidy_menu.py` | Hides built-in entries (**Email…**, and **Create Link**, which is in the Links submenu) |
 | `tab_shortcuts.py` | **Super+Ctrl+Down** moves the current tab into its own window |
 
@@ -36,7 +37,12 @@ Both are in the **Nextcloud** submenu of the right-click menu.
   trash and puts a link into the mount in its place. Paths stay valid.
 - **Switch to Mirror**: removes both, and the client downloads the item again.
 
-The client is closed for a moment and started again, so that it can't take the missing
+**Moving** from the mount into a synced folder (cut and paste, **Move to…**, or dragging with Shift) is done by the server, and
+the client downloads the result, usually within seconds. Without this, Files downloads everything and the client uploads it again.
+Items that the client would not sync, and moves while it is not running, are copied as usual. Undo copies too. This needs
+a C compiler when installing: Files moves in the background, where Python can't be used (`src/cloud-move.c`).
+
+For the switch, the client is closed for a moment and started again, so that it can't take the missing
 copy for a deletion. Files that are only on this computer (e.g. an excluded `.git`) are
 listed first, with the choice to cancel. `.sync-exclude.lst` is synced too, so another
 computer that syncs the same folder stops updating the item as well.

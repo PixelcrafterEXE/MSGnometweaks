@@ -49,7 +49,7 @@ install_files() {
 uninstall_files() {
     local f
     for f in nautilus-extensions/extensions/*.py; do run rm -f "$FILES_EXT/$(basename "$f")"; done
-    run rm -f "$HOME/.local/bin/cloud-mode" || return 1
+    run rm -f "$HOME/.local/bin/cloud-mode" "$HOME/.local/lib/cloud-move.so" || return 1
     note "Folders that you colored keep their icons in ~/.local/share/folder-colors."
 }
 

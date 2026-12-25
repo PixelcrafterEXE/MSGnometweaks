@@ -48,7 +48,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 
 | Part | Packages |
 |---|---|
-| `files` | `nautilus-python python-mistune` |
+| `files` | `nautilus-python python-mistune gcc glib2` |
 | `tiling`, `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
@@ -69,7 +69,7 @@ brings it back. It remembers size and position, and never loads images from the 
 <img src="docs/colors.gif" width="840" alt="Two folders are colored from the right-click menu">
 
 **Also in the right-click menu:** symbolic and hard links, hide without renaming, open a terminal or Claude Code here,
-and switch a Nextcloud folder between a synced copy and the cloud only. Entries that are only in the way are removed.
+and switch a Nextcloud folder between a synced copy and the cloud only. Moving files from a mounted cloud into its synced folder happens on the server. Entries that are only in the way are removed.
 
 [More about the Files extensions →](nautilus-extensions)
 

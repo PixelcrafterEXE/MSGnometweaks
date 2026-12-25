@@ -5,11 +5,15 @@ mirror: the Nextcloud client keeps a synced copy in ~/Documents, ~/Projects...
 mount:  only the cloud has it. In its place is a link into the rclone mount.
 
 Usage: cloud-mode mount|mirror|status PATH...
+       cloud-mode move SOURCE DESTINATION
 
 An item is taken out of the sync with a line in .sync-exclude.lst. The client must
 have read that before the local copy is gone: it would take that for a deletion, and
 delete it in the cloud too. So the client is closed meanwhile and started again. The
 local copy goes to the trash.
+
+move: from the mount into a synced folder, on the server. The client downloads it then.
+Its exit code tells Files what to do: 3 to copy it as usual, 4 if something is there.
 """
 import configparser
 import contextlib
@@ -20,6 +24,7 @@ import os
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import tempfile
@@ -31,6 +36,7 @@ CONFIG = os.environ.get("CLOUD_MODE_CONFIG") or os.path.join(
     os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "Nextcloud", "nextcloud.cfg"
 )
 EXCLUDES = ".sync-exclude.lst"
+SYSTEM_EXCLUDES = "/etc/Nextcloud/sync-exclude.lst"
 QUIT_SECONDS = 30
 VERIFY_SECONDS = int(os.environ.get("CLOUD_MODE_WAIT", "120"))
 SPARE_BYTES = int(os.environ.get("CLOUD_MODE_SPARE", 5 * 1024**3))  # stays free
@@ -39,6 +45,9 @@ MAX_NAMES = 12
 # local: a folder of the client, target: its path in the cloud,
 # remote: the same in rclone, mounted: the same in the mount
 Pair = namedtuple("Pair", "local target remote mounted journal")
+
+
+NOT_MINE, EXISTS = 3, 4  # exit codes, also in src/cloud-move.c
 
 
 class Stop(Exception):
@@ -280,6 +289,18 @@ def _rclone(*args):
     return result
 
 
+def _get_size(remote):
+    result = _rclone("size", "--json", remote)
+    if result.returncode:
+        raise Stop("Its size could not be read.")
+    return json.loads(result.stdout)["bytes"]
+
+
+def _check_space(pair, size, needed=0):
+    if needed + size + SPARE_BYTES > shutil.disk_usage(pair.local).free:
+        raise Stop(f"It needs {size / 1024**3:.1f} GB, and {SPARE_BYTES / 1024**3:.0f} GB have to stay free.")
+
+
 def _stat_remote(pair, rel):
     result = _rclone("lsjson", "--stat", f"{pair.remote}/{rel}")
     if result.returncode in (3, 4):
@@ -395,10 +416,7 @@ def prepare_mirror(pair, rel):
         raise Stop("It is not in the cloud any more.")
     if not info["IsDir"]:
         return info["Size"]
-    result = _rclone("size", "--json", f"{pair.remote}/{rel}")
-    if result.returncode:
-        raise Stop("Its size could not be read.")
-    return json.loads(result.stdout)["bytes"]
+    return _get_size(f"{pair.remote}/{rel}")
 
 
 def to_mirror(pair, rel):
@@ -412,7 +430,104 @@ def to_mirror(pair, rel):
     _write_lines(pair, [line for line in _read_lines(pair) if not _matches(line, rel)])
 
 
+# ---- moving into a synced folder
+
+
+def _is_never_synced(name):
+    """By the list that comes with the client"""
+    if name.startswith((".sync", "._sync", ".nextcloudsync")):
+        return True
+    try:
+        with open(SYSTEM_EXCLUDES, encoding="utf-8") as fh:
+            patterns = [line.strip().lstrip("]") for line in fh if not line.startswith("#")]
+    except OSError:
+        return False
+    return any(fnmatch.fnmatchcase(name, pattern) for pattern in patterns if pattern)
+
+
+def _find_move(source, destination):
+    """The pair, the mount, and both paths in the cloud"""
+    for pair in get_pairs():
+        mountpoint = pair.mounted[: -len(pair.target) - 1]
+        local = os.path.realpath(pair.local)
+        if source.startswith(mountpoint + "/") and destination.startswith(local + "/"):
+            rel = destination[len(local) + 1 :]
+            return pair, mountpoint, source[len(mountpoint) + 1 :], rel
+    return None
+
+
+def _notify_move(name):
+    """One message for all that is moved together"""
+    path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "cloud-mode-moved")
+    with open(path, "a+", encoding="utf-8") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        fh.seek(0)
+        last, number, count = ([float(n) for n in fh.read().split()] + [0, 0, 0])[:3]
+        is_same = 0 <= time.time() - last < 20 and number > 0
+        count = count + 1 if is_same else 1
+        title = f"Moved in the cloud: {name}" if count == 1 else f"Moved in the cloud: {count:.0f} items"
+        command = ["notify-send", "-p", "-a", "Files", "-i", "folder-remote"]
+        if is_same:
+            command += ["-r", f"{number:.0f}"]
+        command += [title, "The Nextcloud client is downloading it now."]
+        if not shutil.which(command[0]):
+            return
+        answer = subprocess.run(command, capture_output=True, text=True, timeout=5, check=False).stdout.strip()
+        fh.truncate(0)
+        fh.write(f"{time.time()} {answer if answer.isdigit() else 0} {count}")
+
+
+def move(source, destination):
+    """An exit code. Whatever is not certain is left to Files, which copies."""
+    source, destination = (
+        os.path.join(os.path.realpath(os.path.dirname(p)), os.path.basename(p))
+        for p in map(os.path.abspath, (source, destination))
+    )
+    found = _find_move(source, destination)
+    if found is None:
+        return NOT_MINE
+    pair, mountpoint, old, rel = found
+    new = f"{pair.target}/{rel}"
+    if new == old:
+        raise Stop("It is the same item in the cloud. Use Switch to Mirror to keep a copy here.")
+    if new.startswith(old + "/"):
+        raise Stop("A folder can't be moved into itself.")
+    if os.path.lexists(destination):
+        return EXISTS
+    if is_ignored(pair, rel) or any(map(_is_never_synced, rel.split("/"))) or _get_client(pair) is None:
+        return NOT_MINE  # the client would not download it
+    info = os.lstat(source)
+    is_folder = stat.S_ISDIR(info.st_mode)
+    _check_space(pair, _get_size(f"{pair.remote.partition(':')[0]}:{old}") if is_folder else info.st_size)
+    # not from the mount, which may not know it yet and would replace it
+    if _stat_remote(pair, rel) is not None:
+        raise Stop("Something with this name is in the cloud already, but not synced yet. Try again in a moment.")
+    target = os.path.join(mountpoint, new)
+    try:
+        os.rename(source, target)
+    except FileNotFoundError:
+        # nor does it know folders that were made just now
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        os.rename(source, target)
+    _wake_client(destination)
+    _notify_move(f"“{os.path.basename(rel)}”")
+    return 0
+
+
+def _wake_client(destination):
+    """It looks for changes every 30 seconds, and at once if something changes here.
+    The name must not be one that it ignores. It is gone before the client looks."""
+    with contextlib.suppress(OSError):
+        os.rmdir(tempfile.mkdtemp(prefix=".cloud-move-", dir=os.path.dirname(destination)))
+
+
 def main():
+    if len(sys.argv) == 4 and sys.argv[1] == "move":
+        try:
+            sys.exit(move(*sys.argv[2:]))
+        except (Stop, OSError, subprocess.SubprocessError) as error:
+            print(error)  # Files shows it
+            sys.exit(1)
     if len(sys.argv) < 3 or sys.argv[1] not in ("mount", "mirror", "status"):
         sys.exit(__doc__)
     wanted, paths = sys.argv[1], sys.argv[2:]
@@ -450,10 +565,7 @@ def main():
                         ready.append((pair, rel, unsaved))
                     continue
                 size = prepare_mirror(pair, rel)
-                if needed + size + SPARE_BYTES > shutil.disk_usage(pair.local).free:
-                    raise Stop(
-                        f"It needs {size / 1024**3:.1f} GB, and {SPARE_BYTES / 1024**3:.0f} GB have to stay free."
-                    )
+                _check_space(pair, size, needed)
                 needed += size
                 ready.append((pair, rel, None))
 
