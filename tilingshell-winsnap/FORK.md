@@ -87,6 +87,10 @@ whatever application they belong to: links, files, commands in a terminal. Those
 launched from the shell (dock, application grid, search), with a system shortcut, at
 login, or with Ctrl+N (Ctrl+Shift+N in terminals) are separate windows.
 
+An empty tab of Chromium that the user did not open comes from an extension, such as
+Claude: it goes to the right of the other Chromium tabs, in the background
+(`isEmptyChromiumTab`).
+
 A group is a single window in the overview (`overviewGroups.ts`), with its tab bar.
 It is a single entry in Alt+Tab and in Dash to Dock (`dockGroups.ts`), where
 a group of different applications gets one icon with a slice for each of them. Hover

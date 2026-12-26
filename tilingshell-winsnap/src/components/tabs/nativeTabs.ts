@@ -97,6 +97,21 @@ function hasCategory(window: Meta.Window, category: string): boolean {
     return categories.split(';').includes(category);
 }
 
+const CHROMIUM = /^chromium(-browser)?$/i;
+// its new tab page, in English and German
+const NEW_TAB_TITLE = /^(new tab|neuer tab)\b/i;
+
+/**
+ * True for an empty tab of Chromium. The ones that the user opens are requested
+ * from the shell, so any other was opened by an extension, such as Claude.
+ */
+export function isEmptyChromiumTab(window: Meta.Window): boolean {
+    return (
+        CHROMIUM.test(window.get_wm_class() ?? '') &&
+        NEW_TAB_TITLE.test(window.get_title() ?? '')
+    );
+}
+
 export function isBrowser(window: Meta.Window): boolean {
     return hasCategory(window, 'WebBrowser');
 }

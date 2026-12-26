@@ -15,7 +15,7 @@ import TilingShellWindowManager from '../windowManager/tilingShellWindowManager'
 import TabGroup, { DropPlace, TabGroupOwner } from './tabGroup';
 import TabSection from './tabSection';
 import WindowFlight from './windowFlight';
-import { getAppOf, getNativeTabShortcut, hasNoTitleBar, needsCloseShortcut, openNewWindow, isAuxiliary, isAutostarted } from './nativeTabs';
+import { getAppOf, getNativeTabShortcut, hasNoTitleBar, needsCloseShortcut, openNewWindow, isAuxiliary, isAutostarted, isEmptyChromiumTab } from './nativeTabs';
 import AppConfigurator from './appConfigurator';
 import { removeTitleBar, restoreTitleBars } from './appTitleBars';
 import AppButtons from './appButtons';
@@ -1206,6 +1206,7 @@ export class TabManager implements TabGroupOwner {
             return true;
 
         let origin = this._origins.get(window);
+        const focused = origin ?? null;
         this._origins.delete(window);
         if (origin) this._openers.set(window, origin);
         if (!this._enabled || !canBeTab(window)) return false;
@@ -1227,6 +1228,15 @@ export class TabManager implements TabGroupOwner {
         if (origin) this._openers.set(window, origin);
         this._openedAt.set(window, Date.now());
         const launched = app !== null && this._forgetLaunch(app);
+        if (
+            app &&
+            !launched &&
+            !this._pending &&
+            Date.now() - this._shortcutAt > SHORTCUT_MS &&
+            isEmptyChromiumTab(window) &&
+            this._joinInBackground(window, app, focused)
+        )
+            return true;
         if (!origin) return false;
         const pending = this._pending;
         const requested =
@@ -1250,6 +1260,58 @@ export class TabManager implements TabGroupOwner {
         }
 
         this._join(window, origin, requested);
+        return true;
+    }
+
+    /**
+     * To the right of the other tabs of the application, without the focus.
+     * @returns false if it has no window that can take it
+     */
+    private _joinInBackground(
+        window: Meta.Window,
+        app: Shell.App,
+        focused: Meta.Window | null,
+    ): boolean {
+        if (!Settings.DISABLE_NATIVE_TABS || !Settings.AUTO_TAB_NEW_WINDOWS)
+            return false;
+        const shown = (win: Meta.Window) =>
+            (win as ExtendedWindow).tabGroup?.active ?? win;
+        // the one used last is the first
+        const target = app
+            .get_windows()
+            .find(
+                (win) =>
+                    win !== window &&
+                    canBeTab(win) &&
+                    this._isResizable(win) &&
+                    win.get_workspace() === window.get_workspace() &&
+                    !shown(win).minimized &&
+                    !shown(win).is_fullscreen(),
+            );
+        if (!target) return false;
+
+        this._adopting.add(window);
+        // see adopt() about why it can't be done now
+        this.defer(() => {
+            this._adopting.delete(window);
+            if (!window.get_compositor_private()) return;
+            if (!target.get_compositor_private()) {
+                this.ensureBar(window);
+                return;
+            }
+            const group =
+                (target as ExtendedWindow).tabGroup ??
+                this._createGroup(target);
+            const { windows } = group;
+            const last = windows.map(getAppOf).lastIndexOf(app);
+            this._addInBackground(
+                window,
+                group,
+                windows[last + 1] ?? null,
+                0.5,
+                focused,
+            );
+        });
         return true;
     }
 
