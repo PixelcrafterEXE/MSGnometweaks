@@ -37,8 +37,7 @@ If something does not work: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 - The stream has an address that can't be guessed, and is not encrypted.
 - A Sonos stereo pair is one device. Rooms that are grouped in the Sonos app play together.
 - The renderer of your own computer (Rygel) is left out, because it would play what it records.
-- It was tested with Rygel as the receiver. Sonos speakers are found and read correctly, but playing on them, and on a real
-  TV, has not been tried yet.
+- Sound and a test picture were tested with Rygel as the receiver. A real DLNA TV has not been tried yet.
 
 ## AirPlay
 
