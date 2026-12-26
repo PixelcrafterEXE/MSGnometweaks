@@ -150,6 +150,16 @@ since GNOME does that at every screen lock.
   Krita, FreeCAD, Arduino IDE...). Without tabs there would be no way to reach
   the other documents. Tor Browser is left alone, for the sake of anonymity.
 
+**Icons of web pages** (`favicons.ts`): the tabs of Firefox, Chromium, Chrome, Brave and
+Vivaldi have the icon of the page, in a frame that tells it from an application. The shell
+knows only the title of a window, so a helper (`resources/addons/favicons`) looks for the
+page with this title that was visited last, in the history and icon databases of the
+browser. It works with copies in memory, since the browsers lock them, writes nothing
+and does not use the network. It needs Python with PyGObject. Private windows, pages that
+are not in the history and browsers from Flatpak or Snap keep the icon of the browser.
+Chromium saves its history every 10 seconds, so the icon of a new page can take that long.
+Can be turned off in the preferences ("Show the icons of web pages").
+
 **Closed browser tabs**: for a minute after one was closed, Ctrl+Shift+T brings it back
 from any application, in the window where it was. The shell focuses a window of the
 browser and types the shortcut there (`closedTabs.ts`), since only the browser knows

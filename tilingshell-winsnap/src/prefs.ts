@@ -397,6 +397,13 @@ export default class TilingShellExtensionPreferences extends ExtensionPreference
                 ),
             ),
             this._buildSwitchRow(
+                Settings.KEY_TAB_FAVICONS,
+                _('Show the icons of web pages'),
+                _(
+                    'Tabs of a browser have the icon of the page in a frame, instead of the one of the browser. It is looked up in the history on this computer',
+                ),
+            ),
+            this._buildSwitchRow(
                 Settings.KEY_AUTO_TAB_NEW_WINDOWS,
                 _('Open new windows as tabs'),
                 _(

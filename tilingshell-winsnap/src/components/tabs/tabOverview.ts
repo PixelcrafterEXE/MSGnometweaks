@@ -6,7 +6,7 @@ import { _ } from '../../translations';
 import SignalHandling from '../../utils/signalHandling';
 import { widgetOrientation } from '../../utils/gnomesupport';
 import ExtendedWindow from '../tilingsystem/extendedWindow';
-import { getAppOf } from './nativeTabs';
+import { buildWindowIcon } from './favicons';
 import TabGroup from './tabGroup';
 import SectionArea, { AREA_OPACITY, Rect } from './sectionArea';
 import { TabMenus } from './tabMenus';
@@ -129,8 +129,7 @@ export function buildTabCard(
             }),
         );
     }
-    const icon = getAppOf(window)?.create_icon_texture(16);
-    if (icon) titleRow.add_child(icon);
+    titleRow.add_child(buildWindowIcon(window, 16));
     const title = new St.Label({
         text: window.get_title() ?? '',
         xExpand: true,

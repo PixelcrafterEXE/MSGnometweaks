@@ -265,6 +265,11 @@
             <summary>Show the window decorations above the tabs</summary>
             <description>Show a title bar with the window buttons above the tabs. Otherwise the buttons are next to the tabs.</description>
         </key>
+        <key name="tab-favicons" type="b">
+            <default>true</default>
+            <summary>Show the icons of web pages</summary>
+            <description>The tabs of browsers have the icon of the page, which is looked up in the history of the browser, instead of the icon of the browser.</description>
+        </key>
         <key name="native-tab-apps" type="as">
             <default><![CDATA[[
                 'org.gnome.Nautilus=<Control>t',

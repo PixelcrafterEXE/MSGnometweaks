@@ -54,6 +54,7 @@ import * as Config from 'resource:///org/gnome/shell/misc/config.js';
 import { RaiseTogetherManager } from './components/raiseTogether/raiseTogetherManager';
 import { TabManager } from './components/tabs/tabManager';
 import AppConfigurator from './components/tabs/appConfigurator';
+import Favicons from './components/tabs/favicons';
 
 const debug = logger('extension');
 
@@ -181,6 +182,7 @@ export default class TilingShellExtension extends Extension {
 
         this._tabManager?.destroy();
         AppConfigurator.extensionPath = this.path;
+        Favicons.extensionPath = this.path;
         this._tabManager = new TabManager();
         this._tabManager.enable();
 

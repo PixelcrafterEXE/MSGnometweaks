@@ -135,6 +135,7 @@ export default class Settings {
     static KEY_CONFIGURE_APPS = 'configure-apps';
     static KEY_CONFIGURED_APPS = 'configured-apps';
     static KEY_TAB_BAR_TITLE_ROW = 'tab-bar-title-row';
+    static KEY_TAB_FAVICONS = 'tab-favicons';
     static KEY_TAB_OVERVIEW_HOT_CORNER = 'tab-overview-hot-corner';
     static KEY_HIDE_APP_BUTTONS = 'hide-app-buttons';
     static KEY_ORIGINAL_BUTTON_LAYOUT = 'original-button-layout';
@@ -396,6 +397,10 @@ export default class Settings {
 
     static get TAB_BAR_TITLE_ROW(): boolean {
         return get_boolean(Settings.KEY_TAB_BAR_TITLE_ROW);
+    }
+
+    static get TAB_FAVICONS(): boolean {
+        return get_boolean(Settings.KEY_TAB_FAVICONS);
     }
 
     static get TAB_OVERVIEW_HOT_CORNER(): boolean {

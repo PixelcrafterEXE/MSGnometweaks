@@ -3,7 +3,8 @@ import * as DND from 'resource:///org/gnome/shell/ui/dnd.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import { registerGObjectClass } from '../../utils/gjs';
 import { isPointInsideRect, buildRectangle } from '../../utils/ui';
-import { getAppOf, hasNoTitleBar } from './nativeTabs';
+import { buildWindowIcon } from './favicons';
+import { hasNoTitleBar } from './nativeTabs';
 import TabGroup, { DropPlace } from './tabGroup';
 import TabDragPreview from './tabDragPreview';
 import TabSection, { buildSectionStyle } from './tabSection';
@@ -24,6 +25,8 @@ import { WindowControls, buildIconButton, makeTitleBar } from './windowControls'
 const TAB_BAR_HEIGHT = 34;
 const TITLE_ROW_HEIGHT = 32;
 const TAB_ICON_SIZE = 16;
+// the icon of a web page has a frame
+const TAB_ICON_FRAME = 20;
 // the names of St.ButtonMask changed in GNOME 51, the values did not
 const BUTTON_PRIMARY = 1 as St.ButtonMask;
 const BUTTON_MIDDLE = 2 as St.ButtonMask;
@@ -99,16 +102,6 @@ function getTabBarHeight(titleRow: boolean): number {
     );
 }
 
-function buildIcon(window: Meta.Window): Clutter.Actor {
-    return (
-        getAppOf(window)?.create_icon_texture(TAB_ICON_SIZE) ??
-        new St.Icon({
-            iconName: 'application-x-executable-symbolic',
-            iconSize: TAB_ICON_SIZE,
-        })
-    );
-}
-
 export class TabButton extends St.Button {
     static { registerGObjectClass(this) }
 
@@ -119,6 +112,7 @@ export class TabButton extends St.Button {
 
     private readonly _label: St.Label;
     private readonly _icon: St.Bin;
+    private readonly _iconSize: number;
     private readonly _minWidth: number;
     private readonly _naturalWidth: number;
     private _dropPosition: { x: number; y: number } | null = null;
@@ -142,6 +136,7 @@ export class TabButton extends St.Button {
         const scale = St.ThemeContext.get_for_stage(
             global.stage as Clutter.Stage,
         ).scale_factor;
+        this._iconSize = TAB_ICON_SIZE * scale;
         this._minWidth = MIN_TAB_WIDTH * scale;
         this._naturalWidth = TAB_WIDTH * scale;
         this.minWidth = this._minWidth;
@@ -152,10 +147,10 @@ export class TabButton extends St.Button {
             styleClass: 'shell-tab-content',
             xExpand: true,
         });
-        // the number that may take the place of the icon is not wider
+        // always the same, so that the titles do not move
         this._icon = new St.Bin({
-            width: TAB_ICON_SIZE * scale,
-            height: TAB_ICON_SIZE * scale,
+            width: TAB_ICON_FRAME * scale,
+            height: TAB_ICON_FRAME * scale,
             yAlign: Clutter.ActorAlign.CENTER,
         });
         this._label = new St.Label({
@@ -286,12 +281,14 @@ export class TabButton extends St.Button {
         this._label.set_text(this.window.get_title() ?? '');
         this._icon.set_child(
             this._number === null
-                ? buildIcon(this.window)
+                ? buildWindowIcon(this.window, TAB_ICON_SIZE)
                 : new St.Label({
                       styleClass: 'shell-tab-number shell-tab-icon-number',
                       text: `${this._number}`,
-                      width: this._icon.width,
-                      height: this._icon.height,
+                      width: this._iconSize,
+                      height: this._iconSize,
+                      xAlign: Clutter.ActorAlign.CENTER,
+                      yAlign: Clutter.ActorAlign.CENTER,
                   }),
         );
     }
@@ -374,7 +371,7 @@ export class TabButton extends St.Button {
     }
 
     public getDragActor(): Clutter.Actor {
-        return buildIcon(this.window);
+        return buildWindowIcon(this.window, TAB_ICON_SIZE);
     }
 
     public getDragActorSource(): Clutter.Actor {

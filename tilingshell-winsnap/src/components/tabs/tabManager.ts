@@ -23,6 +23,7 @@ import PinchGesture from './pinchGesture';
 import OverviewDrop from './overviewDrop';
 import OverviewGroups from './overviewGroups';
 import DockGroups from './dockGroups';
+import Favicons from './favicons';
 import SwitcherIcons from './switcherIcons';
 import TabOverview, { TopRightCorner } from './tabOverview';
 
@@ -231,14 +232,21 @@ export class TabManager implements TabGroupOwner {
                 this._configureApps(),
             ),
         );
+        this._settingsSignals.connect(Settings, Settings.KEY_TAB_FAVICONS, () =>
+            this._groups.forEach((group) =>
+                group.windows.forEach((window) => group.bar.updateTab(window)),
+            ),
+        );
         // the bar has a different height: build the groups again
-        [Settings.KEY_TAB_BAR_TITLE_ROW, Settings.KEY_HIDE_APP_BUTTONS].forEach(
-            (key) =>
-                this._settingsSignals.connect(Settings, key, () => {
-                    if (!this._enabled) return;
-                    this._turnOff();
-                    this._turnOn();
-                }),
+        [
+            Settings.KEY_TAB_BAR_TITLE_ROW,
+            Settings.KEY_HIDE_APP_BUTTONS,
+        ].forEach((key) =>
+            this._settingsSignals.connect(Settings, key, () => {
+                if (!this._enabled) return;
+                this._turnOff();
+                this._turnOn();
+            }),
         );
         this._settingsSignals.connect(
             Settings,
@@ -434,6 +442,7 @@ export class TabManager implements TabGroupOwner {
         if (!this._enabled) return;
         this._enabled = false;
         restoreTitleBars();
+        Favicons.stop();
         this._pinchGesture?.destroy();
         this._pinchGesture = null;
 

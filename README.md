@@ -54,7 +54,8 @@ There are no numbered versions: `main` is always the current one. To update, run
 |---|---|
 | `files` | `nautilus-python python-mistune gcc glib2 fuse-zip psmisc` |
 | `cloud` | those of `files`, `nextcloud-client rclone fuse3 psmisc zenity` |
-| `tiling`, `gestures` | `npm glib2` |
+| `tiling` | `npm glib2 python-gobject` |
+| `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
 | `tailscale` | `tailscale` |
 | `casting` | `rust pkgconf gettext glib2 libpulse gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire` |
@@ -93,6 +94,7 @@ The window behind fills the space that becomes free.
 <img src="docs/tiling.gif" width="800" alt="Three windows are arranged in quarters with Super and the arrow keys">
 
 Any window can become a tab of another one, across applications. A group moves and snaps as one window.
+Browser tabs show the icon of the web page.
 
 <img src="docs/tabs.gif" width="800" alt="Three windows of different applications are joined into one window with tabs">
 
