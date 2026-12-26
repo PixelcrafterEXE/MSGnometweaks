@@ -6,12 +6,17 @@ mount:  only the cloud has it. In its place is a link into the rclone mount.
 
 Usage: cloud-mode mount|mirror|status PATH...
        cloud-mode move SOURCE DESTINATION
+       cloud-mode link
        cloud-mode setup
 
 An item is taken out of the sync with a line in .sync-exclude.lst. The client must
 have read that before the local copy is gone: it would take that for a deletion, and
 delete it in the cloud too. So the client is closed meanwhile and started again. The
 local copy goes to the trash.
+
+link: everything at the top of a synced folder is either synced or a link into the mount.
+Makes the links that are missing, for what was excluded by hand, on another computer, or
+in the settings of the client. Files does this when it starts.
 
 move: from the mount into a synced folder, on the server. The client downloads it then.
 Its exit code tells Files what to do: 3 to copy it as usual, 4 if something is there.
@@ -97,7 +102,7 @@ def read_client():
     return accounts, folders
 
 
-def _read_pairs():
+def _read_pairs(with_paused=False):
     accounts, folders = read_client()
     if not folders:
         return []
@@ -115,7 +120,7 @@ def _read_pairs():
                 or url.netloc != server.netloc
                 or remote.get("user") != accounts.get(account + "\\dav_user")
                 or folder.get("virtualFilesMode", "off") != "off"
-                or folder.get("paused") == "true"
+                or (folder.get("paused") == "true" and not with_paused)
             ):
                 continue
             local = folder["localPath"].rstrip("/")
@@ -230,8 +235,8 @@ def get_mode(path):
 # ---- the client and the cloud
 
 
-def is_known(pair, rel):
-    """The client has it in its database, which it keeps locked: read a copy"""
+def _query(pair, sql, values=()):
+    """From the database of the client, which it keeps locked: read a copy"""
     for attempt in range(5):
         with tempfile.TemporaryDirectory() as folder:
             copy = os.path.join(folder, "journal.db")
@@ -244,15 +249,32 @@ def is_known(pair, rel):
                         raise sqlite3.DatabaseError("incomplete copy")
                     if db.execute("select count(*) from metadata").fetchone()[0] == 0:
                         raise sqlite3.DatabaseError("empty")
-                    row = db.execute(
-                        "select 1 from metadata where path = ? or substr(path, 1, ?) = ? limit 1",
-                        (rel, len(rel) + 1, rel + "/"),
-                    ).fetchone()
-                    return row is not None
+                    return db.execute(sql, values).fetchall()
             except (OSError, sqlite3.Error) as e:
                 error = e
         time.sleep(0.5)
     raise Stop(f"The database of the Nextcloud client can't be read ({error}).")
+
+
+def is_known(pair, rel):
+    """The client has it in its database"""
+    sql = "select 1 from metadata where path = ? or substr(path, 1, ?) = ? limit 1"
+    return bool(_query(pair, sql, (rel, len(rel) + 1, rel + "/")))
+
+
+def _read_unchecked(pair):
+    """Folders that are not checked in the settings of the client (Choose what to sync)"""
+    return [path.rstrip("/") for (path,) in _query(pair, "select path from selectivesync where type = 1")]
+
+
+def _check_folder(pair, rel):
+    """Check it there again. Only while the client is closed."""
+    parts = rel.split("/")
+    with contextlib.closing(sqlite3.connect(pair.journal, timeout=5)) as db, db:
+        if db.execute("delete from selectivesync where type = 1 and path = ?", (rel + "/",)).rowcount:
+            # as the client does it: it looks into the folders above again
+            for end in range(1, len(parts)):
+                db.execute("update metadata set md5 = '_invalid_' where path = ?", ("/".join(parts[:end]),))
 
 
 def _get_client(pair):
@@ -443,9 +465,38 @@ def to_mirror(pair, rel):
     # the client would take the missing copy for a deletion
     if is_known(pair, rel):
         raise Stop("The Nextcloud client has not finished with it yet. Try again later.")
+    _check_folder(pair, rel)
     if os.path.islink(local):
         os.unlink(local)
     _write_lines(pair, [line for line in _read_lines(pair) if not _matches(line, rel)])
+
+
+def _find_unlinked(pair):
+    """Names at the top that are not synced, and not here either"""
+    names = {
+        re.sub(r"\\(.)", r"\1", line.strip("/"))
+        for line in _read_lines(pair)
+        if line.startswith("/") and not re.search(r"(?<!\\)[*?\[]", line)
+    }
+    names.update(_read_unchecked(pair))
+    return sorted(name for name in names if name and "/" not in name and not os.path.lexists(os.path.join(pair.local, name)))
+
+
+def link_missing():
+    """Also while the sync is paused: nothing that is synced is changed"""
+    linked = []
+    for pair in _read_pairs(with_paused=True):
+        if not os.path.isdir(pair.local):
+            continue
+        for name in _find_unlinked(pair):
+            if is_known(pair, name) or _stat_remote(pair, name) is None:
+                continue  # the client is not finished with it, or it is gone
+            if not is_listed(pair, name):
+                _write_lines(pair, [line for line in _read_lines(pair) if line] + [_to_pattern(name)])
+            os.symlink(os.path.join(pair.mounted, name), os.path.join(pair.local, name))
+            linked.append(name)
+            print("linked", os.path.join(pair.local, name), flush=True)
+    return linked
 
 
 # ---- moving into a synced folder
@@ -549,6 +600,14 @@ def main():
         except (Stop, OSError, subprocess.SubprocessError) as error:
             print(error)  # Files shows it
             sys.exit(1)
+    if sys.argv[1:] == ["link"]:
+        with open(os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "cloud-mode.lock"), "w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            try:
+                link_missing()
+            except (Stop, OSError, subprocess.SubprocessError) as error:
+                sys.exit(str(error))
+        return
     if len(sys.argv) < 3 or sys.argv[1] not in ("mount", "mirror", "status"):
         sys.exit(__doc__)
     wanted, paths = sys.argv[1], sys.argv[2:]

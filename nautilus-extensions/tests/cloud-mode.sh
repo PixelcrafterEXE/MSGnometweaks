@@ -1,7 +1,7 @@
 #!/bin/bash
 # Tests bin/cloud-mode with the real Nextcloud client and a throwaway server in
 # Docker. It has its own home, account and keyring: yours are not used.
-# Usage: tests/cloud-mode.sh [switch|refusals|move], all by default.
+# Usage: tests/cloud-mode.sh [switch|link|refusals|move], all by default.
 # Requires docker, nextcloud, rclone, gnome-keyring, sqlite3; for move also gcc, mutter and Files.
 REPO=$(cd "$(dirname "$0")/.." && pwd); CM=$REPO/bin/cloud-mode
 IMAGE=${IMAGE:-nextcloud:35-apache}; NAME=cloud-mode-test-$$; PART=${1:-all}; PW=test-only-pw1
@@ -64,6 +64,36 @@ ok "$?" 0 "all are downloaded again"
 for p in "${ITEMS[@]}"; do ok "$(mode "$p")" mirror "$p: is a mirror"; done
 ok "$(files)" "$B" "the server still has everything"
 
+fi
+if [ "$PART" = all ] || [ "$PART" = link ]; then
+echo "== links for what is not synced and has none"
+python3 - "$CM" "$D/L/keep" "$DAV/P/" "admin:$PW" <<'P' || FAILED=1
+import importlib.machinery, importlib.util, sqlite3, subprocess, sys
+sys.dont_write_bytecode = True
+program, path, dav, login = sys.argv[1:]
+loader = importlib.machinery.SourceFileLoader("cm", program)
+cm = importlib.util.module_from_spec(importlib.util.spec_from_loader("cm", loader)); loader.exec_module(cm)
+pair, _ = cm.find(path)
+with cm.client_closed(pair):
+    for name in ("hand", "black%20box", "black%20box/in"):
+        subprocess.run(["curl", "-s", "-u", login, "-X", "MKCOL", dav + name], check=True)
+    for name in ("hand/h.txt", "black%20box/in/b.txt"):
+        subprocess.run(["curl", "-s", "-u", login, "-T", "-", dav + name], input=b"x", check=True)
+    cm._write_lines(pair, ["node_modules", "/hand", "/gone", "keep/build"])
+    with sqlite3.connect(pair.journal) as db:
+        db.executemany("insert into selectivesync values (?, 1)", [("hand/",), ("black box/",)])
+P
+sleep 10; ok "$(ls -d hand "black box" 2>/dev/null)" "" "not checked in the client, one is also in the list: neither is here"
+until_ok '[ -d "$D/M/P/hand" ] && [ -d "$D/M/P/black box" ]' 40; B=$(files)
+"$CM" link >"$D/linked" || FAILED=1; ok "$(wc -l <"$D/linked")" 2 "two links are made"
+for p in hand "black box"; do ok "$(readlink "$p")" "$D/M/P/$p" "$p: link into the mount"; ok "$(mode "$p")" mount "$p: is a mount"; done
+ok "$([ -L gone ] && echo link)" "" "not in the cloud: no link"
+ok "$([ -L keep ] || cat keep/k.txt)" k "what is synced stays as it is"
+ok "$("$CM" link)" "" "nothing to do the second time"; sleep 12
+ok "$(files)" "$B" "the server still has everything"; ok "$(readlink hand)" "$D/M/P/hand" "the client leaves the links alone"
+"$CM" mirror hand "black box" || FAILED=1
+until_ok '[ ! -L hand ] && [ -f hand/h.txt ] && [ ! -L "black box" ] && [ -f "black box/in/b.txt" ]' 120; ok $? 0 "both can be synced again"
+ok "$(files)" "$B" "and the server still has everything"
 fi
 if [ "$PART" = all ] || [ "$PART" = move ]; then
 echo "== moving from the mount into the synced folder, with Files"

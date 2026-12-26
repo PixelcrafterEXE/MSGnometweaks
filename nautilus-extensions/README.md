@@ -37,6 +37,10 @@ Both are in the **Nextcloud** submenu of the right-click menu.
   trash and puts a link into the mount in its place. Paths stay valid.
 - **Switch to Mirror**: removes both, and the client downloads the item again.
 
+Everything at the top of a synced folder is one or the other. What was left out in a different way (*Choose what to sync*
+in the client, or a line in `.sync-exclude.lst`) has no link yet: Files makes the
+missing ones when it starts, and so does `cloud-mode link`.
+
 **Moving** from the mount into a synced folder (cut and paste, **Move to…**, or dragging with Shift) is done by the server, and
 the client downloads the result, usually within seconds. Without this, Files downloads everything and the client uploads it again.
 Items that the client would not sync, and moves while it is not running, are copied as usual. Undo copies too. This needs

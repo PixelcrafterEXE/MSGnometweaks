@@ -37,6 +37,12 @@ def _run(_item, mode, paths):
     subprocess.Popen([PROGRAM, mode, *paths], start_new_session=True)
 
 
+def _link_missing():
+    """What is not synced gets its link, if it has none"""
+    subprocess.Popen([PROGRAM, "link"], start_new_session=True, stdout=subprocess.DEVNULL)
+    return False
+
+
 def _get_entry(files):
     paths = [f.get_location().get_path() for f in files]
     if cloud is None or not paths or any(p is None for p in paths):
@@ -97,6 +103,8 @@ class CloudMode(GObject.GObject, Nautilus.MenuProvider):
         super().__init__()
         # once all add-ons are loaded
         GLib.idle_add(_join_nextcloud)
+        if cloud is not None:
+            GLib.idle_add(_link_missing)
 
     def get_file_items(self, *args):
         entry = None if self.is_joined else _get_entry(args[-1])
