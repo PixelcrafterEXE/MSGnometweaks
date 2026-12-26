@@ -149,12 +149,12 @@ const CHROMIUM_MANIFEST = `{
   "background": { "service_worker": "background.js" }
 }
 `;
-const CHROMIUM_BACKGROUND = `// Move every new tab into its own window, unless it is the only one already
+const CHROMIUM_BACKGROUND = `// Move every new tab into its own window, unless it is the only one already.
+// Popups become windows with a tab strip too: Tiling Shell covers the strips
 chrome.tabs.onCreated.addListener(async (tab) => {
-    if (tab.pinned) return;
-
     const window = await chrome.windows.get(tab.windowId, { populate: true });
-    if (window.type !== 'normal' || window.tabs.length < 2) return;
+    const isPopup = window.type === 'popup';
+    if (!isPopup && (window.type !== 'normal' || window.tabs.length < 2)) return;
 
     await chrome.windows.create({ tabId: tab.id, focused: true });
 });
@@ -919,7 +919,27 @@ Exec=/bin/sh ${GLib.shell_quote(launcher)} --gapplication-service
     }
 
     private static _applyChromium(state: State) {
-        if (state.chromium || !GLib.find_program_in_path('chromium')) return;
+        const folder = GLib.build_filenamev([
+            GLib.get_user_data_dir(),
+            'tilingshell',
+            'no-native-tabs',
+        ]);
+        const writeExtension = () => {
+            GLib.mkdir_with_parents(folder, 0o755);
+            Object.entries({
+                'manifest.json': CHROMIUM_MANIFEST,
+                'background.js': CHROMIUM_BACKGROUND,
+            }).forEach(([name, contents]) => {
+                const file = `${folder}/${name}`;
+                if (readFile(file) !== contents) writeFile(file, contents);
+            });
+        };
+        if (state.chromium) {
+            // it may be from an older version
+            writeExtension();
+            return;
+        }
+        if (!GLib.find_program_in_path('chromium')) return;
 
         const path = getChromiumFlagsPath();
         const flags = readFile(path) ?? '';
@@ -929,14 +949,7 @@ Exec=/bin/sh ${GLib.shell_quote(launcher)} --gapplication-service
             return;
         }
 
-        const folder = GLib.build_filenamev([
-            GLib.get_user_data_dir(),
-            'tilingshell',
-            'no-native-tabs',
-        ]);
-        GLib.mkdir_with_parents(folder, 0o755);
-        writeFile(`${folder}/manifest.json`, CHROMIUM_MANIFEST);
-        writeFile(`${folder}/background.js`, CHROMIUM_BACKGROUND);
+        writeExtension();
 
         const line = `--load-extension=${folder}`;
         state.chromium = line;

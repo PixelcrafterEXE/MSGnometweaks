@@ -9,6 +9,7 @@ import {
 } from '../../utils/enforceRect';
 import { maximizeWindow, unmaximizeWindow } from '../../utils/gnomesupport';
 import ExtendedWindow from '../tilingsystem/extendedWindow';
+import { getOwnStripHeight } from './ownTabStrip';
 import { TabBar } from './tabBar';
 import TabSlide from './tabSlide';
 import TabSection, { SECTION_COLORS } from './tabSection';
@@ -128,6 +129,10 @@ export default class TabGroup {
     private _isShowingNext: boolean = false;
     private _anchor: Meta.Window | null = null;
     private _resizeQueue: number = 0;
+    // the tab strips that applications draw, below the bar
+    private readonly _stripHeights: WeakMap<Meta.Window, number> =
+        new WeakMap();
+
     // to be applied as soon as the window moves
     private _pendingDragOffset: number = 0;
 
@@ -178,6 +183,47 @@ export default class TabGroup {
     /** True if its tab bar is destroyed */
     public get isDissolved(): boolean {
         return this._dissolved;
+    }
+
+    public getStripHeight(window: Meta.Window): number {
+        const known = this._stripHeights.get(window);
+        if (known !== undefined) return known;
+        const height = getOwnStripHeight(window);
+        this._stripHeights.set(window, height);
+        return height;
+    }
+
+    /** It is known only once the window has its title and class */
+    private _updateStripHeight(window: Meta.Window) {
+        const height = getOwnStripHeight(window);
+        if (height === this.getStripHeight(window)) return;
+
+        const before = this._bar.getHeightAbove(window);
+        const rect = this._currentRect.copy();
+        this._stripHeights.set(window, height);
+        if (window !== this._active) return;
+        const offset = this._bar.getHeightAbove(window) - before;
+        rect.y += offset;
+        rect.height = Math.max(1, rect.height - offset);
+        if (this._requestedRect) this._requestedRect = rect.copy();
+        if (!window.minimized && !window.is_fullscreen()) this.placeAt(rect);
+        this.syncBar();
+    }
+
+    /** The place of a tab, for another one: the bar may cover a part of it */
+    private _convertRect(
+        rect: Mtk.Rectangle,
+        from: Meta.Window,
+        to: Meta.Window,
+    ): Mtk.Rectangle {
+        const offset =
+            this._bar.getHeightAbove(to) - this._bar.getHeightAbove(from);
+        return buildRectangle({
+            x: rect.x,
+            y: rect.y + offset,
+            width: rect.width,
+            height: Math.max(1, rect.height - offset),
+        });
     }
 
     public get fillsWorkArea(): boolean {
@@ -467,7 +513,7 @@ export default class TabGroup {
             // switching again before the previous tab was drawn: what is on the
             // screen is still the one before it
             const cover = this._waiting ? this._waiting.cover : previous;
-            const rect = this._currentRect.copy();
+            const rect = this._convertRect(this._currentRect, previous, window);
             this._finishWaiting();
             const next = window as ExtendedWindow;
             this._selected.clear();
@@ -475,12 +521,16 @@ export default class TabGroup {
             // set first, since the calls below trigger the tracked signals
             this._active = window;
             next.assignedTile = previous.assignedTile;
-            next.originalSize = previous.originalSize;
+            next.originalSize =
+                previous.originalSize &&
+                this._convertRect(previous.originalSize, previous, window);
             previous.assignedTile = undefined;
             previous.originalSize = undefined;
 
             this._showAt(next, rect, hidePrevious ? cover : null);
             this._requestedRect = rect;
+            // it may be there already, and then nothing tells that it moved
+            this._lastRect = rect.copy();
             next.activate(global.get_current_time());
             if (hidePrevious && slide && !this._waiting)
                 this._slide(previous, window);
@@ -629,7 +679,11 @@ export default class TabGroup {
      * something shows it, e.g. a thumbnail.
      */
     public matchSize(window: Meta.Window): Mtk.Rectangle {
-        const rect = this._currentRect.copy();
+        const rect = this._convertRect(
+            this._currentRect,
+            this._active,
+            window,
+        );
         if (window !== this._active && !hasSizeOf(window, rect)) {
             if (isMaximized(window)) unmaximizeWindow(window);
             window.move_resize_frame(
@@ -681,7 +735,10 @@ export default class TabGroup {
             (other) =>
                 other !== this._active &&
                 this._windows.includes(other) &&
-                !hasSizeOf(other, this._currentRect),
+                !hasSizeOf(
+                    other,
+                    this._convertRect(this._currentRect, this._active, other),
+                ),
         );
         if (!window) return;
         this.matchSize(window);
@@ -710,7 +767,10 @@ export default class TabGroup {
                   (this._fillsWorkArea
                       ? this._defaultRestoreRect()
                       : this._lastRect);
-        const { width, height } = size;
+        const { width, height } =
+            this._windows.length < 2
+                ? size
+                : this._convertRect(size, this._active, window);
         if (!position) {
             const { x, y } = this._lastRect;
             return buildRectangle({
@@ -733,7 +793,9 @@ export default class TabGroup {
     }
 
     public getDetachedBarHeight(window: Meta.Window): number {
-        return this._owner.keepsBar(window) ? this._bar.barHeight : 0;
+        return this._owner.keepsBar(window)
+            ? this._bar.getHeightAbove(window)
+            : 0;
     }
 
     /** Move a window out of the group, giving it its own place */
@@ -1255,10 +1317,14 @@ export default class TabGroup {
                 this._slideEffect?.destroy();
                 onStateChanged();
             }),
-            window.connect('notify::title', () => this._bar.updateTab(window)),
-            window.connect('notify::wm-class', () =>
-                this._bar.updateTab(window),
-            ),
+            window.connect('notify::title', () => {
+                this._updateStripHeight(window);
+                this._bar.updateTab(window);
+            }),
+            window.connect('notify::wm-class', () => {
+                this._updateStripHeight(window);
+                this._bar.updateTab(window);
+            }),
             window.connect('workspace-changed', () => {
                 if (window !== this._active) return;
                 this._windows
@@ -1326,9 +1392,11 @@ export default class TabGroup {
         this._bar.visible = false;
         // the closing window can't be touched, hand over its state right now...
         const closing = window as ExtendedWindow;
-        const rect = this._currentRect.copy();
+        const rect = this._convertRect(this._currentRect, window, next);
         (next as ExtendedWindow).assignedTile = closing.assignedTile;
-        (next as ExtendedWindow).originalSize = closing.originalSize;
+        (next as ExtendedWindow).originalSize =
+            closing.originalSize &&
+            this._convertRect(closing.originalSize, window, next);
         this._active = next;
         this._requestedRect = rect;
         this._lastRect = rect;

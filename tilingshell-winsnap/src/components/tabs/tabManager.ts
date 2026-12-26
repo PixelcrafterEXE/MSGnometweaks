@@ -1783,8 +1783,9 @@ export class TabManager implements TabGroupOwner {
     private _getBarArea(window: Meta.Window) {
         const area = window.get_frame_rect().copy();
         if ((window as ExtendedWindow).tabGroup) {
-            area.height = (window as ExtendedWindow).tabGroup!.bar.barHeight;
-            area.y -= area.height;
+            const { bar } = (window as ExtendedWindow).tabGroup!;
+            area.height = bar.fullHeight;
+            area.y -= bar.barHeight;
         } else {
             area.height = Math.min(
                 area.height,

@@ -428,7 +428,7 @@ export class TabBar extends St.BoxLayout {
     public _delegate: unknown;
 
     // fixed when created: the setting may change while the bar exists
-    public readonly barHeight: number;
+    private readonly _ownHeight: number;
     /** Where the dragged tab was grabbed */
     public grabOffset: number = 0;
 
@@ -479,7 +479,7 @@ export class TabBar extends St.BoxLayout {
         this._group = group;
         this._delegate = this;
         const hasTitleRow = needsTitleRow(group.active);
-        this.barHeight = getTabBarHeight(hasTitleRow);
+        this._ownHeight = getTabBarHeight(hasTitleRow);
         this.menus = new TabMenus(this, group);
 
         const scale = St.ThemeContext.get_for_stage(
@@ -720,6 +720,26 @@ export class TabBar extends St.BoxLayout {
         });
     }
 
+    /** The space that the bar needs above a tab, the active one by default */
+    public getHeightAbove(window: Meta.Window = this._group.active): number {
+        return Math.max(
+            0,
+            this._ownHeight - this._group.getStripHeight(window),
+        );
+    }
+
+    /** The space that it takes above the active window */
+    public get barHeight(): number {
+        return this.getHeightAbove();
+    }
+
+    /** Its real height: it may cover the top of the active window */
+    public get fullHeight(): number {
+        return (
+            this.barHeight + this._group.getStripHeight(this._group.active)
+        );
+    }
+
     /** Without those that are disappearing */
     private get _tabs(): TabButton[] {
         return this._tabsBox
@@ -860,7 +880,9 @@ export class TabBar extends St.BoxLayout {
                 global.workspaceManager.get_active_workspace(),
             );
         this.visible = visible;
-        this._corners.visible = visible;
+        // the corners of the window are below the bar if it covers the top of it
+        const isAbove = this.fullHeight === this.barHeight;
+        this._corners.visible = visible && isAbove;
         this._group.onBarMoved();
         if (!visible) {
             this._bottomCorners.visible = false;
@@ -872,7 +894,7 @@ export class TabBar extends St.BoxLayout {
         const { x, y, width } = waitingRect ?? getVisibleRect(window, actor);
         const height = this.barHeight;
         this.set_position(x, y - height);
-        this.set_size(width, height);
+        this.set_size(width, this.fullHeight);
         this._corners.set_position(x, y);
         this._corners.set_width(width);
         // wait for the end of the other animations (e.g. unminimize) instead of
