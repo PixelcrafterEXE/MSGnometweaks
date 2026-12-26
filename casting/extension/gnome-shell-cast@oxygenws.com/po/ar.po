@@ -1,0 +1,424 @@
+# Arabic translation for GNOME Shell Cast.
+# This file is distributed under the same license as the GNOME Shell Cast package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: GNOME Shell Cast 3\n"
+"Report-Msgid-Bugs-To: https://github.com/omid/gnome-shell-cast/issues\n"
+"POT-Creation-Date: 2026-08-18 22:43+0200\n"
+"PO-Revision-Date: 2026-08-14 10:00+0200\n"
+"Last-Translator: \n"
+"Language-Team: Arabic <https://github.com/omid/gnome-shell-cast>\n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=6; plural=n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 "
+"&& n%100<=10 ? 3 : n%100>=11 ? 4 : 5;\n"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:181
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:57
+msgid "Cast"
+msgstr "بث"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:225
+msgid "Stop casting"
+msgstr "أوقف البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:233
+msgid "Preferences"
+msgstr "التفضيلات"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:290
+#, javascript-format
+msgid "%s (casting)"
+msgstr "%s (يبث)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
+msgid "Searching for Chromecast devices…"
+msgstr "يبحث عن أجهزة Chromecast…"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
+msgid "Cast screen"
+msgstr "ابثّ الشاشة"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:352
+msgid "Choose what to cast"
+msgstr "اختر ما تريد بثّه"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Cast streaming"
+msgstr "Cast Streaming"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Audio stream"
+msgstr "دفق صوتي"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:366
+msgid "HLS"
+msgstr "HLS"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:374
+#, javascript-format
+msgid "Encoder: %s (hardware)"
+msgstr "المرمّز: %s (العتاد)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:375
+#, javascript-format
+msgid "Encoder: %s (software)"
+msgstr "المرمّز: %s (البرمجيات)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:381
+#, javascript-format
+msgid "Receiver supports: %s"
+msgstr "المستقبِل يدعم: %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:446
+msgid "The cast failed."
+msgstr "فشل البث."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:453
+#, javascript-format
+msgid "The device ended the session (%s)."
+msgstr "أنهى الجهاز الجلسة (%s)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:454
+msgid "The device ended the session."
+msgstr "أنهى الجهاز الجلسة."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:502
+#: extension/gnome-shell-cast@oxygenws.com/lib/indicator.js:22
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:62
+msgid "GNOME Shell Cast"
+msgstr "GNOME Shell Cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:55
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Set up the cast daemon"
+msgstr "أعدّ خدمة البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:57
+msgid ""
+"The cast daemon isn’t installed yet. Open the menu and click “Set up the "
+"cast daemon” to install it."
+msgstr "خدمة البث ليست مثبّتة بعد. افتح القائمة واضغط «أعدّ خدمة البث» لتثبيتها."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:64
+msgid "Update the cast daemon (v%old → v%new)"
+msgstr "حدّث خدمة البث (v%old → v%new)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:68
+msgid ""
+"The cast daemon (v%old) doesn’t match this version of the extension (needs "
+"v%new). Open the menu to update it."
+msgstr ""
+"خدمة البث (v%old) لا تطابق هذه الإصدارة من الامتداد (تحتاج v%new). افتح "
+"القائمة لتحديثها."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:16
+msgid "Casting failed"
+msgstr "فشل البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:18
+msgid "If this keeps happening, please report it (that helps get it fixed)."
+msgstr "إذا استمر هذا فأبلغ عنه من فضلك (هذا يساعد على إصلاحه)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:31
+msgid ""
+"The report will include this error, the version, and a reminder to attach "
+"logs."
+msgstr "سيتضمن البلاغ هذا الخطأ والإصدارة وتذكيرًا بإرفاق السجلات."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:36
+msgid "Copy details"
+msgstr "انسخ التفاصيل"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:37
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:44
+msgid "Close"
+msgstr "أغلِق"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:40
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:197
+msgid "Report an issue"
+msgstr "أبلغ عن مشكلة"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:47
+msgid "Copied! Paste it into a new issue."
+msgstr "نُسخ. الصقه في بلاغ مشكلة جديد."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:26
+#, javascript-format
+msgid "%s volume"
+msgstr "شدة صوت %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Update the cast daemon"
+msgstr "حدّث خدمة البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:19
+msgid ""
+"A newer version of the extension needs a matching daemon (installed v%old → "
+"needs v%new). Run the command below to update it (nothing runs as root)."
+msgstr ""
+"تحتاج إصدارة أحدث من الامتداد إلى خدمة مطابقة (المثبّتة v%old → المطلوبة "
+"v%new). نفّذ الأمر أدناه لتحديثها (لا شيء يعمل بصلاحيات الجذر)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
+msgid ""
+"GNOME Shell Cast needs a small background daemon. It can't be shipped "
+"through extensions.gnome.org, so install it once with the command below. It "
+"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
+msgstr ""
+"يحتاج GNOME Shell Cast إلى خدمة خلفية صغيرة. لا يمكن توزيعها عبر "
+"extensions.gnome.org، لذا ثبّتها مرة واحدة بالأمر أدناه. ينزّل الأمر ملفًا "
+"ثنائيًا موثَّقًا بمجموع تحقّق إلى ‎~/.local/bin‎ (لا شيء يعمل بصلاحيات الجذر)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
+msgid "Copy the command, then paste it into a terminal and run it."
+msgstr "انسخ الأمر ثم الصقه في طرفية ونفّذه."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:196
+msgid "Homepage"
+msgstr "الموقع"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:47
+msgid "Copy command"
+msgstr "انسخ الأمر"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:54
+msgid "Copied! Paste it into a terminal and run it."
+msgstr "نُسخ. الصقه في طرفية ونفّذه."
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:35
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:45
+msgid "Automatic"
+msgstr "تلقائي"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:36
+msgid "Native"
+msgstr "أصلي"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:37
+msgid "4K (2160p)"
+msgstr "4K (2160p)"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:38
+msgid "1440p"
+msgstr "1440p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:39
+msgid "1080p"
+msgstr "1080p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:40
+msgid "720p"
+msgstr "720p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Hardware only"
+msgstr "العتاد فقط"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Software only"
+msgstr "البرمجيات فقط"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:48
+msgid "Advanced"
+msgstr "متقدم"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:54
+msgid "Stream quality"
+msgstr "جودة الدفق"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:55
+msgid "Applied the next time a cast is started"
+msgstr "يُطبَّق عند بدء البث التالي"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:60
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:15
+msgid "Maximum resolution"
+msgstr "الميز الأقصى"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:61
+msgid "Above 1080p needs a hardware encoder and a matching bitrate"
+msgstr "فوق 1080p يلزم مرمّز عتادي ومعدل بتات مناسب"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:71
+msgid "Framerate"
+msgstr "معدل الإطارات"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:72
+msgid "Frames per second"
+msgstr "إطارات في الثانية"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:82
+msgid "Video bitrate"
+msgstr "معدل بتات الفيديو"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:83
+msgid "kbit/s: about 4000 for 720p, 8000 for 1080p, 30000 for 4K"
+msgstr "kbit/s: نحو 4000 لـ 720p، و8000 لـ 1080p، و30000 لـ 4K"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:93
+msgid "Audio bitrate"
+msgstr "معدل بتات الصوت"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:106
+msgid "Encoding"
+msgstr "الترميز"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:107
+msgid "Casting fails with a message when a forced choice cannot be used"
+msgstr "يفشل البث مع رسالة عندما يتعذّر استخدام خيار مفروض"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:112
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:43
+msgid "Video encoder"
+msgstr "مرمّز الفيديو"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:114
+msgid ""
+"Automatic prefers your graphics card; choose software if the picture breaks "
+"up"
+msgstr "يفضّل الوضع التلقائي بطاقة الرسوميات؛ اختر البرمجيات إذا تقطّعت الصورة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:125
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:53
+msgid "Pixel format"
+msgstr "تنسيق البكسل"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:126
+msgid "Automatic suits every encoder; only change this to work around a driver"
+msgstr "الوضع التلقائي يناسب كل المرمّزات؛ لا تغيّره إلا لتجاوز مشكلة في المشغّل"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:135
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:155
+msgid "Menu"
+msgstr "قائمة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:139
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:58
+msgid "Show cast details"
+msgstr "أظهر تفاصيل البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:140
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:59
+msgid "Show the transport and codecs under the active device while casting"
+msgstr "أظهر النقل والمرمّزات أسفل الجهاز النشط أثناء البث"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Top bar"
+msgstr "الشريط العلوي"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Quick settings"
+msgstr "الإعدادات السريعة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:150
+msgid "General"
+msgstr "عام"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:159
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:67
+msgid "Indicator location"
+msgstr "موضع الأيقونة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:160
+msgid "Show the cast icon in the top bar, or in the quick settings menu"
+msgstr "أظهر أيقونة البث في الشريط العلوي أو في قائمة الإعدادات السريعة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:174
+msgid "About"
+msgstr "عن"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:185
+#, javascript-format
+msgid "Version %s"
+msgstr "الإصدارة %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:200
+msgid "Help"
+msgstr "مساعدة"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:201
+msgid "Common problems and their fixes"
+msgstr "المشكلات الشائعة وحلولها"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:204
+msgid "Troubleshooting guide"
+msgstr "دليل حل المشكلات"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:16
+msgid ""
+"Scale the captured video down to this size before encoding. \"auto\" lets "
+"the receiver's own limits decide, which is what Chrome does. Above 1080p, "
+"raise the bitrate to match and expect a hardware encoder to be needed for a "
+"smooth stream."
+msgstr ""
+"تصغير الفيديو الملتقط إلى هذا الحجم قبل الترميز. مع «auto» تقرر حدود "
+"المستقبِل نفسها، وهو ما يفعله Chrome. فوق 1080p، ارفع معدل البتات بما يناسب "
+"وتوقع الحاجة إلى مرمّز عتادي للحصول على بث سلس."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:21
+msgid "Stream framerate"
+msgstr "معدل إطارات الدفق"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:22
+msgid "Frames per second, or 0 to let the receiver's limits decide."
+msgstr "إطارات في الثانية، أو 0 لترك حدود المستقبِل تقرر."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:27
+msgid "Video bitrate in kbit/s"
+msgstr "معدل بتات الفيديو بـ kbit/s"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:28
+msgid ""
+"Roughly 4000 for 720p, 8000 for 1080p, 16000 for 1440p and 30000 for 4K; "
+"more for fast-moving content. 0 lets the receiver's limits decide."
+msgstr ""
+"نحو 4000 لـ 720p، و8000 لـ 1080p، و16000 لـ 1440p، و30000 لـ 4K؛ وأكثر "
+"للمحتوى سريع الحركة. مع 0 تقرر حدود المستقبِل."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:33
+msgid "Audio bitrate in kbit/s"
+msgstr "معدل بتات الصوت بـ kbit/s"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:34
+msgid ""
+"Opus bitrate for the cast audio, or 0 to let the receiver's limits decide."
+msgstr "معدل بتات Opus لصوت البث، أو 0 لترك حدود المستقبِل تقرر."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:44
+msgid ""
+"Which encoder to use. \"auto\" prefers hardware (VA-API, NVENC) and falls "
+"back to software. Choose software when a graphics driver produces a broken "
+"or stuttering picture; casting fails with a message if the choice cannot be "
+"met."
+msgstr ""
+"المرمّز المستخدم. يفضّل «auto» العتاد (VA-API وNVENC) ثم يعود إلى البرمجيات. "
+"اختر البرمجيات عندما ينتج مشغّل الرسوميات صورة معطوبة أو متقطّعة؛ يفشل البث مع "
+"رسالة إذا تعذّر تحقيق الخيار."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:54
+msgid ""
+"The raw video format handed to the encoder. \"auto\" offers both and lets "
+"negotiation pick whichever the chosen encoder accepts. Forcing a format "
+"restricts casting to encoders that accept it, which on most systems means "
+"forcing the encoder type too."
+msgstr ""
+"تنسيق الفيديو الخام المُمرَّر إلى المرمّز. يقدم «auto» كليهما ويترك للتفاوض "
+"اختيار ما يقبله المرمّز المحدد. فرض تنسيق يقصر البث على المرمّزات التي تقبله، "
+"وهو ما يعني على معظم الأنظمة فرض نوع المرمّز أيضًا."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:68
+msgid ""
+"Where to show the cast indicator: the top-bar tray, or the quick settings "
+"menu."
+msgstr "أين تظهر أيقونة البث: في الشريط العلوي أم في قائمة الإعدادات السريعة."
+
+#~ msgid "Video"
+#~ msgstr "فيديو"

@@ -1,0 +1,445 @@
+# Indonesian translation for GNOME Shell Cast.
+# This file is distributed under the same license as the GNOME Shell Cast package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: GNOME Shell Cast 3\n"
+"Report-Msgid-Bugs-To: https://github.com/omid/gnome-shell-cast/issues\n"
+"POT-Creation-Date: 2026-08-18 22:43+0200\n"
+"PO-Revision-Date: 2026-08-14 10:00+0200\n"
+"Last-Translator: \n"
+"Language-Team: Indonesian <https://github.com/omid/gnome-shell-cast>\n"
+"Language: id\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:181
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:57
+msgid "Cast"
+msgstr "Cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:225
+msgid "Stop casting"
+msgstr "Hentikan cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:233
+msgid "Preferences"
+msgstr "Preferensi"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:290
+#, javascript-format
+msgid "%s (casting)"
+msgstr "%s (sedang cast)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
+msgid "Searching for Chromecast devices…"
+msgstr "Mencari perangkat Chromecast…"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
+msgid "Cast screen"
+msgstr "Cast layar"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:352
+msgid "Choose what to cast"
+msgstr "Pilih apa yang akan di-cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Cast streaming"
+msgstr "Cast Streaming"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Audio stream"
+msgstr "Aliran audio"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:366
+msgid "HLS"
+msgstr "HLS"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:374
+#, javascript-format
+msgid "Encoder: %s (hardware)"
+msgstr "Enkoder: %s (perangkat keras)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:375
+#, javascript-format
+msgid "Encoder: %s (software)"
+msgstr "Enkoder: %s (perangkat lunak)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:381
+#, javascript-format
+msgid "Receiver supports: %s"
+msgstr "Penerima mendukung: %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:446
+msgid "The cast failed."
+msgstr "Cast gagal."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:453
+#, javascript-format
+msgid "The device ended the session (%s)."
+msgstr "Perangkat mengakhiri sesi (%s)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:454
+msgid "The device ended the session."
+msgstr "Perangkat mengakhiri sesi."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:502
+#: extension/gnome-shell-cast@oxygenws.com/lib/indicator.js:22
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:62
+msgid "GNOME Shell Cast"
+msgstr "GNOME Shell Cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:55
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Set up the cast daemon"
+msgstr "Siapkan layanan cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:57
+msgid ""
+"The cast daemon isn’t installed yet. Open the menu and click “Set up the "
+"cast daemon” to install it."
+msgstr ""
+"Layanan cast belum terpasang. Buka menu dan klik “Siapkan layanan cast” "
+"untuk memasangnya."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:64
+msgid "Update the cast daemon (v%old → v%new)"
+msgstr "Perbarui layanan cast (v%old → v%new)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:68
+msgid ""
+"The cast daemon (v%old) doesn’t match this version of the extension (needs "
+"v%new). Open the menu to update it."
+msgstr ""
+"Layanan cast (v%old) tidak cocok dengan versi ekstensi ini (perlu v%new). "
+"Buka menu untuk memperbaruinya."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:16
+msgid "Casting failed"
+msgstr "Cast gagal"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:18
+msgid "If this keeps happening, please report it (that helps get it fixed)."
+msgstr ""
+"Jika ini terus terjadi, silakan laporkan (itu membantu memperbaikinya)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:31
+msgid ""
+"The report will include this error, the version, and a reminder to attach "
+"logs."
+msgstr ""
+"Laporan akan menyertakan galat ini, versinya, dan pengingat untuk "
+"melampirkan log."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:36
+msgid "Copy details"
+msgstr "Salin detail"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:37
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:44
+msgid "Close"
+msgstr "Tutup"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:40
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:197
+msgid "Report an issue"
+msgstr "Laporkan masalah"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:47
+msgid "Copied! Paste it into a new issue."
+msgstr "Tersalin. Tempelkan ke laporan masalah baru."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:26
+#, javascript-format
+msgid "%s volume"
+msgstr "Volume %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Update the cast daemon"
+msgstr "Perbarui layanan cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:19
+msgid ""
+"A newer version of the extension needs a matching daemon (installed v%old → "
+"needs v%new). Run the command below to update it (nothing runs as root)."
+msgstr ""
+"Versi ekstensi yang lebih baru memerlukan layanan yang cocok (terpasang "
+"v%old → perlu v%new). Jalankan perintah di bawah untuk memperbaruinya (tidak "
+"ada yang dijalankan sebagai root)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
+msgid ""
+"GNOME Shell Cast needs a small background daemon. It can't be shipped "
+"through extensions.gnome.org, so install it once with the command below. It "
+"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
+msgstr ""
+"GNOME Shell Cast memerlukan layanan latar belakang kecil. Layanan ini tidak "
+"dapat didistribusikan melalui extensions.gnome.org, jadi pasang sekali "
+"dengan perintah di bawah. Perintah itu mengunduh biner terverifikasi "
+"checksum ke ~/.local/bin (tidak ada yang dijalankan sebagai root)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
+msgid "Copy the command, then paste it into a terminal and run it."
+msgstr "Salin perintah, lalu tempelkan ke terminal dan jalankan."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:196
+msgid "Homepage"
+msgstr "Situs web"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:47
+msgid "Copy command"
+msgstr "Salin perintah"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:54
+msgid "Copied! Paste it into a terminal and run it."
+msgstr "Tersalin. Tempelkan ke terminal dan jalankan."
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:35
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:45
+msgid "Automatic"
+msgstr "Otomatis"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:36
+msgid "Native"
+msgstr "Natif"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:37
+msgid "4K (2160p)"
+msgstr "4K (2160p)"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:38
+msgid "1440p"
+msgstr "1440p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:39
+msgid "1080p"
+msgstr "1080p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:40
+msgid "720p"
+msgstr "720p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Hardware only"
+msgstr "Hanya perangkat keras"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Software only"
+msgstr "Hanya perangkat lunak"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:48
+msgid "Advanced"
+msgstr "Tingkat lanjut"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:54
+msgid "Stream quality"
+msgstr "Kualitas aliran"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:55
+msgid "Applied the next time a cast is started"
+msgstr "Diterapkan saat cast berikutnya dimulai"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:60
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:15
+msgid "Maximum resolution"
+msgstr "Resolusi maksimum"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:61
+msgid "Above 1080p needs a hardware encoder and a matching bitrate"
+msgstr ""
+"Di atas 1080p memerlukan enkoder perangkat keras dan bitrate yang sesuai"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:71
+msgid "Framerate"
+msgstr "Laju bingkai"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:72
+msgid "Frames per second"
+msgstr "Bingkai per detik"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:82
+msgid "Video bitrate"
+msgstr "Bitrate video"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:83
+msgid "kbit/s: about 4000 for 720p, 8000 for 1080p, 30000 for 4K"
+msgstr "kbit/s: sekitar 4000 untuk 720p, 8000 untuk 1080p, 30000 untuk 4K"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:93
+msgid "Audio bitrate"
+msgstr "Bitrate audio"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:106
+msgid "Encoding"
+msgstr "Pengkodean"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:107
+msgid "Casting fails with a message when a forced choice cannot be used"
+msgstr ""
+"Cast gagal dengan sebuah pesan bila pilihan yang dipaksakan tidak dapat "
+"dipakai"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:112
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:43
+msgid "Video encoder"
+msgstr "Enkoder video"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:114
+msgid ""
+"Automatic prefers your graphics card; choose software if the picture breaks "
+"up"
+msgstr ""
+"Otomatis mengutamakan kartu grafis Anda; pilih perangkat lunak bila gambar "
+"pecah"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:125
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:53
+msgid "Pixel format"
+msgstr "Format piksel"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:126
+msgid "Automatic suits every encoder; only change this to work around a driver"
+msgstr ""
+"Otomatis cocok untuk semua enkoder; ubah hanya untuk menyiasati suatu "
+"penggerak"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:135
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:155
+msgid "Menu"
+msgstr "Menu"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:139
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:58
+msgid "Show cast details"
+msgstr "Tampilkan detail cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:140
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:59
+msgid "Show the transport and codecs under the active device while casting"
+msgstr ""
+"Tampilkan transport dan kodek di bawah perangkat aktif saat melakukan cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Top bar"
+msgstr "Bar atas"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Quick settings"
+msgstr "Pengaturan cepat"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:150
+msgid "General"
+msgstr "Umum"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:159
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:67
+msgid "Indicator location"
+msgstr "Lokasi ikon"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:160
+msgid "Show the cast icon in the top bar, or in the quick settings menu"
+msgstr "Tampilkan ikon cast di bar atas, atau di menu pengaturan cepat"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:174
+msgid "About"
+msgstr "Tentang"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:185
+#, javascript-format
+msgid "Version %s"
+msgstr "Versi %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:200
+msgid "Help"
+msgstr "Bantuan"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:201
+msgid "Common problems and their fixes"
+msgstr "Masalah umum dan solusinya"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:204
+msgid "Troubleshooting guide"
+msgstr "Panduan pemecahan masalah"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:16
+msgid ""
+"Scale the captured video down to this size before encoding. \"auto\" lets "
+"the receiver's own limits decide, which is what Chrome does. Above 1080p, "
+"raise the bitrate to match and expect a hardware encoder to be needed for a "
+"smooth stream."
+msgstr ""
+"Perkecil video yang ditangkap ke ukuran ini sebelum dikodekan. “auto” "
+"membiarkan batas penerima sendiri yang menentukan, seperti yang dilakukan "
+"Chrome. Di atas 1080p, naikkan bitrate yang sepadan dan perkirakan perlunya "
+"enkoder perangkat keras agar aliran mulus."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:21
+msgid "Stream framerate"
+msgstr "Laju bingkai aliran"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:22
+msgid "Frames per second, or 0 to let the receiver's limits decide."
+msgstr "Bingkai per detik, atau 0 agar batas penerima yang menentukan."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:27
+msgid "Video bitrate in kbit/s"
+msgstr "Bitrate video dalam kbit/s"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:28
+msgid ""
+"Roughly 4000 for 720p, 8000 for 1080p, 16000 for 1440p and 30000 for 4K; "
+"more for fast-moving content. 0 lets the receiver's limits decide."
+msgstr ""
+"Kira-kira 4000 untuk 720p, 8000 untuk 1080p, 16000 untuk 1440p dan 30000 "
+"untuk 4K; lebih tinggi untuk konten yang bergerak cepat. 0 membiarkan batas "
+"penerima yang menentukan."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:33
+msgid "Audio bitrate in kbit/s"
+msgstr "Bitrate audio dalam kbit/s"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:34
+msgid ""
+"Opus bitrate for the cast audio, or 0 to let the receiver's limits decide."
+msgstr ""
+"Bitrate Opus untuk audio yang disiarkan, atau 0 agar batas penerima yang "
+"menentukan."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:44
+msgid ""
+"Which encoder to use. \"auto\" prefers hardware (VA-API, NVENC) and falls "
+"back to software. Choose software when a graphics driver produces a broken "
+"or stuttering picture; casting fails with a message if the choice cannot be "
+"met."
+msgstr ""
+"Enkoder yang dipakai. “auto” mengutamakan perangkat keras (VA-API, NVENC) "
+"dan kembali ke perangkat lunak. Pilih perangkat lunak bila penggerak grafis "
+"menghasilkan gambar rusak atau tersendat; cast gagal dengan sebuah pesan "
+"bila pilihan tak dapat dipenuhi."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:54
+msgid ""
+"The raw video format handed to the encoder. \"auto\" offers both and lets "
+"negotiation pick whichever the chosen encoder accepts. Forcing a format "
+"restricts casting to encoders that accept it, which on most systems means "
+"forcing the encoder type too."
+msgstr ""
+"Format video mentah yang diberikan ke enkoder. “auto” menawarkan keduanya "
+"dan membiarkan negosiasi memilih mana yang diterima enkoder terpilih. "
+"Memaksa suatu format membatasi penyiaran ke enkoder yang menerimanya, yang "
+"di sebagian besar sistem berarti memaksa jenis enkoder juga."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:68
+msgid ""
+"Where to show the cast indicator: the top-bar tray, or the quick settings "
+"menu."
+msgstr ""
+"Tempat menampilkan ikon cast: baki bar atas, atau menu pengaturan cepat."
+
+#~ msgid "Video"
+#~ msgstr "Video"

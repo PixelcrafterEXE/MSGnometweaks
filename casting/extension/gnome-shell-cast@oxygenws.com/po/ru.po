@@ -1,0 +1,444 @@
+# Russian translation for GNOME Shell Cast.
+# This file is distributed under the same license as the GNOME Shell Cast package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: GNOME Shell Cast 3\n"
+"Report-Msgid-Bugs-To: https://github.com/omid/gnome-shell-cast/issues\n"
+"POT-Creation-Date: 2026-08-18 22:43+0200\n"
+"PO-Revision-Date: 2026-08-14 10:00+0200\n"
+"Last-Translator: \n"
+"Language-Team: Russian <https://github.com/omid/gnome-shell-cast>\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:181
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:57
+msgid "Cast"
+msgstr "Трансляция"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:225
+msgid "Stop casting"
+msgstr "Остановить трансляцию"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:233
+msgid "Preferences"
+msgstr "Настройки"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:290
+#, javascript-format
+msgid "%s (casting)"
+msgstr "%s (трансляция)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
+msgid "Searching for Chromecast devices…"
+msgstr "Поиск устройств Chromecast…"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
+msgid "Cast screen"
+msgstr "Транслировать экран"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:352
+msgid "Choose what to cast"
+msgstr "Выбрать, что транслировать"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Cast streaming"
+msgstr "Cast Streaming"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:365
+msgid "Audio stream"
+msgstr "Аудиопоток"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:366
+msgid "HLS"
+msgstr "HLS"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:374
+#, javascript-format
+msgid "Encoder: %s (hardware)"
+msgstr "Кодировщик: %s (аппаратный)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:375
+#, javascript-format
+msgid "Encoder: %s (software)"
+msgstr "Кодировщик: %s (программный)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:381
+#, javascript-format
+msgid "Receiver supports: %s"
+msgstr "Приёмник поддерживает: %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:446
+msgid "The cast failed."
+msgstr "Не удалось выполнить трансляцию."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:453
+#, javascript-format
+msgid "The device ended the session (%s)."
+msgstr "Устройство завершило сеанс (%s)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:454
+msgid "The device ended the session."
+msgstr "Устройство завершило сеанс."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:502
+#: extension/gnome-shell-cast@oxygenws.com/lib/indicator.js:22
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:62
+msgid "GNOME Shell Cast"
+msgstr "GNOME Shell Cast"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:55
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Set up the cast daemon"
+msgstr "Настроить службу трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:57
+msgid ""
+"The cast daemon isn’t installed yet. Open the menu and click “Set up the "
+"cast daemon” to install it."
+msgstr ""
+"Служба трансляции ещё не установлена. Откройте меню и нажмите «Настроить "
+"службу трансляции», чтобы установить её."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:64
+msgid "Update the cast daemon (v%old → v%new)"
+msgstr "Обновить службу трансляции (v%old → v%new)"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/daemonSetup.js:68
+msgid ""
+"The cast daemon (v%old) doesn’t match this version of the extension (needs "
+"v%new). Open the menu to update it."
+msgstr ""
+"Служба трансляции (v%old) не соответствует этой версии расширения (требуется "
+"v%new). Откройте меню, чтобы обновить её."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:16
+msgid "Casting failed"
+msgstr "Не удалось выполнить трансляцию"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:18
+msgid "If this keeps happening, please report it (that helps get it fixed)."
+msgstr "Если это повторяется, сообщите о проблеме (это поможет её исправить)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:31
+msgid ""
+"The report will include this error, the version, and a reminder to attach "
+"logs."
+msgstr "В отчёт войдут эта ошибка, версия и напоминание приложить журналы."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:36
+msgid "Copy details"
+msgstr "Копировать подробности"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:37
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:44
+msgid "Close"
+msgstr "Закрыть"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:40
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:197
+msgid "Report an issue"
+msgstr "Сообщить о проблеме"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/errorDialog.js:47
+msgid "Copied! Paste it into a new issue."
+msgstr "Скопировано. Вставьте в новое сообщение о проблеме."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/quickIndicator.js:26
+#, javascript-format
+msgid "%s volume"
+msgstr "Громкость %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:16
+msgid "Update the cast daemon"
+msgstr "Обновить службу трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:19
+msgid ""
+"A newer version of the extension needs a matching daemon (installed v%old → "
+"needs v%new). Run the command below to update it (nothing runs as root)."
+msgstr ""
+"Более новой версии расширения нужна соответствующая служба (установлена "
+"v%old → требуется v%new). Выполните команду ниже, чтобы обновить её (ничего "
+"не запускается от имени root)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
+msgid ""
+"GNOME Shell Cast needs a small background daemon. It can't be shipped "
+"through extensions.gnome.org, so install it once with the command below. It "
+"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
+msgstr ""
+"GNOME Shell Cast нужна небольшая фоновая служба. Её нельзя распространять "
+"через extensions.gnome.org, поэтому установите её один раз с помощью команды "
+"ниже. Она загружает проверенный по контрольной сумме исполняемый файл в "
+"~/.local/bin (ничего не запускается от имени root)."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
+msgid "Copy the command, then paste it into a terminal and run it."
+msgstr "Скопируйте команду, вставьте её в терминал и выполните."
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:196
+msgid "Homepage"
+msgstr "Веб-сайт"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:47
+msgid "Copy command"
+msgstr "Копировать команду"
+
+#: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:54
+msgid "Copied! Paste it into a terminal and run it."
+msgstr "Скопировано. Вставьте в терминал и выполните."
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:35
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:43
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:45
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:36
+msgid "Native"
+msgstr "Исходное"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:37
+msgid "4K (2160p)"
+msgstr "4K (2160p)"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:38
+msgid "1440p"
+msgstr "1440p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:39
+msgid "1080p"
+msgstr "1080p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:40
+msgid "720p"
+msgstr "720p"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Hardware only"
+msgstr "Только аппаратный"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:44
+msgid "Software only"
+msgstr "Только программный"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:48
+msgid "Advanced"
+msgstr "Дополнительно"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:54
+msgid "Stream quality"
+msgstr "Качество трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:55
+msgid "Applied the next time a cast is started"
+msgstr "Применяется при следующем запуске трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:60
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:15
+msgid "Maximum resolution"
+msgstr "Максимальное разрешение"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:61
+msgid "Above 1080p needs a hardware encoder and a matching bitrate"
+msgstr "Выше 1080p требуется аппаратный кодировщик и соответствующий битрейт"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:71
+msgid "Framerate"
+msgstr "Частота кадров"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:72
+msgid "Frames per second"
+msgstr "Кадров в секунду"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:82
+msgid "Video bitrate"
+msgstr "Битрейт видео"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:83
+msgid "kbit/s: about 4000 for 720p, 8000 for 1080p, 30000 for 4K"
+msgstr "кбит/с: около 4000 для 720p, 8000 для 1080p, 30000 для 4K"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:93
+msgid "Audio bitrate"
+msgstr "Битрейт аудио"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:106
+msgid "Encoding"
+msgstr "Кодирование"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:107
+msgid "Casting fails with a message when a forced choice cannot be used"
+msgstr ""
+"Трансляция завершается с сообщением, когда заданный выбор невозможно "
+"использовать"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:112
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:43
+msgid "Video encoder"
+msgstr "Кодировщик видео"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:114
+msgid ""
+"Automatic prefers your graphics card; choose software if the picture breaks "
+"up"
+msgstr ""
+"Автоматически предпочитает видеокарту; выберите программный, если "
+"изображение рассыпается"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:125
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:53
+msgid "Pixel format"
+msgstr "Формат пикселей"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:126
+msgid "Automatic suits every encoder; only change this to work around a driver"
+msgstr ""
+"Автоматически подходит любому кодировщику; меняйте только чтобы обойти "
+"драйвер"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:135
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:155
+msgid "Menu"
+msgstr "Меню"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:139
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:58
+msgid "Show cast details"
+msgstr "Показывать сведения о трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:140
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:59
+msgid "Show the transport and codecs under the active device while casting"
+msgstr ""
+"Показывать транспорт и кодеки под активным устройством во время трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Top bar"
+msgstr "Верхняя панель"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:147
+msgid "Quick settings"
+msgstr "Быстрые настройки"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:150
+msgid "General"
+msgstr "Общие"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:159
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:67
+msgid "Indicator location"
+msgstr "Расположение значка"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:160
+msgid "Show the cast icon in the top bar, or in the quick settings menu"
+msgstr ""
+"Показывать значок трансляции на верхней панели или в меню быстрых настроек"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:174
+msgid "About"
+msgstr "О программе"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:185
+#, javascript-format
+msgid "Version %s"
+msgstr "Версия %s"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:200
+msgid "Help"
+msgstr "Справка"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:201
+msgid "Common problems and their fixes"
+msgstr "Частые проблемы и их решения"
+
+#: extension/gnome-shell-cast@oxygenws.com/prefs.js:204
+msgid "Troubleshooting guide"
+msgstr "Руководство по устранению неполадок"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:16
+msgid ""
+"Scale the captured video down to this size before encoding. \"auto\" lets "
+"the receiver's own limits decide, which is what Chrome does. Above 1080p, "
+"raise the bitrate to match and expect a hardware encoder to be needed for a "
+"smooth stream."
+msgstr ""
+"Уменьшать захваченное видео до этого размера перед кодированием. При «auto» "
+"решают собственные ограничения приёмника — так же поступает Chrome. Выше "
+"1080p увеличьте битрейт соответственно и учтите, что для плавного потока "
+"понадобится аппаратный кодировщик."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:21
+msgid "Stream framerate"
+msgstr "Частота кадров трансляции"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:22
+msgid "Frames per second, or 0 to let the receiver's limits decide."
+msgstr "Кадров в секунду или 0, чтобы решали ограничения приёмника."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:27
+msgid "Video bitrate in kbit/s"
+msgstr "Битрейт видео в кбит/с"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:28
+msgid ""
+"Roughly 4000 for 720p, 8000 for 1080p, 16000 for 1440p and 30000 for 4K; "
+"more for fast-moving content. 0 lets the receiver's limits decide."
+msgstr ""
+"Примерно 4000 для 720p, 8000 для 1080p, 16000 для 1440p и 30000 для 4K; "
+"больше для динамичного содержимого. При 0 решают ограничения приёмника."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:33
+msgid "Audio bitrate in kbit/s"
+msgstr "Битрейт аудио в кбит/с"
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:34
+msgid ""
+"Opus bitrate for the cast audio, or 0 to let the receiver's limits decide."
+msgstr ""
+"Битрейт Opus для передаваемого звука или 0, чтобы решали ограничения "
+"приёмника."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:44
+msgid ""
+"Which encoder to use. \"auto\" prefers hardware (VA-API, NVENC) and falls "
+"back to software. Choose software when a graphics driver produces a broken "
+"or stuttering picture; casting fails with a message if the choice cannot be "
+"met."
+msgstr ""
+"Какой кодировщик использовать. «auto» предпочитает аппаратный (VA-API, "
+"NVENC) и возвращается к программному. Выберите программный, если графический "
+"драйвер даёт рассыпающееся или дёргающееся изображение; трансляция "
+"завершается с сообщением, если выбор невозможно выполнить."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:54
+msgid ""
+"The raw video format handed to the encoder. \"auto\" offers both and lets "
+"negotiation pick whichever the chosen encoder accepts. Forcing a format "
+"restricts casting to encoders that accept it, which on most systems means "
+"forcing the encoder type too."
+msgstr ""
+"Необработанный видеоформат, передаваемый кодировщику. «auto» предлагает оба "
+"и позволяет согласованию выбрать тот, который принимает выбранный "
+"кодировщик. Принудительный формат ограничивает трансляцию кодировщиками, "
+"которые его принимают, что на большинстве систем означает принудительный "
+"выбор и типа кодировщика."
+
+#: extension/gnome-shell-cast@oxygenws.com/schemas/org.gnome.shell.extensions.gnome-shell-cast.gschema.xml:68
+msgid ""
+"Where to show the cast indicator: the top-bar tray, or the quick settings "
+"menu."
+msgstr ""
+"Где показывать значок трансляции: на верхней панели или в меню быстрых "
+"настроек."
+
+#~ msgid "Video"
+#~ msgstr "Видео"
