@@ -93,7 +93,7 @@ Any window can become a tab of another one, across applications. A group moves a
 |---|---|
 | <kbd>Super</kbd>+arrow | move to the next zone, maximize, minimize |
 | <kbd>Shift</kbd>+<kbd>Super</kbd>+arrow | expand into the next zone |
-| <kbd>Super</kbd>+<kbd>G</kbd> | join with the window behind |
+| <kbd>Super</kbd>+<kbd>G</kbd> | move into the window behind, as a tab |
 | <kbd>Super</kbd>+<kbd>Ctrl</kbd>+<kbd>Page Up</kbd> / <kbd>Page Down</kbd> | previous or next tab |
 | <kbd>Super</kbd>+<kbd>Ctrl</kbd>+arrow | move the tab into the window next to it |
 

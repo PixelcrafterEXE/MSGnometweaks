@@ -410,7 +410,7 @@ export default class TilingShellExtensionPreferences extends ExtensionPreference
                     [Settings.SETTING_TAB_PREV, _('Previous tab')],
                     [
                         Settings.SETTING_TAB_MERGE,
-                        _('Group with the window behind'),
+                        _('Move into the window behind, as a tab'),
                     ],
                     [
                         Settings.SETTING_TAB_DETACH,

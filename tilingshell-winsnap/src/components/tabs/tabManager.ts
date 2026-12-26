@@ -1135,10 +1135,8 @@ export class TabManager implements TabGroupOwner {
         const behind = this._getCandidates(window).find(
             (win) => win.get_monitor() === window.get_monitor(),
         );
-        // the focused window stays in its place, the other one joins it
-        if (!behind) return;
-        this._merge(behind, window);
-        (window as ExtendedWindow).tabGroup?.switchTo(window);
+        // the focused window joins the other one, which stays as it is
+        if (behind) this._merge(window, behind);
     }
 
     private _watchClosing(window: Meta.Window) {

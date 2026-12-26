@@ -68,7 +68,7 @@ tabs are minimized windows.
 
 | Action | How |
 |---|---|
-| Group windows | Drag a window onto another one and hold it still until it is highlighted (half a second; release earlier to just move it), or Super+G to group with the window behind |
+| Group windows | Drag a window onto another one and hold it still until it is highlighted (half a second; release earlier to just move it), or Super+G to move into the window behind, which keeps its place and size |
 | New tab | `+`, Super+T, or the application's own shortcut (e.g. Ctrl+T) |
 | Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background. If the application can have only one window, that one is moved there |
 | Switch tab | Click, scroll on the bar (on a touchpad the highlight and the windows follow the fingers, and can be held between two tabs), Super+Ctrl+PageUp/PageDown; Ctrl+Tab and Ctrl+PageUp/PageDown in applications with their own tabs |

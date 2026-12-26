@@ -396,7 +396,7 @@
         </key>
         <key type="as" name="tab-merge">
             <default><![CDATA[['<Super>g']]]></default>
-            <summary>Group the focused window and the one behind it into tabs</summary>
+            <summary>Move the focused window into the one behind it, as a tab</summary>
         </key>
         <key type="as" name="move-tab-right">
             <default><![CDATA[['<Super><Control>Right']]]></default>
