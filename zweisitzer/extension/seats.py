@@ -62,8 +62,8 @@ def new_seat(n):
 # ---- installation ----
 def missing():
     """What has to be installed first, or ""."""
-    if not shutil.which("sdl-freerdp3"): return "Das Programm sdl-freerdp3 fehlt (Paket freerdp)."
-    if not os.path.exists(f"{DIR}/lease-shim.so"): return "lease-shim.so fehlt. Bitte mit „make install“ installieren."
+    if not shutil.which("sdl-freerdp3"): return "The program sdl-freerdp3 is missing (package freerdp)."
+    if not os.path.exists(f"{DIR}/lease-shim.so"): return "lease-shim.so is missing. Please install with “make install”."
     return ""
 
 def needs_setup():
@@ -154,7 +154,7 @@ def set_leases(want):
         for m in l[5]:
             if (m[0], m[1]) not in modes: m[1] = s.mode[m[0]]
     rest = [l for l in ([*l[:5], [m for m in l[5] if m[0] not in want]] for l in base) if l[5]]
-    if not rest: raise RuntimeError("Desktop 1 braucht mindestens einen Monitor.")
+    if not rest: raise RuntimeError("Desktop 1 needs at least one monitor.")
     rest = arrange(rest, lambda c, m: modes[c, m], s.pixels)
     if want: write(LAYOUT, json.dumps(base))
     props = {"monitors-for-lease": GLib.Variant("a(ssss)", [s.spec[c] for c in want])} if want else {}
@@ -174,11 +174,11 @@ def active_leases(without=None):
 def problem(seats, screens, known):
     """Why this assignment isn't possible, or None."""
     given = [d for s in seats for d in s["devices"]]
-    for kind, text in (("mouse", "eine Maus"), ("keyboard", "eine Tastatur")):
+    for kind in ("mouse", "keyboard"):
         have = [k for k, v in known.items() if v[0] == kind]
-        if have and all(k in given for k in have): return f"Desktop 1 braucht mindestens {text}."
+        if have and all(k in given for k in have): return f"Desktop 1 needs at least one {kind}."
     taken = [m for s in seats for m in s["monitors"]]
-    if screens and all(k in taken for k in screens.key.values()): return "Desktop 1 braucht mindestens einen Monitor."
+    if screens and all(k in taken for k in screens.key.values()): return "Desktop 1 needs at least one monitor."
     return None
 
 # ---- running a seat ----
@@ -207,13 +207,13 @@ def run_seat(n):
             screens = Screens(); mine = screens.connectors(s["monitors"]); others = active_leases(n)
             x = {c: l[0] for l in screens.logical for c in [m[0] for m in l[5]]}
             mine.sort(key=lambda c: (x.get(c, 1 << 20), c))
-            if not mine: return notify(f"Kein Monitor für Desktop {n} angeschlossen.")
-            if set(mine) & set(others): return notify("Der Monitor wird gerade von einem anderen Desktop benutzt.")
+            if not mine: return notify(f"No monitor connected for Desktop {n}.")
+            if set(mine) & set(others): return notify("The monitor is in use by another desktop.")
             set_leases(others + mine); write(f"{d}/connectors", " ".join(mine))
         while not os.path.exists(f"{d}/stopping"):       # after a logout, show the login screen again
             began = time.monotonic(); child = client(s, mine); child.wait(); child = None
             if os.path.exists(f"{d}/stopping"): break
-            if time.monotonic() - began < 10: return notify(f"Verbindung fehlgeschlagen. Details: {d}/client.log")
+            if time.monotonic() - began < 10: return notify(f"Connection failed. Details: {d}/client.log")
             time.sleep(1)
     except (RuntimeError, GLib.Error) as e: notify(f"Desktop {n}: {e}"); print(e, file=sys.stderr)
     finally:
@@ -225,7 +225,7 @@ def run_seat(n):
         with Lock():
             if os.path.exists(f"{d}/connectors"): os.remove(f"{d}/connectors")
             try: set_leases(active_leases(n))
-            except (RuntimeError, GLib.Error) as e: notify(f"Monitor konnte nicht zurückgegeben werden: {e}")
+            except (RuntimeError, GLib.Error) as e: notify(f"The monitor could not be given back: {e}")
         if os.path.exists(f"{d}/pid"): os.remove(f"{d}/pid")
 
 def connection(n):
@@ -245,7 +245,7 @@ def switch(n, action):
         p = pid(n)
         if action == "toggle": action = "off" if p else "on"
         if action == "on" and not p:
-            if not os.access(ARGS, os.R_OK): return notify(f"Die Verbindungsdaten fehlen: {ARGS}")
+            if not os.access(ARGS, os.R_OK): return notify(f"The connection data is missing: {ARGS}")
             write_devices(s)
             if os.path.exists(f"{run(n)}/stopping"): os.remove(f"{run(n)}/stopping")
             # No desktop may suspend the PC while others are in use.
@@ -260,7 +260,7 @@ def switch(n, action):
             port = connection(n)
             if port:
                 r = subprocess.run(["systemctl", "start", "--no-ask-password", f"zweisitzer-logout@{port}.service"], capture_output=True, text=True)
-                if r.returncode: notify(f"Desktop {n} ist noch angemeldet. Bitte die Einrichtung im Fenster wiederholen."); print(r.stderr, file=sys.stderr)
+                if r.returncode: notify(f"Desktop {n} is still logged in. Please repeat the setup in the window."); print(r.stderr, file=sys.stderr)
         if action in ("off", "detach") and pid(n):
             try: os.kill(p, signal.SIGTERM)
             except ProcessLookupError: pass

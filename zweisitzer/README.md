@@ -4,7 +4,6 @@
 own monitors, keyboard, mouse, sound output and login screen. One graphics card is enough.
 
 Click the icon in the top bar, drag hardware from one desktop to another, and switch the desktop on.
-The window is in German at the moment.
 
 ## Requirements
 
@@ -54,7 +53,7 @@ Settings are in `~/.config/zweisitzer/`. `rdp.args` there contains a random pass
 - The main desktop always keeps one monitor, keyboard and mouse. Monitors change hands when a desktop is switched on.
 - Several monitors for one extra desktop work in simulations, but haven't been tried on real hardware.
 - The one-time setup and the removal script haven't been tried on a freshly installed PC yet. Please report problems.
-- "Ausschalten und abmelden" ends all programs on that desktop without asking.
+- "Turn Off and Log Out" ends all programs on that desktop without asking.
 - It contains a compiled file and Python programs, so it probably can't be published on extensions.gnome.org as it is.
 
 ## Tests

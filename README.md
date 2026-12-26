@@ -119,7 +119,7 @@ account. One graphics card is enough. Drag the hardware to a desktop and switch 
 
 <sub>Put together from recordings of two virtual desktops.</sub>
 
-It needs a second monitor and a setup with administrator rights. The window is in German at the moment.
+It needs a second monitor and a setup with administrator rights.
 
 [Requirements, setup and limits →](zweisitzer)
 

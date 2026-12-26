@@ -20,9 +20,9 @@ class Safeguards(unittest.TestCase):
     known = {"m1": ("mouse", ""), "m2": ("mouse", ""), "k1": ("keyboard", ""), "k2": ("keyboard", "")}
     def problem(self, **k): return S.problem([{"monitors": [], "devices": [], **k}], self.Screens, self.known)
     def test_allowed(self): self.assertIsNone(self.problem(monitors=["a"], devices=["m1", "k1"]))
-    def test_last_mouse(self): self.assertIn("Maus", self.problem(devices=["m1", "m2"]))
-    def test_last_keyboard(self): self.assertIn("Tastatur", self.problem(devices=["k1", "k2"]))
-    def test_last_monitor(self): self.assertIn("Monitor", self.problem(monitors=["a", "b"]))
+    def test_last_mouse(self): self.assertIn("mouse", self.problem(devices=["m1", "m2"]))
+    def test_last_keyboard(self): self.assertIn("keyboard", self.problem(devices=["k1", "k2"]))
+    def test_last_monitor(self): self.assertIn("monitor", self.problem(monitors=["a", "b"]))
 
 MOCK = '''
 _ST = DIR + "/state.json"
