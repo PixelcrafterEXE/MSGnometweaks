@@ -48,7 +48,7 @@
 
     .shell-tab {
         border-radius: 8px;
-        padding: 0 4px 0 8px;
+        padding: 0 4px 0 7px;
         color: rgba(255, 255, 255, 0.7);
         background-color: transparent;
         font-weight: normal;
@@ -89,7 +89,7 @@
     }
 
     .shell-tab-content {
-        spacing: 6px;
+        spacing: 5px;
     }
 
     // the text is dark on every color of a section
@@ -150,30 +150,6 @@
     .shell-tab-close:hover,
     .shell-tab-new:hover {
         background-color: rgba(0, 0, 0, 0.12);
-    }
-}
-
-// a web page, framed to tell it from an application
-.shell-tab-favicon {
-    border: 1px solid rgba(255, 255, 255, 0.45);
-    border-radius: 5px;
-    padding: 1px;
-
-    // the whole icon is dark, it would be invisible on the bar
-    &.dark {
-        background-color: rgba(255, 255, 255, 0.88);
-    }
-}
-
-.shell-tab-bar.light .shell-tab-favicon {
-    border-color: rgba(0, 0, 0, 0.35);
-
-    &.dark {
-        background-color: transparent;
-    }
-
-    &.light {
-        background-color: #55555c;
     }
 }
 

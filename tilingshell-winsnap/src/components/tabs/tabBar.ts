@@ -25,8 +25,8 @@ import { WindowControls, buildIconButton, makeTitleBar } from './windowControls'
 const TAB_BAR_HEIGHT = 34;
 const TITLE_ROW_HEIGHT = 32;
 const TAB_ICON_SIZE = 16;
-// the icon of a web page has a frame
-const TAB_ICON_FRAME = 20;
+// the icon of a web page has an outline
+const TAB_ICON_FRAME = 22;
 // the names of St.ButtonMask changed in GNOME 51, the values did not
 const BUTTON_PRIMARY = 1 as St.ButtonMask;
 const BUTTON_MIDDLE = 2 as St.ButtonMask;

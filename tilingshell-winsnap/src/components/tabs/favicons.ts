@@ -14,6 +14,8 @@ const debug = logger('Favicons');
 const HELPER = 'addons/favicons/favicons.py';
 // sharp on screens with a scale of 200% too
 const IMAGE_SCALE = 2;
+// the outline is around the icon, see favicons.py
+const OUTLINED = 22 / 16;
 // The browser saves the page and its icon a bit after the title was changed:
 // Firefox at once, Chromium every 10 seconds. Look again, also because an older
 // page may have the same title.
@@ -40,14 +42,9 @@ interface Page {
     title: string;
 }
 
-interface Favicon {
-    gicon: Gio.Icon;
-    tone: string;
-}
-
 interface State {
     page: Page;
-    icon: Favicon | null;
+    icon: Gio.Icon | null;
     tries: number;
     changedAt: number;
 }
@@ -76,7 +73,7 @@ export default class Favicons {
     private static _running: Gio.Cancellable | null = null;
 
     /** The icon that is known now. The tab is updated when another one is found */
-    static get(window: Meta.Window): Favicon | null {
+    static get(window: Meta.Window): Gio.Icon | null {
         const page = Settings.TAB_FAVICONS ? getPage(window) : null;
         const state = this._states.get(window);
         if (!page) {
@@ -172,7 +169,7 @@ export default class Favicons {
     private static _onLookedUp(
         window: Meta.Window,
         state: State,
-        icon: Favicon | null,
+        icon: Gio.Icon | null,
     ) {
         state.tries++;
         if (state.tries < DELAYS_MS.length)
@@ -182,7 +179,7 @@ export default class Favicons {
         if (!icon && (!state.icon || state.tries < KEEP_FOR)) return;
         // it was found by an earlier lookup for the same title
         const isSame =
-            !!icon && !!state.icon && icon.gicon.equal(state.icon.gicon);
+            !!icon && !!state.icon && icon.equal(state.icon);
         if (isSame || !window.get_compositor_private()) return;
         state.icon = icon;
         (window as ExtendedWindow).tabGroup?.bar.updateTab(window);
@@ -191,7 +188,7 @@ export default class Favicons {
     private static _runHelper(
         pages: Page[],
         cancellable: Gio.Cancellable,
-        onDone: (_icons: (Favicon | null)[]) => void,
+        onDone: (_icons: (Gio.Icon | null)[]) => void,
     ) {
         const scale = St.ThemeContext.get_for_stage(
             global.stage as Clutter.Stage,
@@ -208,20 +205,18 @@ export default class Favicons {
                 JSON.stringify(request),
                 cancellable,
                 (_process, result) => {
-                    let icons: (Favicon | null)[] = [];
+                    let icons: (Gio.Icon | null)[] = [];
                     try {
                         const [, output] =
                             process.communicate_utf8_finish(result);
                         icons = JSON.parse(output || '[]').map(
-                            (icon: { png: string; tone: string } | null) =>
-                                icon && {
-                                    gicon: new Gio.BytesIcon({
-                                        bytes: new GLib.Bytes(
-                                            GLib.base64_decode(icon.png),
-                                        ) as any,
-                                    }),
-                                    tone: icon.tone,
-                                },
+                            (png: string | null) =>
+                                png &&
+                                new Gio.BytesIcon({
+                                    bytes: new GLib.Bytes(
+                                        GLib.base64_decode(png),
+                                    ) as any,
+                                }),
                         );
                     } catch (e) {
                         if (!cancellable.is_cancelled())
@@ -238,7 +233,7 @@ export default class Favicons {
     }
 }
 
-/** The page in a small frame, or else the icon of the application */
+/** The page with an outline in the colors of the browser, or else the icon of the application */
 export function buildWindowIcon(
     window: Meta.Window,
     iconSize: number,
@@ -251,9 +246,9 @@ export function buildWindowIcon(
                 iconSize,
             })) as St.Widget;
     }
-    return new St.Bin({
-        styleClass: `shell-tab-favicon ${favicon.tone}`.trim(),
+    return new St.Icon({
+        gicon: favicon as any,
+        iconSize: Math.round(iconSize * OUTLINED),
         yAlign: Clutter.ActorAlign.CENTER,
-        child: new St.Icon({ gicon: favicon.gicon as any, iconSize }),
     });
 }

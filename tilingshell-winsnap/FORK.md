@@ -151,7 +151,8 @@ since GNOME does that at every screen lock.
   the other documents. Tor Browser is left alone, for the sake of anonymity.
 
 **Icons of web pages** (`favicons.ts`): the tabs of Firefox, Chromium, Chrome, Brave and
-Vivaldi have the icon of the page, in a frame that tells it from an application. The shell
+Vivaldi have the icon of the page, with an outline in the colors of the
+browser that follows its shape. The shell
 knows only the title of a window, so a helper (`resources/addons/favicons`) looks for the
 page with this title that was visited last, in the history and icon databases of the
 browser. It works with copies in memory, since the browsers lock them, writes nothing

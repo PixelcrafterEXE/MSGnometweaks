@@ -7,12 +7,14 @@ input, so that they are not visible in the list of processes:
 
     {"size": 32, "pages": [{"browser": "firefox", "title": "Example"}]}
 
-Prints a list with {"png": base64, "tone": "dark" | "light" | ""} or null for each page.
+Prints a list with a PNG image (base64) or null for each page. The icon has the given
+size, and a line in the colors of the browser around its shape.
 """
 
 import base64
 import configparser
 import json
+import math
 import os
 import sqlite3
 import struct
@@ -34,6 +36,19 @@ CHROMIUM = {
     "brave": CONFIG / "BraveSoftware/Brave-Browser",
     "vivaldi": CONFIG / "vivaldi",
 }
+# of the outline, from the bottom left to the top right
+COLORS = {
+    "firefox": [(255, 189, 47), (255, 90, 54), (184, 51, 225)],
+    "chromium": [(138, 180, 248), (26, 115, 232)],
+    "chrome": [(251, 188, 5), (52, 168, 83), (66, 133, 244)],
+    "brave": [(255, 150, 60), (251, 84, 43)],
+    "vivaldi": [(255, 120, 120), (239, 57, 57)],
+}
+# parts of the icon size: the shell uses the same number, see favicons.ts
+OUTLINED = 22 / 16
+# for an icon of 16 pixels
+GAP = 1
+LINE = 1.5
 MAX_ICON_BYTES = 1 << 20
 WAL_HEADER = 32
 FRAME_HEADER = 24
@@ -172,22 +187,76 @@ def find_icons(browser, titles, size):
     return result
 
 
-def get_tone(pixbuf):
-    """If the whole icon is dark or light, it needs a background to be visible"""
+def mix(colors, position):
+    """The color at this position, from 0 to 1, of a gradient"""
+    at = max(0, min(1, position)) * (len(colors) - 1)
+    index = min(int(at), len(colors) - 2)
+    return [
+        a + (b - a) * (at - index) for a, b in zip(colors[index], colors[index + 1])
+    ]
+
+
+def find_outside(alpha, width):
+    """The empty pixels around the icon, without the holes in it"""
+    outside, waiting = set(), [(0, 0)]
+    while waiting:
+        x, y = waiting.pop()
+        if (x, y) in outside or not (0 <= x < width and 0 <= y < width):
+            continue
+        if alpha[y * width + x] >= 128:
+            continue
+        outside.add((x, y))
+        waiting += (x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)
+    return outside
+
+
+def add_outline(pixbuf, size, colors):
+    """The icon with a line around its shape, on a square of size * OUTLINED"""
+    unit = size / 16
+    width = round(size * OUTLINED)
     pixels, stride = pixbuf.get_pixels(), pixbuf.get_rowstride()
-    total = weight = 0
+    left = (width - pixbuf.get_width()) // 2
+    top = (width - pixbuf.get_height()) // 2
+    result = bytearray(width * width * 4)
     for y in range(pixbuf.get_height()):
-        for x in range(pixbuf.get_width()):
-            r, g, b, a = pixels[y * stride + x * 4 : y * stride + x * 4 + 4]
-            total += a * (0.2126 * r + 0.7152 * g + 0.0722 * b)
-            weight += a
-    if not weight:
-        return ""
-    light = total / weight
-    return "dark" if light < 70 else "light" if light > 215 else ""
+        at = ((y + top) * width + left) * 4
+        row = pixels[y * stride : y * stride + pixbuf.get_width() * 4]
+        result[at : at + len(row)] = row
+    alpha = result[3::4]
+    outside = find_outside(alpha, width)
+    # only the edge of the shape matters for the distance to it
+    edge = [
+        (x, y, alpha[y * width + x] / 255)
+        for y in range(1, width - 1)
+        for x in range(1, width - 1)
+        if alpha[y * width + x] >= 128
+        and not outside.isdisjoint(((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
+    ]
+    if not edge:
+        return None
+    for x, y in outside:
+        # the edge of the icon is smooth: a faint pixel is farther away
+        distance = min(math.hypot(x - i, y - j) + 1 - a for i, j, a in edge) - 0.5
+        ring = min(distance - GAP * unit, (GAP + LINE) * unit - distance) + 0.5
+        ring = max(0, min(1, ring))
+        at = (y * width + x) * 4
+        own = result[at + 3] / 255
+        total = ring + own * (1 - ring)
+        if not ring:
+            continue
+        # from the bottom left to the top right
+        color = mix(colors, (x + width - y) / (2 * width))
+        for c in range(3):
+            mixed = color[c] * ring + result[at + c] * own * (1 - ring)
+            result[at + c] = round(mixed / total)
+        result[at + 3] = round(255 * total)
+    return GdkPixbuf.Pixbuf.new_from_bytes(
+        GLib.Bytes.new(bytes(result)),
+        GdkPixbuf.Colorspace.RGB, True, 8, width, width, width * 4,
+    )  # fmt: skip
 
 
-def convert(image, size):
+def convert(image, size, colors):
     """
     Decoded here and saved again: images from the internet do not get into the
     process of the shell.
@@ -199,12 +268,13 @@ def convert(image, size):
         pixbuf = GdkPixbuf.Pixbuf.new_from_stream_at_scale(stream, size, size, True, None)
         if not pixbuf.get_has_alpha():
             pixbuf = pixbuf.add_alpha(False, 0, 0, 0)
-        saved, png = pixbuf.save_to_bufferv("png", [], [])
+        outlined = add_outline(pixbuf, size, colors)
+        if not outlined:
+            return None
+        saved, png = outlined.save_to_bufferv("png", [], [])
     except GLib.Error:
         return None
-    if not saved:
-        return None
-    return {"png": base64.b64encode(png).decode(), "tone": get_tone(pixbuf)}
+    return base64.b64encode(png).decode() if saved else None
 
 
 def main():
@@ -215,7 +285,7 @@ def main():
     for browser in {browser for browser, _title in pages}:
         titles = {title for other, title in pages if other == browser}
         for title, image in find_icons(browser, titles, size).items():
-            icons[browser, title] = convert(image, size)
+            icons[browser, title] = convert(image, size, COLORS[browser])
     json.dump([icons.get(page) for page in pages], sys.stdout)
 
 
