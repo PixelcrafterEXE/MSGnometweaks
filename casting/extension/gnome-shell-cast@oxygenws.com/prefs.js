@@ -186,7 +186,7 @@ export default class GnomeShellCastPreferences extends ExtensionPreferences {
         group.add(
             new Adw.ActionRow({
                 title: this.metadata.name,
-                subtitle: _('Version %s').replace('%s', `${this.metadata.version}.0.0`),
+                subtitle: _('Version %s').replace('%s', `${this.metadata['version-name']}.0`),
             }),
         );
 
@@ -205,6 +205,8 @@ export default class GnomeShellCastPreferences extends ExtensionPreferences {
             description: _('Common problems and their fixes'),
         });
         page.add(help);
-        help.add(linkRow(_('Troubleshooting guide'), `${url}/blob/main/TROUBLESHOOTING.md`));
+        help.add(
+            linkRow(_('Troubleshooting guide'), `${url}/blob/main/casting/TROUBLESHOOTING.md`),
+        );
     }
 }

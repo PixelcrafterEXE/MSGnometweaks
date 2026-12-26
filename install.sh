@@ -12,10 +12,12 @@ EXT="${XDG_DATA_HOME:-$HOME/.local/share}/gnome-shell/extensions"
 FILES_EXT="$HOME/.local/share/nautilus-python/extensions"
 DESKTOP_FILE=/usr/share/applications/com.nextcloud.desktopclient.nextcloud.desktop
 PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wallpaper looks for
+CAST_DAEMON="$HOME/.local/bin/gnome-shell-cast-daemon"
+CAST_SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.gnome.ShellCast.service"
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files cloud tiling gestures app-hider pinned zweisitzer wallpaper studip-backup nextcloud-sidebar)
-USER_PARTS=(files tiling gestures app-hider pinned zweisitzer wallpaper)
+PARTS=(files cloud tiling gestures app-hider pinned casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling gestures app-hider pinned casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
@@ -23,6 +25,7 @@ declare -A ABOUT=(
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
     [pinned]="Keep the apps of the dock in the app grid too"
+    [casting]="Casting: screen, window or sound to Chromecast and DLNA devices"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
     [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
@@ -151,6 +154,45 @@ install_pinned() {
 }
 uninstall_pinned() { run rm -rf "$EXT/pinned-in-grid@local"; }
 
+install_casting() {
+    local uuid=casting@local src=casting/extension/gnome-shell-cast@oxygenws.com
+    local target="${CARGO_TARGET_DIR:-$PWD/casting/daemon/target}" po lang
+    need cargo rust && need pkg-config pkgconf && need msgfmt gettext && need glib-compile-schemas glib2 && need pactl libpulse || return 1
+    echo "  Building the cast daemon, which takes some minutes the first time."
+    run cargo build --release --locked --quiet --target-dir "$target" --manifest-path casting/daemon/Cargo.toml || return 1
+    run install -Dm 755 "$target/release/gnome-shell-cast-daemon" "$CAST_DAEMON" || return 1
+    run mkdir -p "${CAST_SERVICE%/*}" || return 1
+    if ((!DRY)); then
+        sed "s|@BINDIR@|${CAST_DAEMON%/*}|" casting/data/org.gnome.ShellCast.service.in >"$CAST_SERVICE" || return 1
+    fi
+    run rm -rf "$EXT/$uuid" || return 1
+    run mkdir -p "$EXT/$uuid" || return 1
+    run cp -r $src/{icons,lib,schemas,extension.js,prefs.js,metadata.json,stylesheet.css} "$EXT/$uuid/" || return 1
+    run glib-compile-schemas "$EXT/$uuid/schemas" || return 1
+    for po in $src/po/*.po; do
+        lang=$EXT/$uuid/locale/$(basename "$po" .po)/LC_MESSAGES
+        run mkdir -p "$lang" || return 1
+        run msgfmt "$po" -o "$lang/gnome-shell-cast@oxygenws.com.mo" || return 1
+    done
+    run pkill -x -f "$CAST_DAEMON" || true # the next cast starts the new one
+    enable_later $uuid
+    if grep -qs '^ENABLED=yes' /etc/ufw/ufw.conf; then
+        note "DLNA devices fetch the stream from this computer. Let them through the firewall: sudo ufw allow from 192.168.0.0/16 to any port 47300:47309 proto tcp"
+    fi
+    if [ -e "$EXT/gnome-shell-cast@oxygenws.com" ]; then
+        note "Casting replaces GNOME Shell Cast and keeps its settings. Turn the original off: gnome-extensions disable gnome-shell-cast@oxygenws.com"
+    fi
+}
+uninstall_casting() {
+    run rm -rf "$EXT/casting@local" || return 1
+    if [ -e "$EXT/gnome-shell-cast@oxygenws.com" ]; then
+        note "The cast daemon was kept for the original GNOME Shell Cast, which offers in its menu to replace it."
+        return 0
+    fi
+    run pkill -x -f "$CAST_DAEMON" || true
+    run rm -f "$CAST_DAEMON" "$CAST_SERVICE"
+}
+
 install_zweisitzer() {
     need make base-devel && need cc base-devel && need wayland-scanner wayland || return 1
     run make -C zweisitzer install || return 1
@@ -221,7 +263,7 @@ menu() {
     local answer word
     bold "MSGnometweaks"
     list
-    read -rp "Numbers or names, separated by spaces (a = 1-${#USER_PARTS[@]}, Enter = cancel): " answer || answer=
+    read -rp "Numbers or names, separated by spaces (a = all without administrator rights or questions, Enter = cancel): " answer || answer=
     for word in $answer; do
         if [[ $word == a ]]; then CHOSEN+=("${USER_PARTS[@]}")
         elif [[ $word =~ ^[0-9]+$ ]] && ((word >= 1 && word <= ${#PARTS[@]})); then CHOSEN+=("${PARTS[word - 1]}")

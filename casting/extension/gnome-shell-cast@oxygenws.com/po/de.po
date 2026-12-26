@@ -33,8 +33,8 @@ msgid "%s (casting)"
 msgstr "%s (überträgt)"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "Chromecast-Geräte werden gesucht …"
+msgid "Searching for devices…"
+msgstr "Geräte werden gesucht …"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"
@@ -170,16 +170,8 @@ msgstr ""
 "um ihn zu aktualisieren (nichts wird als root ausgeführt)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
-msgstr ""
-"GNOME Shell Cast benötigt einen kleinen Hintergrunddienst. Er kann nicht "
-"über extensions.gnome.org ausgeliefert werden, installieren Sie ihn daher "
-"einmalig mit dem folgenden Befehl. Dabei wird eine per Prüfsumme "
-"verifizierte Binärdatei nach ~/.local/bin heruntergeladen (nichts wird als "
-"root ausgeführt)."
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
+msgstr "Zum Streamen wird ein kleiner Hintergrunddienst benötigt. Installieren Sie ihn mit dem folgenden Befehl (nichts läuft als root)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
 msgid "Copy the command, then paste it into a terminal and run it."

@@ -34,8 +34,8 @@ msgid "%s (casting)"
 msgstr "%s (предаване)"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "Търсене на устройства Chromecast…"
+msgid "Searching for devices…"
+msgstr "Търсене на устройства…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"
@@ -170,15 +170,8 @@ msgstr ""
 "(нищо не се изпълнява с права на „root“)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
-msgstr ""
-"GNOME Shell Cast се нуждае от малък фонов демон. Той не може да се "
-"разпространява през extensions.gnome.org, затова го инсталирайте еднократно "
-"с командата по-долу. Тя изтегля двоичен файл с проверена контролна сума в "
-"~/.local/bin (нищо не се изпълнява с права на „root“)."
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
+msgstr "Излъчването се нуждае от малка фонова услуга. Инсталирайте я с командата по-долу (нищо не се изпълнява като root)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
 msgid "Copy the command, then paste it into a terminal and run it."

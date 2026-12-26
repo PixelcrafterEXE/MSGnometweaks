@@ -35,8 +35,8 @@ msgid "%s (casting)"
 msgstr "%s（投屏中）"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "正在搜索 Chromecast 设备…"
+msgid "Searching for devices…"
+msgstr "正在搜索设备…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"
@@ -164,14 +164,8 @@ msgstr ""
 "更新（不会以 root 身份运行任何内容）。"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
-msgstr ""
-"GNOME Shell Cast 需要一个小型后台服务。它无法通过 extensions.gnome.org 分发，"
-"因此请使用下面的命令安装一次。该命令会将经过校验和验证的二进制文件下载到 "
-"~/.local/bin（不会以 root 身份运行任何内容）。"
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
+msgstr "投放需要一个小型后台守护进程。请使用下面的命令安装（不会以 root 身份运行任何内容）。"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
 msgid "Copy the command, then paste it into a terminal and run it."

@@ -18,8 +18,8 @@ export class DaemonSetup {
         this._onNotify = onNotify;
         this._onDialog = onDialog;
 
-        this._version = extension.metadata.version;
-        this.requiredVersion = `${this._version}.0.0`;
+        // Not `version`: the daemon of the original extension has the same one.
+        this.requiredVersion = `${extension.metadata['version-name']}.0`;
         this._retryId = 0;
     }
 
@@ -102,12 +102,8 @@ export class DaemonSetup {
         }
     }
 
-    // Pinned to this extension's version so it installs the matching daemon
-    // release; the same command therefore updates it after an extension update.
     _installCommand() {
-        const url = this._extension.metadata.url;
-        const raw = url.replace('github.com', 'raw.githubusercontent.com');
-        return `curl -fsSL ${raw}/refs/tags/v${this._version}/scripts/install.sh | sh -s -- v${this._version}`;
+        return 'cd MSGnometweaks && ./install.sh casting';
     }
 
     destroy() {

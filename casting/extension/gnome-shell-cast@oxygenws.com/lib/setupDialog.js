@@ -23,10 +23,8 @@ export const SetupDialog = GObject.registerClass(
                       .replace('%old', currentVersion)
                       .replace('%new', requiredVersion)
                 : _(
-                      "GNOME Shell Cast needs a small background daemon. It can't be " +
-                          'shipped through extensions.gnome.org, so install it once with the ' +
-                          'command below. It downloads a checksum-verified binary to ' +
-                          '~/.local/bin (nothing runs as root).',
+                      'Casting needs a small background daemon. Install it with the ' +
+                          'command below (nothing runs as root).',
                   );
 
             super({

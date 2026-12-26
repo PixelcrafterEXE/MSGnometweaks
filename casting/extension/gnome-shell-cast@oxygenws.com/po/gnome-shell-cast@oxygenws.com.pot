@@ -36,7 +36,7 @@ msgid "%s (casting)"
 msgstr ""
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
+msgid "Searching for devices…"
 msgstr ""
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
@@ -162,10 +162,7 @@ msgid ""
 msgstr ""
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
 msgstr ""
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41

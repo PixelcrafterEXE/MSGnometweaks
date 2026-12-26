@@ -34,8 +34,8 @@ msgid "%s (casting)"
 msgstr "%s (sedang cast)"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "Mencari perangkat Chromecast…"
+msgid "Searching for devices…"
+msgstr "Mencari perangkat…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"
@@ -170,15 +170,8 @@ msgstr ""
 "ada yang dijalankan sebagai root)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
-msgstr ""
-"GNOME Shell Cast memerlukan layanan latar belakang kecil. Layanan ini tidak "
-"dapat didistribusikan melalui extensions.gnome.org, jadi pasang sekali "
-"dengan perintah di bawah. Perintah itu mengunduh biner terverifikasi "
-"checksum ke ~/.local/bin (tidak ada yang dijalankan sebagai root)."
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
+msgstr "Transmisi membutuhkan daemon latar belakang kecil. Pasang dengan perintah di bawah ini (tidak ada yang berjalan sebagai root)."
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
 msgid "Copy the command, then paste it into a terminal and run it."

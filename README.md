@@ -31,6 +31,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
 | [`pinned`](pinned-in-grid/extension.js) | apps in the dock stay in the app grid too | |
+| [`casting`](casting) | the screen, a window or the sound on Chromecast and DLNA devices | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
 | [`studip-backup`](studip-backup) | a backup of your Stud.IP courses, twice a day | ✓ |
@@ -54,6 +55,7 @@ There are no numbered versions: `main` is always the current one. To update, run
 | `cloud` | those of `files`, `nextcloud-client rclone fuse3 psmisc zenity` |
 | `tiling`, `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
+| `casting` | `rust pkgconf gettext glib2 libpulse gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
 | `studip-backup` | `restic rclone`, and `studip-fuse` from the AUR |
 
@@ -110,6 +112,14 @@ Two extensions by others that belong to my setup. They are submodules that follo
 
 Settings that you already have for them are kept.
 
+## Casting
+
+Shows the whole screen, a window or the sound of the computer on another device, from the quick settings.
+Works with Chromecast, and with DLNA (UPnP) devices such as TVs, AV receivers and Sonos speakers.
+A fork of [GNOME Shell Cast](https://github.com/omid/gnome-shell-cast) by Omid Rad, which brings Chromecast. DLNA is new.
+
+[Devices, limits and AirPlay →](casting)
+
 ## Zweisitzer
 
 German for *two-seater*: several people use one PC at the same time, each with their own monitor, keyboard, mouse, sound and
@@ -153,6 +163,7 @@ It is written for my own setup, so read its settings first.
 | `touchpad-gestures` | submodule, GPL-3.0, by HieuTNg |
 | `app-hider` | submodule, GPL-2.0, by LynithDev |
 | `studip-fuse` | submodule, GPL-3.0, by Niko Fink, my fork |
+| `casting` | [MIT](casting/LICENSE), based on GNOME Shell Cast by Omid Rad; parts are [BSD-3-Clause](casting/NOTICE) |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by SpaceX and adaptations of it, [CC BY-NC 2.0](living-wallpaper/README.md#photo): with credit, not for commercial purposes |

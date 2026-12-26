@@ -34,8 +34,8 @@ msgid "%s (casting)"
 msgstr "%s (کاسٹ ہو رہا ہے)"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:298
-msgid "Searching for Chromecast devices…"
-msgstr "Chromecast آلات تلاش کیے جا رہے ہیں…"
+msgid "Searching for devices…"
+msgstr "آلات تلاش کیے جا رہے ہیں…"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/castMenu.js:347
 msgid "Cast screen"
@@ -169,15 +169,8 @@ msgstr ""
 "کے طور پر نہیں چلتا)۔"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:26
-msgid ""
-"GNOME Shell Cast needs a small background daemon. It can't be shipped "
-"through extensions.gnome.org, so install it once with the command below. It "
-"downloads a checksum-verified binary to ~/.local/bin (nothing runs as root)."
-msgstr ""
-"GNOME Shell Cast کو ایک چھوٹی پس منظر سروس درکار ہے۔ اسے "
-"extensions.gnome.org کے ذریعے تقسیم نہیں کیا جا سکتا، اس لیے نیچے دی گئی "
-"کمانڈ سے اسے ایک بار نصب کریں۔ یہ چیک سم سے تصدیق شدہ بائنری ‎~/.local/bin‎ "
-"میں ڈاؤن لوڈ کرتی ہے (کچھ بھی root کے طور پر نہیں چلتا)۔"
+msgid "Casting needs a small background daemon. Install it with the command below (nothing runs as root)."
+msgstr "کاسٹ کرنے کے لیے ایک چھوٹی پس منظر سروس درکار ہے۔ اسے نیچے دی گئی کمانڈ سے انسٹال کریں (کچھ بھی root کے طور پر نہیں چلتا)۔"
 
 #: extension/gnome-shell-cast@oxygenws.com/lib/setupDialog.js:41
 msgid "Copy the command, then paste it into a terminal and run it."

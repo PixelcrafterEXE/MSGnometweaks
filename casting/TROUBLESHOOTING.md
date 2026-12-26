@@ -6,7 +6,7 @@ package is the single most common cause of a cast that will not start — start
 with [Dependencies](#dependencies) if you have never had a cast work.
 
 If none of this helps, please
-[open an issue](https://github.com/omid/gnome-shell-cast/issues) and include the
+[open an issue](https://github.com/PixelcrafterEXE/MSGnometweaks/issues) and include the
 logs from [Collecting logs](#collecting-logs).
 
 | Topic | What's in it |
@@ -39,10 +39,6 @@ default level.
 ---
 
 ## Dependencies
-
-> The daemon binary from the [Releases](https://github.com/omid/gnome-shell-cast/releases)
-> is dynamically linked, so these libraries must be present at runtime even if
-> you didn't build from source.
 
 ### What's needed
 
@@ -231,6 +227,19 @@ encoder instead — see [Dependencies](#dependencies).
 - mDNS (UDP 5353) must not be blocked — client isolation on guest Wi-Fi
   networks will do exactly this.
 - Give it ~5 seconds after opening the menu; discovery is asynchronous.
+
+### A DLNA device is missing, or does not start
+
+- The device has to be in the same network. It appears a few seconds after the
+  menu was opened, and has to be switched on.
+- *"The device did not fetch the stream"*: the device connects to this computer,
+  on one of the TCP ports 47300 to 47309, and the firewall has to allow that. With ufw:
+  `sudo ufw allow from 192.168.0.0/16 to any port 47300:47309 proto tcp`.
+  The search needs answers to UDP packets from port 1900.
+- *"The device refused the request"*: it does not play the format, H.264 with AAC in
+  an MPEG transport stream for the screen, MP3, AAC or uncompressed for sound.
+- A device that also speaks Google Cast is listed once, without the DLNA tag.
+- The picture is some seconds behind. The device buffers, that can't be changed here.
 
 ### The daemon warns about a broken pipe and exits
 
