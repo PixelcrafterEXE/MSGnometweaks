@@ -2,6 +2,7 @@ import { Gio, GLib, Shell } from '../../gi/ext';
 import Settings from '../../settings/settings';
 import { logger } from '../../utils/logger';
 import { canRemoveTitleBars } from './appTitleBars';
+import { CHROMIUM_EXTENSION } from './chromiumExtension';
 import { NO_TITLE_BAR_MARK } from './nativeTabs';
 
 const debug = logger('AppConfigurator');
@@ -140,25 +141,6 @@ const FIREFOX_TAB_OPENERS = [
 ];
 const CSS_BEGIN = '/* BEGIN Tiling Shell: no native tabs */';
 const CSS_END = '/* END Tiling Shell: no native tabs */';
-
-const CHROMIUM_MANIFEST = `{
-  "manifest_version": 3,
-  "name": "No native tabs",
-  "description": "Opens every new tab in its own window, so that Tiling Shell can group the windows into tabs.",
-  "version": "1.0",
-  "background": { "service_worker": "background.js" }
-}
-`;
-const CHROMIUM_BACKGROUND = `// Move every new tab into its own window, unless it is the only one already.
-// Popups become windows with a tab strip too: Tiling Shell covers the strips
-chrome.tabs.onCreated.addListener(async (tab) => {
-    const window = await chrome.windows.get(tab.windowId, { populate: true });
-    const isPopup = window.type === 'popup';
-    if (!isPopup && (window.type !== 'normal' || window.tabs.length < 2)) return;
-
-    await chrome.windows.create({ tabId: tab.id, focused: true });
-});
-`;
 
 /** What was changed, along with the original values */
 type State = {
@@ -926,10 +908,7 @@ Exec=/bin/sh ${GLib.shell_quote(launcher)} --gapplication-service
         ]);
         const writeExtension = () => {
             GLib.mkdir_with_parents(folder, 0o755);
-            Object.entries({
-                'manifest.json': CHROMIUM_MANIFEST,
-                'background.js': CHROMIUM_BACKGROUND,
-            }).forEach(([name, contents]) => {
+            Object.entries(CHROMIUM_EXTENSION).forEach(([name, contents]) => {
                 const file = `${folder}/${name}`;
                 if (readFile(file) !== contents) writeFile(file, contents);
             });

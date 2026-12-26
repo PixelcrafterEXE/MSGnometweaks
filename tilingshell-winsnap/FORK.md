@@ -110,6 +110,9 @@ applications" in the preferences, `appConfigurator.ts`). Restart them to apply:
 - Chromium: a small extension that turns every new tab into a window, loaded by
   `~/.config/chromium-flags.conf`. The strip can't be hidden, so the tab bar covers
   it (`ownTabStrip.ts`). Popups become tabs too, since they can't be told apart.
+  The tabs of a tab group (e.g. those of the Claude extension) have to share a
+  window: a toolbar button, to be pinned once, shows their number and lists them
+  (`chromiumExtension.ts`).
   `userChrome.css` hides the buttons and menu items that would open an
   invisible tab.
 - Ptyxis: tab shortcuts removed, session (and its old tabs) not restored. A D-Bus
