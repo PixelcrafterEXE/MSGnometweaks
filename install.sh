@@ -16,8 +16,8 @@ CAST_DAEMON="$HOME/.local/bin/gnome-shell-cast-daemon"
 CAST_SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.gnome.ShellCast.service"
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files cloud tiling gestures app-hider pinned casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
-USER_PARTS=(files tiling gestures app-hider pinned casting zweisitzer wallpaper)
+PARTS=(files cloud tiling gestures app-hider pinned tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling gestures app-hider pinned tailscale casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
@@ -25,6 +25,7 @@ declare -A ABOUT=(
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
     [pinned]="Keep the apps of the dock in the app grid too"
+    [tailscale]="Tailscale in the VPN menu of the quick settings"
     [casting]="Casting: screen, window or sound to Chromecast and DLNA devices"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
@@ -156,6 +157,16 @@ install_pinned() {
     enable_later pinned-in-grid@local
 }
 uninstall_pinned() { run rm -rf "$EXT/pinned-in-grid@local"; }
+
+install_tailscale() {
+    local uuid=tailscale-vpn@local
+    need tailscale tailscale || return 1
+    run mkdir -p "$EXT/$uuid" || return 1
+    run cp --remove-destination tailscale-vpn/{extension.js,metadata.json} "$EXT/$uuid/" || return 1
+    enable_later $uuid
+    note "Allow yourself to switch Tailscale, once: sudo tailscale set --operator=$(id -un)"
+}
+uninstall_tailscale() { run rm -rf "$EXT/tailscale-vpn@local"; }
 
 install_casting() {
     local uuid=casting@local src=casting/extension/gnome-shell-cast@oxygenws.com

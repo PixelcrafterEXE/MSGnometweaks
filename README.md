@@ -31,6 +31,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
 | [`pinned`](pinned-in-grid/extension.js) | apps in the dock stay in the app grid too | |
+| [`tailscale`](tailscale-vpn/extension.js) | Tailscale as an entry in the VPN menu of the quick settings | once, to allow switching it |
 | [`casting`](casting) | the screen, a window or the sound on Chromecast and DLNA devices | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
@@ -55,6 +56,7 @@ There are no numbered versions: `main` is always the current one. To update, run
 | `cloud` | those of `files`, `nextcloud-client rclone fuse3 psmisc zenity` |
 | `tiling`, `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
+| `tailscale` | `tailscale` |
 | `casting` | `rust pkgconf gettext glib2 libpulse gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |
 | `studip-backup` | `restic rclone`, and `studip-fuse` from the AUR |

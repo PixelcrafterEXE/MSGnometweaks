@@ -1,0 +1,7 @@
+{
+  "uuid": "tailscale-vpn@local",
+  "name": "MSGnometweaks: Tailscale in the VPN Menu",
+  "description": "Adds Tailscale to the VPN menu of the quick settings, next to the VPNs of NetworkManager.",
+  "shell-version": ["51"],
+  "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
+}
