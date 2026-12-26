@@ -45,8 +45,9 @@ If something does not work: [TROUBLESHOOTING.md](TROUBLESHOOTING.md)
 Looked into, not included. Sound can be done, the screen can't in a sensible way:
 
 - **Sound** (AirPlay 1, "RAOP"): PipeWire has it already. With the Arch package `pipewire-zeroconf`, `pactl load-module
-  module-raop-discover` adds AirPlay speakers as sound outputs. This works for receivers that accept unencrypted or RSA streams
-  (`et=0` or `et=1` in what they announce), Sonos among them. The menu could offer it with little work.
+  module-raop-discover` should add AirPlay speakers as sound outputs, if they accept unencrypted or RSA streams (`et=0` or
+  `et=1` in what they announce). Sonos speakers announce `et=0` and answer the AirPlay 1 requests; playing has not been tried.
+  The menu could offer such speakers by loading that module.
 - **Screen** (mirroring to an Apple TV or a TV with AirPlay): there is no free sender that could be used. It would need HomeKit
   pairing with a PIN, encrypted control channels, precise clock sync, and on many receivers Apple's proprietary FairPlay.
   Many TVs with AirPlay also speak Google Cast or DLNA.
