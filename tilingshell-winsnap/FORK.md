@@ -159,6 +159,7 @@ browser. It works with copies in memory, since the browsers lock them, writes no
 and does not use the network. It needs Python with PyGObject. Private windows, pages that
 are not in the history and browsers from Flatpak or Snap keep the icon of the browser.
 Chromium saves its history every 10 seconds, so the icon of a new page can take that long.
+While a page is loaded, the tab keeps the icon it had.
 Can be turned off in the preferences ("Show the icons of web pages").
 
 **Closed browser tabs**: for a minute after one was closed, Ctrl+Shift+T brings it back

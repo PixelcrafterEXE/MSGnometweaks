@@ -7,7 +7,8 @@ input, so that they are not visible in the list of processes:
 
     {"size": 32, "pages": [{"browser": "firefox", "title": "Example"}]}
 
-Prints a list with a PNG image (base64) or null for each page. The icon has the given
+Prints a list with a PNG image (base64) for each page, an empty text if the page has no
+icon, or null if there is no such page. The icon has the given
 size, and a line in the colors of the browser around its shape.
 """
 
@@ -183,7 +184,7 @@ def find_icons(browser, titles, size):
                 databases[icons] = open_copy(icons)
             result[title] = find(databases[icons], url, size)
         except (OSError, sqlite3.Error):
-            continue
+            continue  # unknown, which is not the same as none
     return result
 
 
@@ -285,7 +286,7 @@ def main():
     for browser in {browser for browser, _title in pages}:
         titles = {title for other, title in pages if other == browser}
         for title, image in find_icons(browser, titles, size).items():
-            icons[browser, title] = convert(image, size, COLORS[browser])
+            icons[browser, title] = convert(image, size, COLORS[browser]) or ""
     json.dump([icons.get(page) for page in pages], sys.stdout)
 
 
