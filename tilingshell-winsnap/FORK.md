@@ -70,7 +70,7 @@ tabs are minimized windows.
 |---|---|
 | Group windows | Drag a window onto another one and hold it still until it is highlighted (half a second; release earlier to just move it), or Super+G to move into the window behind, which keeps its place and size |
 | New tab | `+`, Super+T, or the application's own shortcut (e.g. Ctrl+T) |
-| Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background. If the application can have only one window, that one is moved there |
+| Open an application as a tab | Drag its icon from the dock onto a tab bar. The new tab stays in the background. If the application can have only one window, that one is moved there. Shift + click, or a middle click, on an icon that is not shown as running opens the application as a tab of the current window and switches to it |
 | Switch tab | Click, scroll on the bar (on a touchpad the highlight and the windows follow the fingers, and can be held between two tabs), Super+Ctrl+PageUp/PageDown; Ctrl+Tab and Ctrl+PageUp/PageDown in applications with their own tabs |
 | Go to the n-th tab | Ctrl+1…9; hold Ctrl to see the numbers |
 | Close tab | `×` or middle click, and the tab on its left takes over; the pinch of the extension Touchpad Gesture Customization (`pinchGesture.ts`) |

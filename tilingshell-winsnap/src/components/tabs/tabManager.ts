@@ -98,6 +98,8 @@ interface DroppedApp {
     existing: Meta.Window | null;
     // the window that had the focus
     focused: Meta.Window | null;
+    // switch to it, instead of leaving it in the background
+    show: boolean;
 }
 
 type SavedGroup = {
@@ -399,6 +401,7 @@ export class TabManager implements TabGroupOwner {
         this._dockGroups = new DockGroups(
             () => this._groups,
             (callback, delay) => this.defer(callback, delay),
+            (app) => this._openInCurrentWindow(app),
         );
         this._pinchGesture = new PinchGesture();
         this._overviewGroups = new OverviewGroups();
@@ -553,14 +556,49 @@ export class TabManager implements TabGroupOwner {
         this._forgetLaunch(app);
     }
 
-    public openApp(group: TabGroup, app: Shell.App, place: DropPlace) {
+    /**
+     * Open an application as a tab of the window that is used now, next to its
+     * active tab, and switch to it.
+     * @returns false if there is no window that can take it
+     */
+    private _openInCurrentWindow(app: Shell.App): boolean {
+        const focused = getRootWindow(global.display.focus_window);
+        const candidates = this._getCandidates(null);
+        const target =
+            focused && candidates.includes(focused) ? focused : candidates[0];
+        if (!target) return false;
+
+        if (target === focused && getAppOf(target) === app) {
+            this.openNewTab(target);
+            return true;
+        }
+        const group =
+            (target as ExtendedWindow).tabGroup ?? this._createGroup(target);
+        const index = group.windows.indexOf(group.active) + 1;
+        this.openApp(group, app, { index, position: 0.5 }, true);
+        return true;
+    }
+
+    public openApp(
+        group: TabGroup,
+        app: Shell.App,
+        place: DropPlace,
+        show: boolean = false,
+    ) {
         const before = group.windows[place.index] ?? null;
         const { position } = place;
         const focused = getRootWindow(global.display.focus_window);
         const windows = app.get_windows().filter((window) => canBeTab(window));
         // it has only one window: take that one
         if (windows.length > 0 && !app.can_open_new_window()) {
-            this._moveToDrop(windows[0], group, before, position, focused);
+            this._moveToDrop(
+                windows[0],
+                group,
+                before,
+                position,
+                focused,
+                show,
+            );
             return;
         }
 
@@ -572,6 +610,7 @@ export class TabManager implements TabGroupOwner {
             loading: group.bar.addLoadingTab(app, before),
             existing: windows.length === 1 ? windows[0] : null,
             focused,
+            show,
         };
         this._droppedApps.push(dropped);
         this.defer(
@@ -611,7 +650,7 @@ export class TabManager implements TabGroupOwner {
 
     /** No other window was opened: move the one that the application has */
     private _takeOnlyWindow(dropped: DroppedApp) {
-        const { existing, group, before, position, focused } = dropped;
+        const { existing, group, before, position, focused, show } = dropped;
         // a new window has taken the place, or is about to
         if (
             !this._droppedApps.includes(dropped) ||
@@ -623,7 +662,14 @@ export class TabManager implements TabGroupOwner {
 
         this._forgetDropped(dropped, true);
         if (this._groups.has(group))
-            this._moveToDrop(existing, group, before, position, focused);
+            this._moveToDrop(
+                existing,
+                group,
+                before,
+                position,
+                focused,
+                show,
+            );
     }
 
     /** Move a window, which may be a tab already, to where its icon was dropped */
@@ -633,6 +679,7 @@ export class TabManager implements TabGroupOwner {
         before: Meta.Window | null,
         position: number,
         focused: Meta.Window | null,
+        show: boolean,
     ) {
         const from = (window as ExtendedWindow).tabGroup;
         if (from === group) {
@@ -646,6 +693,7 @@ export class TabManager implements TabGroupOwner {
                         : { index, position },
                 ),
             );
+            if (show) group.switchTo(window);
             return;
         }
         from?.remove(window);
@@ -655,6 +703,7 @@ export class TabManager implements TabGroupOwner {
             before,
             position,
             focused === window ? group.active : focused,
+            show,
         );
     }
 
@@ -665,18 +714,34 @@ export class TabManager implements TabGroupOwner {
         // or else it was destroyed with the bar
         if (this._groups.has(dropped.group))
             dropped.group.bar.removeLoadingTab(dropped.loading, isReplaced);
+        // a window that got its tab bar only for this one
+        const { group } = dropped;
+        if (
+            !isReplaced &&
+            this._groups.has(group) &&
+            group.windows.length === 1 &&
+            !this.keepsBar(group.windows[0]) &&
+            !this._droppedApps.some((other) => other.group === group)
+        )
+            group.dissolve();
     }
 
-    /** @param focused gets the focus back, if the new tab took it */
+    /**
+     * @param focused gets the focus back, if the new tab took it
+     * @param show switch to the new tab instead
+     */
     private _addInBackground(
         window: Meta.Window,
         group: TabGroup,
         before: Meta.Window | null,
         position: number,
         focused: Meta.Window | null,
+        show: boolean = false,
     ) {
-        this._inBackground.add(window);
-        this.defer(() => this._inBackground.delete(window), BACKGROUND_MS);
+        if (!show) {
+            this._inBackground.add(window);
+            this.defer(() => this._inBackground.delete(window), BACKGROUND_MS);
+        }
 
         const hadFocus = getRootWindow(global.display.focus_window) === window;
         // the bar it had while it was on its own
@@ -692,6 +757,10 @@ export class TabManager implements TabGroupOwner {
                     : { index, position },
             ),
         );
+        if (show) {
+            group.switchTo(window);
+            return;
+        }
         if (hadFocus) this._giveFocusBack(focused);
         // it is ready when it is chosen
         this.defer(() => {
@@ -939,7 +1008,7 @@ export class TabManager implements TabGroupOwner {
     }
 
     /** Visible windows that can receive a tab, topmost first */
-    private _getCandidates(window: Meta.Window): Meta.Window[] {
+    private _getCandidates(window: Meta.Window | null): Meta.Window[] {
         const workspace = global.workspaceManager.get_active_workspace();
         const candidates = workspace
             .list_windows()
@@ -1324,12 +1393,19 @@ export class TabManager implements TabGroupOwner {
         // see adopt() about why it can't be done now
         this.defer(() => {
             this._adopting.delete(window);
-            const { group, before, position } = dropped;
+            const { group, before, position, show } = dropped;
             const isAlive = !!window.get_compositor_private();
             this._forgetDropped(dropped, isAlive);
             if (!isAlive) return;
             if (this._groups.has(group))
-                this._addInBackground(window, group, before, position, focused);
+                this._addInBackground(
+                    window,
+                    group,
+                    before,
+                    position,
+                    focused,
+                    show,
+                );
             else this.ensureBar(window);
         });
     }

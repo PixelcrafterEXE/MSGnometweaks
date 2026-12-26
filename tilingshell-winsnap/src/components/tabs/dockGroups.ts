@@ -14,6 +14,14 @@ import TabGroup from './tabGroup';
 const debug = logger('DockGroups');
 const DASH_TO_DOCK = 'dash-to-dock@micxgx.gmail.com';
 
+const DOUBLE_CLICK_MS = 1000;
+
+interface Click {
+    button: number;
+    modifiers: number;
+    clickCount?: number;
+}
+
 type GetWindows = (..._args: unknown[]) => Meta.Window[];
 
 /** The items added to one dock */
@@ -223,6 +231,7 @@ class Dock {
 export default class DockGroups {
     private readonly _getGroups: () => Iterable<TabGroup>;
     private readonly _defer: (_callback: () => void, _delay?: number) => void;
+    private readonly _openAsTab: (_app: Shell.App) => boolean;
     private readonly _signals: SignalHandling = new SignalHandling();
     private _docks: Dock[] = [];
     private _dockModule: { dockManager: any } | null = null;
@@ -232,6 +241,7 @@ export default class DockGroups {
         cycle: (..._args: unknown[]) => unknown;
         closeAll: (..._args: unknown[]) => unknown;
         popupMenu: (..._args: unknown[]) => unknown;
+        activate: ((_click: Click) => unknown) | undefined;
     } | null = null;
 
     private _queued: boolean = false;
@@ -240,9 +250,11 @@ export default class DockGroups {
     constructor(
         getGroups: () => Iterable<TabGroup>,
         defer: (_callback: () => void, _delay?: number) => void,
+        openAsTab: (_app: Shell.App) => boolean,
     ) {
         this._getGroups = getGroups;
         this._defer = defer;
+        this._openAsTab = openAsTab;
         this._signals.connect(
             Main.extensionManager as any,
             'extension-state-changed',
@@ -267,12 +279,13 @@ export default class DockGroups {
         this._signals.disconnect();
         const alive = this._getDashes();
         if (this._patched) {
-            const { prototype, original, cycle, closeAll, popupMenu } =
+            const { prototype, original, cycle, closeAll, popupMenu, activate } =
                 this._patched;
             prototype.getInterestingWindows = original;
             if (cycle) prototype._cycleThroughWindows = cycle;
             if (closeAll) prototype.closeAllWindows = closeAll;
             if (popupMenu) prototype.popupMenu = popupMenu;
+            if (activate) prototype._activate = activate;
         }
         this._patched = null;
         this._docks.forEach((dock) => dock.destroy(alive.includes(dock.dash)));
@@ -365,6 +378,51 @@ export default class DockGroups {
         };
     }
 
+    /**
+     * Shift + click, or a middle click, opens an application as a tab of the
+     * current window. If its icon is shown as running, that keeps the action of
+     * the dock. The windows in groups of different applications don't count.
+     */
+    private _patchClick(
+        prototype: any,
+        activate: ((_click: Click) => unknown) | undefined,
+    ) {
+        if (!activate) return;
+        const openAsTab = this._openAsTab;
+        let opened: { app: Shell.App; at: number } | null = null;
+        prototype._activate = function (click: Click) {
+            const { button, modifiers, clickCount = 1 } = click;
+            // the second click of a double click, which comes without modifiers
+            if (
+                clickCount > 1 &&
+                opened !== null &&
+                opened.app === this.app &&
+                Date.now() - opened.at < DOUBLE_CLICK_MS
+            )
+                return undefined;
+            const { SHIFT_MASK, CONTROL_MASK } = Clutter.ModifierType;
+            const held = modifiers & (SHIFT_MASK | CONTROL_MASK);
+            const isForTab =
+                (button === Clutter.BUTTON_PRIMARY && held === SHIFT_MASK) ||
+                (button === Clutter.BUTTON_MIDDLE && held === 0);
+            // the trash and the drives are not applications
+            if (
+                !isForTab ||
+                this.updating ||
+                this.app.location ||
+                this.running
+            )
+                return activate.call(this, click);
+            // it is on its way already
+            if (this.app.state === Shell.AppState.STARTING) return undefined;
+            if (!openAsTab(this.app)) return activate.call(this, click);
+            opened = { app: this.app, at: Date.now() };
+            this.animateLaunch?.();
+            Main.overview.hide();
+            return undefined;
+        };
+    }
+
     /** Do not count the windows that are represented by something else */
     private _patch() {
         const icon = this._docks.flatMap((dock) => dock.appItems)[0]?.child
@@ -384,8 +442,17 @@ export default class DockGroups {
         const cycle = prototype._cycleThroughWindows;
         const closeAll = prototype.closeAllWindows;
         const popupMenu = prototype.popupMenu;
-        this._patched = { prototype, original, cycle, closeAll, popupMenu };
+        const activate = prototype._activate;
+        this._patched = {
+            prototype,
+            original,
+            cycle,
+            closeAll,
+            popupMenu,
+            activate,
+        };
         this._patchMenu(prototype, closeAll, popupMenu);
+        this._patchClick(prototype, activate);
         prototype.getInterestingWindows = function (...args: unknown[]) {
             return original.call(this, ...args).filter((window) => {
                 const group = (window as ExtendedWindow).tabGroup;
