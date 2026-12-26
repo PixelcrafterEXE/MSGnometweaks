@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Mount Zip
+Comment=Open a zip file like a folder; changes are written back into it
+Exec="@HOME@/.local/bin/zip-mount" %F
+Icon=package-x-generic
+MimeType=application/zip;
+NoDisplay=true
+Terminal=false

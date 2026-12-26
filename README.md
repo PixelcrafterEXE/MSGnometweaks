@@ -25,7 +25,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 
 | Part | What you get | Needs administrator rights |
 |---|---|:-:|
-| [`files`](#files) | README panel, folder colors, and more for the Files app | |
+| [`files`](#files) | README panel, folder colors, zip files as folders, and more for the Files app | |
 | [`cloud`](nautilus-extensions/README.md#mirror-and-mount) | connects a Nextcloud: sign in, choose the folders to sync, mount the rest | |
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
@@ -51,7 +51,7 @@ There are no numbered versions: `main` is always the current one. To update, run
 
 | Part | Packages |
 |---|---|
-| `files` | `nautilus-python python-mistune gcc glib2` |
+| `files` | `nautilus-python python-mistune gcc glib2 fuse-zip psmisc` |
 | `cloud` | those of `files`, `nextcloud-client rclone fuse3 psmisc zenity` |
 | `tiling`, `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
@@ -74,6 +74,9 @@ brings it back. It remembers size and position, and never loads images from the 
 **Folder colors.** One click in the right-click menu:
 
 <img src="docs/colors.gif" width="840" alt="Two folders are colored from the right-click menu">
+
+**Zip files open like folders.** A double-click mounts the zip and shows it in Files. Changes are written back into it,
+and it is unmounted when nothing uses it any more.
 
 **Also in the right-click menu:** symbolic and hard links, hide without renaming, open a terminal or Claude Code here,
 and switch a Nextcloud folder between a synced copy and the cloud only. Moving files from a mounted cloud into its synced folder happens on the server. Entries that are only in the way are removed.

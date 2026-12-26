@@ -1,0 +1,33 @@
+#!/bin/bash
+# Mounts zip files under ~/.ZipMounts, opens them in Nautilus, auto-unmounts when unused.
+# Writable; add -r to the fuse-zip line for read-only.
+root="$HOME/.ZipMounts"
+fail() { notify-send -i dialog-error "Could not mount zip" "$1" 2>/dev/null; echo "$1" >&2; }
+command -v fuse-zip >/dev/null || { fail "fuse-zip is not installed"; exit 1; }
+serving() { local p; for p in $(pgrep -x fuse-zip); do tr '\0' '\n' < "/proc/$p/cmdline" 2>/dev/null | grep -qxF -- "$1" && return 0; done; return 1; }
+for f in "$@"; do
+  f=$(realpath -e -- "$f") || { fail "File not found"; continue; }
+  name=$(basename -- "$f"); name=${name%.[zZ][iI][pP]}
+  id=$(printf %s "$f" | sha1sum | cut -c1-6)
+  mp="$root/$name-$id"
+  lock="$XDG_RUNTIME_DIR/zip-mount-$id.lock"
+  (
+    flock 9
+    if ! mountpoint -q -- "$mp"; then
+      # an earlier unmount may still be writing changes back into the zip
+      while serving "$mp"; do sleep 1; done
+      mkdir -p -- "$mp"
+      if ! err=$(fuse-zip -- "$f" "$mp" 2>&1 9>&-); then
+        rmdir -- "$mp" 2>/dev/null; fail "$name: $err"; exit 1
+      fi
+    fi
+    systemd-run --user --quiet --collect --unit="zip-watch-$id" "$HOME/.local/bin/zip-mount-watch" "$mp" "$lock" 2>/dev/null 9>&-
+    # repeated clicks: open the folder only once per 10 seconds
+    stamp="$XDG_RUNTIME_DIR/zip-mount-$id.opened"
+    if [ -z "${ZIP_NO_OPEN:-}" ] && [ $(( $(date +%s) - $(stat -c %Y "$stamp" 2>/dev/null || echo 0) )) -ge 10 ]; then
+      touch "$stamp"
+      nautilus -- "$mp" >/dev/null 2>&1 9>&- &
+    fi
+  ) 9>"$lock"
+done
+exit 0

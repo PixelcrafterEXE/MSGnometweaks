@@ -1,0 +1,38 @@
+#!/usr/bin/python3 -I
+"""Unmount a zip once no Nautilus tab shows it and no process uses it (3 idle checks, 5s apart)."""
+import fcntl, os, subprocess, sys, time
+from gi.repository import Gio, GLib
+mp, lockfile = sys.argv[1], sys.argv[2]
+def shown():
+    try:
+        bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        r = bus.call_sync("org.gnome.Nautilus", "/org/freedesktop/FileManager1", "org.freedesktop.DBus.Properties", "Get",
+            GLib.Variant("(ss)", ("org.freedesktop.FileManager1", "OpenWindowsWithLocations")), None,
+            Gio.DBusCallFlags.NO_AUTO_START, 5000, None).unpack()[0]
+    except GLib.Error as e:
+        return not e.matches(Gio.dbus_error_quark(), Gio.DBusError.NAME_HAS_NO_OWNER)  # unsure -> treat as open
+    for uris in r.values():
+        for u in uris:
+            p = Gio.File.new_for_uri(u).get_path()
+            if p and (p == mp or p.startswith(mp + "/")):
+                return True
+    return False
+def used():
+    try:
+        return bool(subprocess.run(["fuser", "-m", mp], capture_output=True, text=True, timeout=20).stdout.split())
+    except subprocess.TimeoutExpired:
+        return True
+idle = 0
+time.sleep(15)  # give the window time to open
+while os.path.ismount(mp):
+    idle = 0 if shown() or used() else idle + 1
+    if idle >= 3:
+        with open(lockfile, "w") as l:
+            fcntl.flock(l, fcntl.LOCK_EX)
+            if not shown() and not used():
+                subprocess.run(["fusermount3", "-u", mp])  # never lazy: refuses if busy
+                if not os.path.ismount(mp):
+                    try: os.rmdir(mp)
+                    except OSError: pass
+        idle = 0
+    time.sleep(5)

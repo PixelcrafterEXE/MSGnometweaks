@@ -25,6 +25,17 @@ also uses `python-mistune`; without it the README is shown as plain text.
 nautilus -q   # restart Files
 ```
 
+## Zip files as folders
+
+A double-click on a zip mounts it with `fuse-zip` in `~/.ZipMounts` and opens it in Files, without unpacking it.
+It is unmounted about 15 seconds after the last tab that shows it is closed and no program uses it any more.
+**The mount is writable**: what you change, add or delete there changes the zip itself, when it is unmounted. For read-only
+mounts, add `-r` to the `fuse-zip` line in `bin/zip-mount`.
+
+The installer makes this the default for zip files the first time. To go back, choose another application in
+*Open With*; a later update keeps your choice. Requires `fuse-zip` and `fuser` (psmisc).
+`tests/zip-mount.sh` tests it.
+
 ## Mirror and mount
 
 For a Nextcloud that is both synced by the desktop client (*mirror*) and mounted with

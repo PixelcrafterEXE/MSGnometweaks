@@ -48,6 +48,7 @@ enable_later() {
 install_files() {
     python3 -c 'import mistune' 2>/dev/null || note "Install python-mistune, otherwise the README panel shows plain text."
     [ -e /usr/lib/nautilus/extensions-4/libnautilus-python.so ] || note "Install nautilus-python, Files needs it for these extensions."
+    command -v fuse-zip >/dev/null || note "Install fuse-zip and run this again, to open zip files like folders."
     run nautilus-extensions/install.sh || return 1
     note "Restart Files to load its extensions (closes its windows): nautilus -q"
 }
@@ -55,6 +56,8 @@ uninstall_files() {
     local f
     for f in nautilus-extensions/extensions/*.py; do run rm -f "$FILES_EXT/$(basename "$f")"; done
     run rm -f "$HOME/.local/bin/cloud-mode" "$HOME/.local/bin/cloud-mode-setup" "$HOME/.local/lib/cloud-move.so" || return 1
+    run rm -f "$HOME/.local/bin/zip-mount" "$HOME/.local/bin/zip-mount-watch" "${XDG_DATA_HOME:-$HOME/.local/share}/applications/zip-mount.desktop"
+    [ ! -e "$HOME/.config/mimeapps.list" ] || run sed -i '/^application\/zip=zip-mount\.desktop;*$/d' "$HOME/.config/mimeapps.list"
     note "Folders that you colored keep their icons in ~/.local/share/folder-colors."
 }
 
