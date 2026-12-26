@@ -134,7 +134,8 @@ Animates the fire and smoke of one particular photo, and pauses whenever nobody 
 ## Stud.IP backup
 
 Saves the files of all your Stud.IP courses with restic every 12 hours, and keeps those that are deleted from Stud.IP. It
-reads them from [studip-fuse](https://github.com/PixelcrafterEXE/studip-fuse), a project of its own that shows the courses as a folder.
+reads them from [studip-fuse](https://github.com/PixelcrafterEXE/studip-fuse), which shows the courses as a folder: a submodule with
+my fork of the project by Niko Fink. The installer uses its AUR package.
 It is written for my own setup, so read its settings first.
 
 [Settings →](studip-backup)
@@ -151,6 +152,7 @@ It is written for my own setup, so read its settings first.
 | `tilingshell-winsnap` | [GPL-3.0](tilingshell-winsnap/LICENSE), based on Tiling Shell by Domenico Ferraro |
 | `touchpad-gestures` | submodule, GPL-3.0, by HieuTNg |
 | `app-hider` | submodule, GPL-2.0, by LynithDev |
+| `studip-fuse` | submodule, GPL-3.0, by Niko Fink, my fork |
 | `zweisitzer` | [GPL-2.0](zweisitzer/LICENSE) |
 | `nautilus-extensions/folder-colors` | recolored icons of the GNOME Project, CC BY-SA 3.0 or LGPL-3.0 |
 | `living-wallpaper/*.jpg`, `*.png`, `docs/wallpaper.gif` | a photo by SpaceX and adaptations of it, [CC BY-NC 2.0](living-wallpaper/README.md#photo): with credit, not for commercial purposes |

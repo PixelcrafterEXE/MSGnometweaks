@@ -6,3 +6,7 @@
 	path = app-hider/source
 	url = https://github.com/LynithDev/gnome-app-hider
 	branch = master
+[submodule "studip-fuse"]
+	path = studip-fuse
+	url = https://github.com/PixelcrafterEXE/studip-fuse
+	branch = py3-port
