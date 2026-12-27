@@ -967,8 +967,16 @@ export class TabManager implements TabGroupOwner {
         const originals = [...openers, 'activate', 'activate_full'].map(
             (name) => [name, prototype[name]] as const,
         );
+        const openTab = (app: Shell.App) => this._openInsteadOfNativeTab(app);
         originals.forEach(([name, original]) => {
             prototype[name] = function (...args: unknown[]) {
+                // "New Tab" in the menu of its icon
+                if (
+                    name === 'launch_action' &&
+                    args[0] === 'new-tab' &&
+                    openTab(this)
+                )
+                    return undefined;
                 if (this.state !== Shell.AppState.RUNNING)
                     startedAt.set(this, Date.now());
                 if (openers.includes(name)) {
@@ -984,6 +992,16 @@ export class TabManager implements TabGroupOwner {
             });
             launched.clear();
         };
+    }
+
+    /** @returns false if the application may open a tab of its own */
+    private _openInsteadOfNativeTab(app: Shell.App): boolean {
+        if (!this._enabled || !Settings.DISABLE_NATIVE_TABS) return false;
+        // the one that was used last is the first
+        const window = app.get_windows().find((win) => canBeTab(win));
+        if (!window || !getNativeTabShortcut(window)) return false;
+        this.openNewTab(window);
+        return true;
     }
 
     /** True if the user launched the application a moment ago */

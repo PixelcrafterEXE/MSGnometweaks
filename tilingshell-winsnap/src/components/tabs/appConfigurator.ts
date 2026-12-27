@@ -170,6 +170,7 @@ type State = {
 const PTYXIS_SERVICE_MARK = '# Made by Tiling Shell: no native tabs';
 /**
  * Starts Ptyxis with its title bar hidden, which is where its tab buttons are.
+ * What is left in its menus to open a tab opens a window.
  * The layout of the window is taken from the installed version every time, so
  * that an update of Ptyxis can't break it. Without the extension, or if
  * anything goes wrong, Ptyxis is started as usual.
@@ -183,7 +184,8 @@ if [ -n "\${XDG_RUNTIME_DIR:-}" ] &&
     gsettings get org.gnome.shell enabled-extensions | grep -q tilingshell &&
     mkdir -p "$dir" &&
     gresource extract "$bin" "$res/ptyxis-window.ui" |
-        sed 's|<object class="PtyxisShrinker">|&<property name="visible">false</property>|' > "$dir/window.ui" &&
+        sed -e 's|<object class="PtyxisShrinker">|&<property name="visible">false</property>|' \\
+            -e 's|win\\.new-tab|win.new-window|g' > "$dir/window.ui" &&
     grep -q '<object class="PtyxisShrinker"><property name="visible">false' "$dir/window.ui" &&
     gresource extract "$bin" "$res/style.css" > "$dir/style.css" &&
     mkdir -p "$dir/bin" &&
