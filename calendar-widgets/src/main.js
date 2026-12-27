@@ -253,12 +253,13 @@ export default class CalendarWidgets {
             'player-added', (_s, player) => this._addPlayer(player),
             'player-removed', (_s, player) => this._removePlayer(player), this);
         source.players.forEach(player => this._addPlayer(player));
-        this._remote = this._addWidget(new Remote(this._connect, {
-            isHere: device => [...this._playbacks.values()].some(({playback}) => !playback.remote &&
-                playback.name.split('.')[0] === 'octo' && this._connect.octo.isHere(device, playback)),
-            onAdded: create => this._addPlayer('remote', create),
-            onRemoved: () => this._removePlayer('remote'),
-        }));
+        this._remotes = ['octo', 'spotify'].map(app => this._addWidget(new Remote(app, this._connect, {
+            isHere: device => [...this._playbacks.values()].some(({playback}) => playback && !playback.remote &&
+                playback.name.split('.')[0] === app && this._connect.get(app).isHere(device, playback)),
+            onAdded: create => this._addPlayer(`remote ${app}`, create),
+            onRemoved: () => this._removePlayer(`remote ${app}`),
+            onProblem: (title, text) => Main.notifyError(title, text),
+        })));
         this._switchLyrics();
 
         this._view.connectObject(
@@ -562,7 +563,7 @@ export default class CalendarWidgets {
         if (this._ownPlayers) {
             entry.card = new PlayerCard(entry.playback, this._connect, {
                 settings: this._settings,
-                onMoved: () => this._remote.moved(),
+                onMoved: () => this._remotes.forEach(remote => remote.moved()),
             });
             this._players.insert_child_below(entry.card.actor, this._dots);
         }
@@ -591,17 +592,19 @@ export default class CalendarWidgets {
         return this._settings.get_strv('lyrics-players').some(n => playback.name === n || playback.name.startsWith(`${n}.`));
     }
 
-    // After music has moved, Octo has the same song here and on the other device. That is one player.
-    _oneOcto() {
-        const remote = this._playbacks.get('remote');
-        if (!remote?.playback)
-            return;
-        const local = [...this._playbacks.values()].filter(e =>
-            e.playback && e !== remote && e.playback.name.split('.')[0] === 'octo');
-        const same = local.filter(e => e.playback.player.trackTitle === remote.playback.player.trackTitle);
-        const here = same.some(e => e.playback.playing);
-        local.forEach(e => (e.hidden = same.includes(e) && !here));
-        remote.hidden = here;
+    // After music has moved, an app has the same song here and on the other device. That is one player.
+    // The web player of Spotify is a device too, and here it is the browser that plays.
+    _oneOfEach() {
+        const entries = [...this._playbacks.values()].filter(e => e.playback);
+        const locals = entries.filter(e => !e.playback.remote);
+        locals.forEach(e => (e.hidden = false));
+        for (const remote of entries.filter(e => e.playback.remote)) {
+            const appOf = e => e.playback.name.split('.')[0];
+            const same = locals.filter(e => e.playback.player.trackTitle === remote.playback.player.trackTitle);
+            const here = same.some(e => e.playback.playing && (appOf(e) === appOf(remote) || appOf(remote) === 'spotify'));
+            same.filter(e => appOf(e) === appOf(remote)).forEach(e => (e.hidden = !here));
+            remote.hidden = here;
+        }
     }
 
     // One player at a time, with a dot for each. One that starts to play comes to the front.
@@ -689,7 +692,7 @@ export default class CalendarWidgets {
     }
 
     _updateLyrics() {
-        this._oneOcto();
+        this._oneOfEach();
         this._choosePlayer();
         this._playbacks.forEach(({playback, card}) => card?.setLyrics(this._hasLyrics(playback)));
         if (!this._lyrics)
@@ -716,7 +719,7 @@ export default class CalendarWidgets {
             card?.destroy();
         });
         this._playbacks.clear();
-        this._remote.destroy();
+        this._remotes.forEach(remote => remote.destroy());
         this._connect.destroy();
         this._connect = null;
         this._lyrics?.destroy();

@@ -146,7 +146,7 @@ class Page {
     _spotify() {
         const group = new Adw.PreferencesGroup({
             title: 'Spotify Connect',
-            description: 'Moves the music to your other Spotify devices. Needs Premium and an app of your own: create one at ' +
+            description: 'Shows what your other Spotify devices play, and moves the music to them. Needs Premium and an app of your own: create one at ' +
                 '<a href="https://developer.spotify.com/dashboard">developer.spotify.com</a>, with the Web API and the redirect URI below.',
         });
         const redirect = new Adw.ActionRow({title: 'Redirect URI', subtitle: REDIRECT, subtitle_selectable: true});

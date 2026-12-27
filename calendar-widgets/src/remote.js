@@ -1,4 +1,4 @@
-// The music that Octo plays on another device, as if it were a player of this computer.
+// The music that Octo or Spotify plays on another device, as if it were a player of this computer.
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 
@@ -8,24 +8,36 @@ const PLAYING = 10, PAUSED = 30, AWAY = 120, WATCHED = 3; // seconds between two
 const IDLE = 5 * 60 * 1000;
 const FORGET = 30 * 60 * 1000; // a phone stays connected long after the music has ended
 const DRIFT = 500; // smaller differences would only make the lyrics jump
-const DESKTOP_FILE = 'octo-Octo.desktop';
+const REFUSED = 60 * 60, LIMITED = 5 * 60; // seconds, after a sign-in that expired or too many questions
+const APPS = {
+    octo: {title: 'Octo', files: ['octo-Octo.desktop']},
+    spotify: {title: 'Spotify', files: ['spotify.desktop', 'spotify-launcher.desktop', 'com.spotify.Client.desktop']},
+};
 
 const clock = () => GLib.get_monotonic_time() / 1000;
 
 // Has what the cards and the lyrics use of a player of the shell, and of its playback
 class RemotePlayback {
-    name = 'octo.connect';
     remote = true;
 
     constructor(remote, onChanged) {
         this._remote = remote;
         this._onChanged = onChanged;
         const playback = this;
-        const app = Shell.AppSystem.get_default().lookup_app(DESKTOP_FILE);
+        const {title, files} = APPS[remote.app];
+        this.name = `${remote.app}.connect`;
+        const system = Shell.AppSystem.get_default();
+        const app = files.map(file => system.lookup_app(file)).find(a => a) ?? null;
         this.player = {
-            _playerProxy: true, app, canGoNext: true, canGoPrevious: true, trackCoverUrl: '',
+            _playerProxy: true, app, trackCoverUrl: '',
+            get canGoNext() {
+                return playback._now?.next ?? true;
+            },
+            get canGoPrevious() {
+                return playback._now?.previous ?? true;
+            },
             get source() {
-                return {title: `Octo · ${playback._now?.name ?? ''}`};
+                return {title: `${title} · ${playback._now?.name ?? ''}`};
             },
             get status() {
                 return playback.playing ? 'Playing' : 'Paused';
@@ -56,8 +68,8 @@ class RemotePlayback {
         return this._now?.album ?? '';
     }
 
-    get track() {
-        return this._now?.device.current?.trackId ?? '';
+    get trackId() {
+        return this._now?.trackId ?? '';
     }
 
     changed() {
@@ -117,15 +129,20 @@ class RemotePlayback {
 
 export class Remote {
     // isHere tells whether a device is this computer, whose player is there already
-    constructor(connect, {isHere, onAdded, onRemoved}) {
+    constructor(app, connect, {isHere, onAdded, onRemoved, onProblem}) {
+        this.app = app;
+        this._onProblem = onProblem;
         this._connect = connect;
         this._isHere = isHere;
         this._onAdded = onAdded;
         this._onRemoved = onRemoved;
         this._timers = new Timers();
         this._covers = GLib.build_filenamev([GLib.get_user_cache_dir(), 'calendar-widgets', 'covers']);
-        connect.watch(this, () => this._ask());
-        this._ask();
+        // The shell can start an extension several times in a row
+        connect.watch(this, () => {
+            this._rest = 0;
+            this._timers.set('ask', this._open ? 0 : 1000, () => this._ask());
+        });
     }
 
     opened() {
@@ -144,9 +161,14 @@ export class Remote {
 
     _ask() {
         this._timers.clear('ask');
-        const service = this._connect.octo;
+        const service = this._connect.get(this.app);
         if (!service) {
             this._show(null);
+            return;
+        }
+        const rest = (this._rest ?? 0) - clock();
+        if (rest > 0) {
+            this._timers.set('ask', rest, () => this._ask());
             return;
         }
         const run = this._run = {};
@@ -158,8 +180,10 @@ export class Remote {
                 return;
             // Without the server the song goes on, but not for long
             if (!this._failed)
-                console.warn(`[calendar-widgets] Octo Connect: ${e.message}`);
-            if (this._failed)
+                console.warn(`[calendar-widgets] ${service.title}: ${e.message}`);
+            const pause = e.code === 'sign_in' ? REFUSED : e.status === 429 ? LIMITED : 0;
+            this._rest = clock() + pause * 1000;
+            if (this._failed || pause)
                 this._show(null);
             this._failed = true;
         }).then(() => {
@@ -205,7 +229,7 @@ export class Remote {
 
     // The shell only shows pictures from files. Only the last one is kept.
     async _loadCover(id) {
-        const bytes = id ? await this._connect.octo?.cover(id) : null;
+        const bytes = id ? await this._connect.get(this.app)?.cover(id) : null;
         if (this._destroyed || id !== this._cover || !this._playback)
             return;
         if (!bytes) {
@@ -225,8 +249,13 @@ export class Remote {
     send(action) {
         this._run = null; // an answer from before would undo it
         this._timers.clear('ask');
-        this._connect.octo?.command(this._device, action).catch(e =>
-            isCancelled(e) || console.warn(`[calendar-widgets] Octo Connect: ${e.message}`)).then(() => {
+        const service = this._connect.get(this.app);
+        service?.command(this._device, action).catch(e => {
+            if (isCancelled(e) || this._destroyed)
+                return;
+            console.warn(`[calendar-widgets] ${service.title}: ${e.message}`);
+            this._onProblem(service.title, service.explain(e, this._device.name));
+        }).then(() => {
             if (!this._destroyed)
                 this._timers.set('ask', 700, () => this._ask());
         });

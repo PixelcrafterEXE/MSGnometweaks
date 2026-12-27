@@ -4,7 +4,7 @@ Widgets around the calendar of GNOME, lyrics in the top bar, and see-through men
 
 - **Today and week** below the calendar, in the colors of your calendars. Tags and important events are marked. Days with events have dots.
 - **To-dos** in the same card. Check them off or add new ones. Both come from the accounts in Settings → Online Accounts, such as Nextcloud, and sync back.
-- **Music** with a progress bar that you can drag. Point at it for half a second to see the cover large. With several players there is one at a time, with dots to change between them. Octo and Spotify can move the music to another device, and a heart makes the song a favourite there. What Octo plays on another device shows up too, with its lyrics.
+- **Music** with a progress bar that you can drag. Point at it for half a second to see the cover large. With several players there is one at a time, with dots to change between them. Octo and Spotify can move the music to another device, and a heart makes the song a favourite there. What Octo or Spotify plays on another device, such as your phone, shows up too, with its lyrics.
 - **Lyrics** that run through the left of the top bar in time with the song, for the [Octo](https://github.com/winters27/octo-player) player and Spotify. A button beside the song turns them on and off. Click them to see all lines and the controls of the player; a click on a line goes there.
 - **Weather**. Point at it, and it unfolds a live map with rain, planes, buses and S-Bahn trains. When the columns are evened out and there is room left in its column, a part of the map stays open.
   The place comes from the location service of GNOME (Settings → Privacy & Security → Location), or choose a town.

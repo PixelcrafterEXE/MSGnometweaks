@@ -110,7 +110,7 @@ class Octo {
         const playing = device.playing && !device.buffering;
         return {
             device, name: device.name || 'Another device', playing, rate, away: device.playing ? 0 : passed,
-            track: current.trackId || current.title, title: current.title || current.stationName || '',
+            track: current.trackId || current.title, trackId: current.trackId ?? '', next: true, previous: true, title: current.title || current.stationName || '',
             artist: current.artist || '', album: current.album || '', cover: current.coverArtId || '',
             length: current.durationMs ?? 0, position: device.positionMs + (playing ? passed * rate : 0),
         };
@@ -120,7 +120,7 @@ class Octo {
     // this computer is also one of the devices.
     async favourite(playback) {
         const {trackTitle: title, trackArtists: artists = []} = playback.player;
-        let id = playback.track;
+        let id = playback.remote ? playback.trackId : '';
         if (!id) {
             const {devices = []} = await this._post('octoConnectDevices');
             id = devices.find(d => d.platform === 'desktop' && d.current?.title === title)?.current.trackId;
@@ -207,7 +207,12 @@ class Octo {
     }
 }
 
-class Spotify {
+// The sign-in outlives the widgets, which go with every lock of the screen. Spotify can replace the
+// refresh token at each use, so an answer that nobody waits for any more would sign out.
+let known = null; // {from, refresh, access}
+let renewing = null;
+
+export class Spotify {
     title = 'Spotify Connect';
     hint = 'Open Spotify on another device.';
 
@@ -217,28 +222,32 @@ class Spotify {
         this._refreshToken = refreshToken;
     }
 
+    get _token() {
+        return known?.refresh === this._refreshToken ? known.access : null;
+    }
+
     // Two requests at once would use up the same refresh token
-    _signIn() {
-        this._signingIn ??= this._renew().finally(() => (this._signingIn = null));
-        return this._signingIn;
+    async _signIn() {
+        renewing ??= this._renew().finally(() => (renewing = null));
+        await renewing;
+        if (known?.from === this._refreshToken)
+            this._refreshToken = known.refresh;
     }
 
     async _renew() {
         let answer;
         try {
-            answer = await this._http.json(`${ACCOUNTS}/api/token`, {method: 'POST', form: {
+            answer = await new Http().json(`${ACCOUNTS}/api/token`, {method: 'POST', form: {
                 grant_type: 'refresh_token', refresh_token: this._refreshToken,
                 client_id: this._settings.get_string('spotify-client'),
             }});
         } catch (e) {
             throw e.status === 400 || e.status === 401 ? new Problem('sign_in', 'the sign-in expired') : e;
         }
-        this._token = answer.access_token;
-        // Spotify can replace the token at each use, and the old one ends
-        if (answer.refresh_token && answer.refresh_token !== this._refreshToken) {
-            this._refreshToken = answer.refresh_token;
-            await saveSecret('spotify', 'Spotify', this._refreshToken);
-        }
+        const from = this._refreshToken, refresh = answer.refresh_token || from;
+        known = {from, refresh, access: answer.access_token};
+        if (refresh !== from)
+            await saveSecret('spotify', 'Spotify', refresh);
     }
 
     async _ask(path, options = {}) {
@@ -262,8 +271,43 @@ class Spotify {
         const active = usable.find(d => d.is_active);
         return usable.map(d => ({
             id: d.id, name: d.name, here: names.length === 1 && d === names[0],
-            active: d === active, playing: d === names[0] ? playback.playing : true,
+            active: d === active, playing: playback.remote || d === names[0] ? playback.playing : true,
         })).sort((a, b) => b.here - a.here || a.name.localeCompare(b.name));
+    }
+
+    // What the active device plays, or null
+    async now() {
+        const text = await this._ask(query('/me/player', {additional_types: 'track,episode'}));
+        const {device, item, is_playing: playing, progress_ms: position, timestamp, actions} = text ? JSON.parse(text) : {};
+        if (!device || !item)
+            return null;
+        const show = item.show?.name; // of a podcast
+        return {
+            device, name: device.name || 'Another device', playing: !!playing, rate: 1,
+            away: playing ? 0 : Math.max(0, Date.now() - (timestamp ?? 0)),
+            track: item.uri ?? item.name, trackId: item.uri ?? '', title: item.name ?? '',
+            artist: show ?? (item.artists ?? []).map(a => a.name).join(', '), album: show ?? item.album?.name ?? '',
+            cover: (item.images ?? item.album?.images)?.[0]?.url ?? '',
+            length: item.duration_ms ?? 0, position: position ?? 0,
+            next: !actions?.disallows?.skipping_next, previous: !actions?.disallows?.skipping_prev,
+        };
+    }
+
+    isHere(device) {
+        return device.type === 'Computer' && device.name === GLib.get_host_name();
+    }
+
+    // Without the key, as it comes from another server
+    async cover(url) {
+        return url.startsWith('https://') ? this._http.bytes(url) : null;
+    }
+
+    async command(device, {type, positionMs}) {
+        const [method, path] = {
+            play: ['PUT', 'play'], pause: ['PUT', 'pause'], next: ['POST', 'next'], previous: ['POST', 'previous'], seek: ['PUT', 'seek'],
+        }[type];
+        const params = {...type === 'seek' ? {position_ms: positionMs} : {}, ...device.id ? {device_id: device.id} : {}};
+        await this._ask(query(`/me/player/${path}`, params), {method});
     }
 
     async favourite(playback) {
@@ -288,6 +332,7 @@ class Spotify {
             return `The sign-in has expired. ${SIGN_IN}`;
         if (e.status === 403) {
             return /PREMIUM/i.test(e.answer) ? 'Spotify only allows this with Premium.'
+                : /restrict/i.test(e.answer) ? `${device} doesn’t allow this right now.`
                 : 'Spotify refused this. Is your account added to your app at developer.spotify.com?';
         }
         if (e.status === 404)
@@ -312,6 +357,8 @@ export class Connect {
 
     async _setUp() {
         const turn = this._turn = (this._turn ?? 0) + 1;
+        // It may be about to save another one
+        await renewing?.catch(() => {});
         const has = key => this._settings.get_string(key) !== '';
         const [password, token] = await Promise.all([
             has('octo-url') && has('octo-user') ? secret('octo') : null,
@@ -327,8 +374,8 @@ export class Connect {
         this._watchers.forEach(callback => callback());
     }
 
-    get octo() {
-        return this._services.octo ?? null;
+    get(app) {
+        return this._services[app] ?? null;
     }
 
     // The name of the app when it could do more, but is not signed in yet
