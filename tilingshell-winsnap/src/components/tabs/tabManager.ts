@@ -1,6 +1,6 @@
 import { canBeTab, getRootWindow } from './tabUtils';
 import ClosedTabs, { REOPEN_SHORTCUT } from './closedTabs';
-import { areTouching } from './sharpCorners';
+import { getTouchingCorners } from './sharpCorners';
 import { Clutter, GLib, Meta, Mtk, Shell, St } from '../../gi/ext';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import Settings from '../../settings/settings';
@@ -884,7 +884,7 @@ export class TabManager implements TabGroupOwner {
         }, CORNERS_DELAY_MS);
     }
 
-    /** Windows that fill the screen or touch another one have sharp corners */
+    /** A corner is sharp where it touches another window or the screen edge */
     private _updateCorners() {
         const shown = [...this._groups]
             .filter(({ bar }) => bar.visible)
@@ -895,12 +895,22 @@ export class TabManager implements TabGroupOwner {
                 return { group, rect };
             });
         shown.forEach(({ group, rect }) => {
-            group.bar.isSharp =
-                group.fillsWorkArea ||
-                shown.some(
-                    (other) =>
-                        other.group !== group && areTouching(rect, other.rect),
-                );
+            const window = group.active;
+            const monitor = window.get_monitor();
+            group.bar.sharpCorners = group.fillsWorkArea
+                ? [true, true, true, true]
+                : getTouchingCorners(
+                      rect,
+                      shown
+                          .filter((other) => other.group !== group)
+                          .map((other) => other.rect),
+                      monitor < 0
+                          ? []
+                          : [
+                                global.display.get_monitor_geometry(monitor),
+                                window.get_work_area_for_monitor(monitor),
+                            ],
+                  );
         });
     }
 

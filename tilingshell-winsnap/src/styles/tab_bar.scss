@@ -3,7 +3,15 @@
     color: #ffffff;
     border-radius: 12px 12px 0 0;
 
-    &.sharp {
+    &.sharp-left {
+        border-radius: 0 12px 0 0;
+    }
+
+    &.sharp-right {
+        border-radius: 12px 0 0 0;
+    }
+
+    &.sharp-left.sharp-right {
         border-radius: 0;
     }
 

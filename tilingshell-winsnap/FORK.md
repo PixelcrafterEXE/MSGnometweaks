@@ -167,8 +167,8 @@ from any application, in the window where it was. The shell focuses a window of 
 browser and types the shortcut there (`closedTabs.ts`), since only the browser knows
 the address. During that time a terminal doesn't get this shortcut.
 
-**Sharp corners**: a window that fills the screen or touches another one has no round
-corners. The top ones belong to the tab bar. The bottom ones are drawn by the
+**Sharp corners**: a corner that touches another window or the edge of the screen is
+not round, the other corners of the window stay round. The top ones belong to the tab bar. The bottom ones are drawn by the
 application: `sharpCorners.ts` shows a part of the same window behind them.
 
 **Window decorations**: every window gets a tab bar with the window buttons, and

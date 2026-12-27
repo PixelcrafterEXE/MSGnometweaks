@@ -19,7 +19,7 @@ import { TabMenus } from './tabMenus';
 import Settings from '../../settings/settings';
 import { _ } from '../../translations';
 import { widgetOrientation } from '../../utils/gnomesupport';
-import { CornerFill } from './sharpCorners';
+import { CornerFill, Corners } from './sharpCorners';
 import { WindowControls, buildIconButton, makeTitleBar } from './windowControls';
 
 const TAB_BAR_HEIGHT = 34;
@@ -439,7 +439,7 @@ export class TabBar extends St.BoxLayout {
     // fills the rounded corners of the window, below it
     private readonly _corners: St.BoxLayout;
     private readonly _bottomCorners: CornerFill;
-    private _isSharp: boolean = false;
+    private _sharpCorners: Corners = [false, false, false, false];
     public readonly menus: TabMenus;
     private _showsNumbers: boolean = false;
     // the fingers are on the touchpad
@@ -698,12 +698,15 @@ export class TabBar extends St.BoxLayout {
         if (chip) this.menus.openForSection(chip, section);
     }
 
-    /** Without round corners, e.g. next to another window */
-    public set isSharp(isSharp: boolean) {
-        if (this._isSharp === isSharp) return;
-        this._isSharp = isSharp;
-        if (isSharp) this.add_style_class_name('sharp');
-        else this.remove_style_class_name('sharp');
+    /** The corners that are not round, e.g. next to another window */
+    public set sharpCorners(corners: Corners) {
+        if (corners.every((isSharp, i) => isSharp === this._sharpCorners[i]))
+            return;
+        this._sharpCorners = corners;
+        ['sharp-left', 'sharp-right'].forEach((name, i) => {
+            if (corners[i]) this.add_style_class_name(name);
+            else this.remove_style_class_name(name);
+        });
         this.syncPosition();
     }
 
@@ -904,14 +907,18 @@ export class TabBar extends St.BoxLayout {
         this._corners.opacity = this.opacity;
         // the picture of the window would not fit while it is animated
         this._bottomCorners.visible =
-            this._isSharp &&
+            (this._sharpCorners[2] || this._sharpCorners[3]) &&
             !waitingRect &&
             !scaled &&
             actor.translationX === 0 &&
             actor.translationY === 0;
         if (this._bottomCorners.visible) {
             this._bottomCorners.opacity = actor.opacity;
-            this._bottomCorners.follow(actor, window.get_frame_rect());
+            this._bottomCorners.follow(
+                actor,
+                window.get_frame_rect(),
+                this._sharpCorners,
+            );
         } else {
             this._bottomCorners.release();
         }
