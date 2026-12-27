@@ -16,10 +16,11 @@ CAST_DAEMON="$HOME/.local/bin/gnome-shell-cast-daemon"
 CAST_SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.gnome.ShellCast.service"
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 FIREFOX=/usr/lib/firefox
+FOLD_RULE=/etc/udev/rules.d/70-rotation-lock.rules
 FIREFOX_FILES=(autoconfig.cfg defaults/pref/autoconfig.js)
 
-PARTS=(files cloud tiling corners gestures app-hider pinned url-search calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar firefox-tabs)
-USER_PARTS=(files tiling corners gestures app-hider pinned url-search calendar tailscale casting zweisitzer wallpaper)
+PARTS=(files cloud tiling corners gestures app-hider pinned url-search rotation-lock calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar firefox-tabs)
+USER_PARTS=(files tiling corners gestures app-hider pinned url-search rotation-lock calendar tailscale casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
@@ -29,6 +30,7 @@ declare -A ABOUT=(
     [app-hider]="App Hider: hides applications from the app grid"
     [pinned]="Keep the apps of the dock in the app grid too"
     [url-search]="Web addresses in the search of the overview open in Firefox"
+    [rotation-lock]="Rotation lock in the quick settings of a convertible, that also keeps the keyboard on when it is folded"
     [calendar]="Widgets in the calendar menu: agenda, music, weather map, photos, departures, canteens, home; lyrics; see-through menus"
     [tailscale]="Tailscale in the VPN menu of the quick settings"
     [casting]="Casting: screen, window or sound to Chromecast and DLNA devices"
@@ -177,6 +179,17 @@ install_url-search() {
     enable_later url-search@local
 }
 uninstall_url-search() { run rm -rf "$EXT/url-search@local"; }
+
+install_rotation-lock() {
+    run mkdir -p "$EXT/rotation-lock@local" || return 1
+    run cp --remove-destination rotation-lock/{extension.js,hold.py,metadata.json} "$EXT/rotation-lock@local/" || return 1
+    [ -e "$FOLD_RULE" ] || note "Let the rotation lock keep the keyboard on, once: sudo install -m 644 $PWD/rotation-lock/70-rotation-lock.rules $FOLD_RULE && sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=input --action=change"
+    enable_later rotation-lock@local
+}
+uninstall_rotation-lock() {
+    run rm -rf "$EXT/rotation-lock@local"
+    [ ! -e "$FOLD_RULE" ] || note "One file is left: sudo rm $FOLD_RULE"
+}
 
 install_calendar() {
     local uuid=calendar-widgets@local

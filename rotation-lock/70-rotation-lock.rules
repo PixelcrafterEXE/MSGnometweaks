@@ -1,0 +1,3 @@
+# The switch that tells whether a convertible is folded (bit 1, SW_TABLET_MODE) may be used by whoever is
+# logged in at this computer. Rotation Lock holds it.
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{capabilities/sw}=="*[2367abef]", TAG+="uaccess"

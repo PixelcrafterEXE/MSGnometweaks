@@ -1,0 +1,8 @@
+{
+  "uuid": "rotation-lock@local",
+  "name": "MSGnometweaks: Rotation Lock",
+  "description": "A rotation lock in the quick settings of a convertible, that also keeps the keyboard on when it is folded.",
+  "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
+}
