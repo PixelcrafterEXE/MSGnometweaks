@@ -5,6 +5,7 @@ import Shell from 'gi://Shell';
 import {Timers, isCancelled} from './util.js';
 
 const PLAYING = 10, PAUSED = 30, AWAY = 120, WATCHED = 3; // seconds between two questions
+const SAVING = {playing: 20, paused: 60, away: 10 * 60}; // the same on battery
 const IDLE = 5 * 60 * 1000;
 const FORGET = 30 * 60 * 1000; // a phone stays connected long after the music has ended
 const DRIFT = 500; // smaller differences would only make the lyrics jump
@@ -129,7 +130,9 @@ class RemotePlayback {
 
 export class Remote {
     // isHere tells whether a device is this computer, whose player is there already
-    constructor(app, connect, {isHere, onAdded, onRemoved, onProblem}) {
+    constructor(app, connect, {power, isHere, onAdded, onRemoved, onProblem}) {
+        this._power = power;
+        this._idleMonitor = global.backend.get_core_idle_monitor();
         this.app = app;
         this._onProblem = onProblem;
         this._connect = connect;
@@ -195,10 +198,21 @@ export class Remote {
     get _wait() {
         if (this._open)
             return WATCHED;
-        if (!this._playback?.playing)
-            return global.backend.get_core_idle_monitor().get_idletime() > IDLE ? AWAY : PAUSED;
+        const {saving} = this._power;
+        const playing = !!this._playback?.playing;
+        if ((saving || !playing) && this._idleMonitor.get_idletime() > IDLE) {
+            // Up to date again as soon as somebody is back
+            this._back ??= this._idleMonitor.add_user_active_watch(() => {
+                this._back = null;
+                this._timers.set('ask', 0, () => this._ask());
+            });
+            return saving ? SAVING.away : AWAY;
+        }
+        if (!playing)
+            return saving ? SAVING.paused : PAUSED;
         const {length, position} = this._playback;
-        return length ? Math.min(PLAYING, Math.max(1, (length - position) / 1000 + 0.5)) : PLAYING;
+        const most = saving ? SAVING.playing : PLAYING;
+        return length ? Math.min(most, Math.max(1, (length - position) / 1000 + 0.5)) : most;
     }
 
     _show(now) {
@@ -264,6 +278,9 @@ export class Remote {
     destroy() {
         this._destroyed = true;
         this._connect.unwatch(this);
+        if (this._back)
+            this._idleMonitor.remove_watch(this._back);
+        this._back = null;
         this._timers.clearAll();
     }
 }

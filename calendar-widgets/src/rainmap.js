@@ -7,9 +7,10 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {RoundCorners} from './glass.js';
 import {brightSky} from './radar.js';
-import {Traffic, project} from './traffic.js';
-import {Http, Timers, decode, iconButton, isCancelled, label, query, row, toContent} from './util.js';
+import {Traffic, project, unproject} from './traffic.js';
+import {Http, Timers, decode, iconButton, isCancelled, label, query, row, scaleFactor, toContent} from './util.js';
 
 const RAIN_ZOOM = 7; // the highest that RainViewer has
 const MIN_ZOOM = 6, MAX_ZOOM = 14;
@@ -19,16 +20,21 @@ const RADIUS = 8;
 const STEP = 15 * 60;
 const FRESH = 10 * 60;
 const OLD = 30 * 60; // not worth showing any more
+const SAVING = 25 * 60; // the pictures can be that old on battery, while the map is closed
 const RETRY = 5 * 60;
 const CHECK = 60 * 1000; // milliseconds
 const AWAY = 5 * 60 * 1000;
 const PATIENCE = 45; // the DWD can need this long
 const AT_ONCE = 4;
 const GAP = 8;
+const MARGIN = 96; // pixels of streets around what is seen, for moving the map
+const ZOOMING = 250; // milliseconds
+const COAST = 180; // milliseconds that a pushed map runs on
+const KNOB = 12;
 const SLIDER = 30;
 const CREDIT = 5000; // milliseconds
 const QUICK = 1500; // milliseconds until another source fills in
-const WAIT = 4000; // milliseconds until it plays on after the time was chosen
+const SNAP = 150; // milliseconds
 
 // Makes a dark, grey map of the light one
 function darken(data) {
@@ -41,7 +47,8 @@ const seconds = () => Date.now() / 1000;
 let creditShown = false; // once in a session
 
 export class RainMap {
-    constructor(settings, http, onClose) {
+    constructor(settings, http, power) {
+        this._power = power;
         this._settings = settings;
         this._http = http;
         this._patient = new Http(PATIENCE);
@@ -51,9 +58,15 @@ export class RainMap {
         this.actor = new St.Widget({clip_to_allocation: true, visible: false, height: 0, x_expand: true});
         // The color of a widget would cover its picture, so it has one of its own
         this._back = new St.Widget({style_class: 'cw-map'});
+        // Pictures of a part of the world. The camera looks at them: see _place()
         this._base = new St.Widget();
         this._rain = new St.Widget();
-        this._base.set_pivot_point(0.5, 0.5);
+        this._canvas = new St.Widget({clip_to_allocation: true, reactive: true});
+        this._corners = new RoundCorners();
+        this._canvas.add_effect(this._corners);
+        this._camera = null; // x and y of the middle, as parts of the whole map, and zoom
+        this._picked = null; // the time that was chosen with the slider, until the map closes
+        this._moved = null; // the middle, when it is not the location
         this._traffic = new Traffic(settings, http, () => this._updateCredit());
         this._dot = new St.Widget({style_class: 'cw-map-dot'});
         this._top = row({style_class: 'cw-map-top'});
@@ -62,8 +75,9 @@ export class RainMap {
         this._top.add_child(new St.Widget({x_expand: true}));
         this._top.add_child(iconButton('list-remove-symbolic', 'Show more of the map', 'cw-map-button', () => this._zoomBy(-1)));
         this._top.add_child(iconButton('list-add-symbolic', 'Show the map closer', 'cw-map-button', () => this._zoomBy(1)));
-        this.close = iconButton('window-close-symbolic', 'Close the rain map', 'cw-map-button', onClose);
-        this._top.add_child(this.close);
+        this._home = iconButton('find-location-symbolic', 'Back to the location', 'cw-map-button', () => this._goHome());
+        this._home.hide();
+        this._top.add_child(this._home);
         // OpenStreetMap allows to fold its credit away after 5 seconds, but not to leave it out
         this._credit = row({style_class: 'cw-map-credit', x_expand: false});
         const about = new St.Button({label: 'ⓘ', can_focus: true, accessible_name: 'Who made the map'});
@@ -74,11 +88,12 @@ export class RainMap {
         this._track = new St.Widget({style_class: 'cw-map-track'});
         this._bar = new St.Widget({style_class: 'cw-map-bar'});
         this._track.add_child(this._bar);
+        this._knob = new St.Widget({style_class: 'cw-map-knob', visible: false});
         this._now = new St.Widget({style_class: 'cw-map-now', visible: false});
         this._nowLabel = label('now', 'cw-map-now-label', {visible: false});
         // Easier to hit than the thin track
         this._slider = new St.Widget({reactive: true, height: SLIDER});
-        [this._track, this._now, this._nowLabel].forEach(a => this._slider.add_child(a));
+        [this._track, this._now, this._nowLabel, this._knob].forEach(a => this._slider.add_child(a));
         this._slider.connect('button-press-event', (_a, event) => {
             this._grab ??= global.stage.grab(this._slider);
             this._seek(event);
@@ -93,7 +108,20 @@ export class RainMap {
             this._release();
             return Clutter.EVENT_STOP;
         });
-        [this._back, this._base, this._rain, this._traffic.actor, this._dot, this._top, this._slider, this._credit].forEach(a => this.actor.add_child(a));
+        [this._back, this._base, this._rain, this._traffic.actor, this._dot].forEach(a => this._canvas.add_child(a));
+        [this._canvas, this._top, this._slider, this._credit].forEach(a => this.actor.add_child(a));
+        const pan = new Clutter.PanGesture();
+        pan.connect('recognize', () => this._beginPan());
+        pan.connect('pan-update', () => {
+            const delta = pan.get_delta_abs();
+            this._pan(delta.get_x(), delta.get_y());
+        });
+        pan.connect('end', () => {
+            const velocity = pan.get_velocity();
+            this._endPan(velocity.get_x(), velocity.get_y());
+        });
+        pan.connect('cancel', () => this._endPan(0, 0));
+        this._canvas.add_action(pan);
 
         this.actor.reactive = true;
         this._scrolled = 0;
@@ -112,8 +140,13 @@ export class RainMap {
         if (this._settings.get_string('location-name') === '' || !network.network_available || network.network_metered ||
             global.backend.get_core_idle_monitor().get_idletime() > AWAY)
             return;
+        const {saving} = this._power;
+        if (saving && !this.shown && this._present && seconds() - this._loaded < SAVING)
+            return;
         this._refresh();
-        this._traffic.record(this._view(this._settings.get_int('map-zoom'), this._settings.get_value('map-size').deepUnpack()))
+        if (saving)
+            return;
+        this._traffic.record(this._view(this._zoom, this._settings.get_value('map-size').deepUnpack()))
             .catch(e => isCancelled(e) || console.warn(`[calendar-widgets] adsb.lol: ${e.message}`));
     }
 
@@ -129,29 +162,170 @@ export class RainMap {
         else if (direction === Clutter.ScrollDirection.DOWN)
             this._scrolled -= 1;
         if (Math.abs(this._scrolled) >= 1) {
-            this._zoomBy(Math.sign(this._scrolled));
+            const [x, y] = event.get_coords(), [left, top] = this._canvas.get_transformed_position();
+            this._zoomBy(Math.sign(this._scrolled), [x - left, y - top]);
             this._scrolled = 0;
         }
     }
 
-    _zoomBy(step) {
-        const zoom = this._settings.get_int('map-zoom') + step;
-        this._settings.set_int('map-zoom', Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom)));
+    // at: the point of the map that stays where it is, or else its middle
+    _zoomBy(step, at = null) {
+        const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, this._zoom + step));
+        this._fixed = at;
+        this._settings.set_int('map-zoom', zoom);
+        this._fixed = null;
+    }
+
+    get _zoom() {
+        return this._settings.get_int('map-zoom');
+    }
+
+    get _location() {
+        return project(this._settings.get_double('latitude'), this._settings.get_double('longitude'));
+    }
+
+    // Where the camera is, or is going to
+    get _middle() {
+        return this._moved ?? this._location;
     }
 
     _zoomed() {
         if (!this.shown)
             return;
-        // The old map grows until the new one is there
-        const scale = 2 ** (this._settings.get_int('map-zoom') - (this._baseZoom ?? 0));
-        if (this._base.content)
-            this._base.set_scale(scale, scale);
-        this._rain.content = null;
+        const {_shape: [width, height], _camera: from, _zoom: zoom} = this;
+        const off = this._fixed ? [this._fixed[0] - width / 2, this._fixed[1] - height / 2] : [0, 0];
+        const worldAt = z => TILE * 2 ** z;
+        const start = this._fixed ? [from.x, from.y] : this._middle;
+        const fixed = [start[0] + off[0] / worldAt(from.zoom), start[1] + off[1] / worldAt(from.zoom)];
+        const middle = z => fixed.map((v, i) => v - off[i] / worldAt(z));
+        if (this._fixed)
+            this._moveTo(middle(zoom), zoom);
+        // The pictures of before grow until the new ones are there
+        this._animate(ZOOMING, part => {
+            const z = from.zoom + (zoom - from.zoom) * part;
+            const [x, y] = this._fixedMiddle(middle(z), from, part, off);
+            return {x, y, zoom: z};
+        });
+        this._settle();
+    }
+
+    // Without a fixed point, a map that is still running arrives at its middle
+    _fixedMiddle([x, y], from, part, off) {
+        return off[0] || off[1] ? [x, y] : [from.x + (x - from.x) * part, from.y + (y - from.y) * part];
+    }
+
+    // Several steps at once only load the last one
+    _settle() {
         this._timers.clear('frame');
-        this._traffic.hide();
-        this._traffic.actor.hide();
-        // Several steps at once only load the last one
-        this._timers.set('zoom', 300, () => this._update());
+        this._timers.clear('quick');
+        this._timers.set('zoom', 300, () => this._update(true));
+    }
+
+    _moveTo([x, y], zoom = this._zoom) {
+        const edge = Math.min(0.5, this._shape[1] / 2 / (TILE * 2 ** zoom));
+        this._moved = [Math.min(1, Math.max(0, x)), Math.min(1 - edge, Math.max(edge, y))];
+        this._home.show();
+    }
+
+    _goHome() {
+        this._moved = null;
+        this._home.hide();
+        const from = this._camera, [x, y] = this._middle;
+        this._animate(ZOOMING, part => ({x: from.x + (x - from.x) * part, y: from.y + (y - from.y) * part, zoom: from.zoom}));
+        this._settle();
+    }
+
+    _beginPan() {
+        this._stopCamera();
+        this._timers.clear('zoom');
+        this.busy = true;
+        // One that was still zooming goes on from where it is
+        this._camera.zoom = this._zoom;
+        this._place();
+    }
+
+    _pan(dx, dy) {
+        if (!this.busy)
+            return;
+        const world = TILE * 2 ** this._camera.zoom;
+        this._moveTo([this._camera.x - dx / world, this._camera.y - dy / world]);
+        [this._camera.x, this._camera.y] = this._moved;
+        this._place();
+    }
+
+    _endPan(vx, vy) {
+        if (!this.busy)
+            return;
+        this.busy = false;
+        const from = {...this._camera};
+        const world = TILE * 2 ** from.zoom;
+        if (Math.hypot(vx, vy) > 0.2) {
+            this._moveTo([from.x - vx * COAST / world, from.y - vy * COAST / world]);
+            const [x, y] = this._moved;
+            this._animate(COAST * 2, part => ({x: from.x + (x - from.x) * part, y: from.y + (y - from.y) * part, zoom: from.zoom}));
+        }
+        this._settle();
+    }
+
+    _animate(duration, cameraAt) {
+        this._stopCamera();
+        if (!St.Settings.get().enable_animations || !this._canvas.mapped) {
+            this._camera = cameraAt(1);
+            this._place();
+            return;
+        }
+        const timeline = this._timeline = new Clutter.Timeline({
+            actor: this._canvas, duration, progress_mode: Clutter.AnimationMode.EASE_OUT_CUBIC,
+        });
+        timeline.connect('new-frame', () => {
+            this._camera = cameraAt(timeline.get_progress());
+            this._place();
+        });
+        timeline.connect('completed', () => {
+            this._timeline = null;
+            this._camera = cameraAt(1);
+            this._place();
+        });
+        timeline.start();
+    }
+
+    _stopCamera() {
+        this._timeline?.stop();
+        this._timeline = null;
+    }
+
+    // Puts each picture where the camera sees it
+    _place() {
+        const {x, y, zoom} = this._camera;
+        const [width, height] = this._shape;
+        const world = TILE * 2 ** zoom;
+        const left = x * world - width / 2, top = y * world - height / 2;
+        for (const actor of [this._base, this._rain, this._traffic.actor]) {
+            const {view} = actor;
+            if (!view)
+                continue;
+            const scale = world / view.world;
+            const same = Math.abs(scale - 1) < 1e-6;
+            const place = v => same ? Math.round(v) : v;
+            actor.set_scale(scale, scale);
+            actor.translation_x = place(view.left * scale - left);
+            actor.translation_y = place(view.top * scale - top);
+            // Its texts would grow too
+            if (actor === this._traffic.actor)
+                actor.opacity = same ? 255 : 0;
+        }
+        const [px, py] = this._location;
+        this._dot.translation_x = Math.round(px * world - left) - 6;
+        this._dot.translation_y = Math.round(py * world - top) - 6;
+    }
+
+    _setPicture(actor, content, view) {
+        actor.content = content;
+        actor.view = view;
+        if (!content)
+            return;
+        actor.set_size(view.width, view.height);
+        this._place();
     }
 
     show(width, height, animate = true) {
@@ -162,8 +336,8 @@ export class RainMap {
         this.actor.visible = true;
         const inner = Math.round(height) - GAP;
         const w = Math.round(width);
-        [this._back, this._base, this._rain, this._traffic.actor].forEach(a => a.set_size(w, inner));
-        this._dot.set_position(w / 2 - 6, inner / 2 - 6);
+        [this._canvas, this._back, this._traffic.actor].forEach(a => a.set_size(w, inner));
+        this._corners.resize(0, 0, w, inner, RADIUS * scaleFactor());
         this._top.set_width(w);
         this._slider.set_position(0, inner - SLIDER);
         this._slider.set_width(w);
@@ -185,38 +359,31 @@ export class RainMap {
     // Pixels of the whole map at one zoom
     _view(zoom, [width, height]) {
         const world = TILE * 2 ** zoom;
-        const [x, y] = project(this._settings.get_double('latitude'), this._settings.get_double('longitude'));
+        const [x, y] = this._middle;
         return {zoom, world, width, height, left: Math.round(x * world - width / 2), top: Math.round(y * world - height / 2)};
     }
 
-    // The pictures are as high as the map ever was. This cuts out what is seen of them now
-    _cut(picture, change = null) {
-        const shape = this._shape.join();
-        if (picture.shape !== shape) {
-            const {pixbuf} = picture;
-            const width = Math.min(this._shape[0], pixbuf.width), height = Math.min(this._shape[1], pixbuf.height);
-            picture.content = toContent(pixbuf.new_subpixbuf(
-                Math.floor((pixbuf.width - width) / 2), Math.floor((pixbuf.height - height) / 2), width, height), RADIUS, change);
-            picture.shape = shape;
-        }
-        return picture.content;
-    }
-
-    _update() {
-        const zoom = this._settings.get_int('map-zoom');
-        this._traffic.actor.show();
-        this._traffic.show(this._view(zoom, this._shape));
+    // keep: the rain of before stays until the new one is there
+    _update(keep = false) {
+        const zoom = this._zoom;
+        if (!this._timeline)
+            this._camera = {x: this._middle[0], y: this._middle[1], zoom};
+        const view = this._view(zoom, this._shape);
+        this._traffic.show(view);
+        this._traffic.actor.view = view;
         this._refresh();
         this._showBase();
+        this._place();
         if (this._present) {
             this._play();
             return;
         }
         // An animation of the old pictures must not go on
         this._timers.clear('frame');
-        this._rain.content = null;
+        if (!keep)
+            this._rain.content = null;
         this._traffic.setTime(null);
-        [this._now, this._nowLabel].forEach(a => a.hide());
+        [this._now, this._nowLabel, this._knob].forEach(a => a.hide());
         this._time.text = this._key ? 'Loading…' : 'No rain data';
         if (this._key && this._german)
             this._timers.set('quick', QUICK, () => this._loadQuick(this._key).catch(e =>
@@ -225,7 +392,7 @@ export class RainMap {
 
     // Loads what is missing or old
     _refresh() {
-        const view = this._view(this._settings.get_int('map-zoom'), this._settings.get_value('map-size').deepUnpack());
+        const view = this._view(this._zoom, this._settings.get_value('map-size').deepUnpack());
         const key = JSON.stringify(view);
         if (key !== this._baseKey) {
             this._baseKey = key;
@@ -256,6 +423,7 @@ export class RainMap {
             this._failed = seconds();
             if (!this._present) {
                 this._key = null;
+                this._rain.content = null;
                 this._time.text = 'No rain data';
             }
         }).finally(() => {
@@ -265,20 +433,21 @@ export class RainMap {
     }
 
     async _loadBase(key, view) {
-        const pixbuf = await this._tiles(view, (x, y) => this._street(view.zoom, x, y));
+        const wide = {...view, left: view.left - MARGIN, top: view.top - MARGIN, width: view.width + 2 * MARGIN, height: view.height + 2 * MARGIN};
+        const pixbuf = await this._tiles(wide, (x, y) => this._street(view.zoom, x, y));
         if (key !== this._baseKey || this._destroyed)
             return;
-        this._streets = {pixbuf, zoom: view.zoom};
+        this._streets = {pixbuf, view: wide};
         if (this.shown)
             this._showBase();
     }
 
     _showBase() {
-        if (this._streets?.zoom !== this._settings.get_int('map-zoom'))
+        if (!this._streets)
             return;
-        this._base.set_scale(1, 1);
-        this._base.content = this._cut(this._streets, darken);
-        this._baseZoom = this._streets.zoom;
+        this._streets.content ??= toContent(this._streets.pixbuf, 0, darken);
+        if (this._base.view !== this._streets.view)
+            this._setPicture(this._base, this._streets.content, this._streets.view);
     }
 
     _showCredit(visible) {
@@ -297,7 +466,9 @@ export class RainMap {
             return;
         this.shown = false;
         this._release();
-        this._chosen = null;
+        this._chosen = this._picked = null;
+        this.busy = false;
+        this._stopCamera();
         ['zoom', 'frame', 'credit', 'quick'].forEach(name => this._timers.clear(name));
         this._traffic.hide();
         this.actor.remove_all_transitions();
@@ -305,10 +476,16 @@ export class RainMap {
             height: 0, duration: animate ? 200 : 0, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             onComplete: () => (this.actor.visible = false),
         });
+        if (this._moved) {
+            // So that it opens at the location, with everything there
+            this._moved = null;
+            this._home.hide();
+            this._refresh();
+        }
     }
 
     async _load(run, view) {
-        const lat = this._settings.get_double('latitude'), lon = this._settings.get_double('longitude');
+        const [lat, lon] = unproject((view.left + view.width / 2) / view.world, (view.top + view.height / 2) / view.world);
         const german = this._german = lat > 46.9 && lat < 55.4 && lon > 5.4 && lon < 15.5;
         const current = () => run === this._run && !this._destroyed;
         const sources = [{name: 'RainViewer', opacity: 255, get: () => this._rainViewer(view)}];
@@ -321,7 +498,7 @@ export class RainMap {
         let next = null;
         for (const [i, source] of sources.entries()) {
             try {
-                next = {...await this._first(await source.get()), source};
+                next = {...await this._first((await source.get()).map(frame => Object.assign(frame, {view}))), source};
                 // The better source gets its next chance sooner
                 if (i > 0)
                     next.loaded -= FRESH - RETRY;
@@ -353,7 +530,7 @@ export class RainMap {
         this._next = next;
         if (!this.shown)
             this._adopt(next);
-        else if (!this._chosen)
+        else if (!this._grab)
             this._play();
     }
 
@@ -394,13 +571,13 @@ export class RainMap {
 
     // The server of the DWD often needs many seconds. Until then, the last picture of RainViewer is there.
     async _loadQuick(key) {
-        const view = this._view(this._settings.get_int('map-zoom'), this._shape);
+        const view = this._view(this._zoom, this._shape);
         const frame = (await this._rainViewer(view)).filter(f => f.time <= seconds()).at(-1);
         const pixbuf = await frame?.load();
         if (!pixbuf || key !== this._key || this._destroyed || this._present || !this.shown)
             return;
         this._rain.opacity = 255;
-        this._rain.content = toContent(pixbuf, RADIUS);
+        this._setPicture(this._rain, toContent(pixbuf), view);
         this._time.text = `${GLib.DateTime.new_from_unix_local(frame.time).format('%H:%M')} · loading…`;
         this._source = 'RainViewer';
         this._updateCredit();
@@ -485,26 +662,45 @@ export class RainMap {
     }
 
     _showFrame(frame) {
-        this._rain.content = frame.pixbuf ? this._cut(frame) : null;
+        if (frame.pixbuf)
+            frame.content ??= toContent(frame.pixbuf);
+        this._setPicture(this._rain, frame.content ?? null, frame.view);
         const ahead = frame.time > this._present.time;
         this._traffic.setTime(frame === this._present ? null : frame.time, ahead);
         const time = GLib.DateTime.new_from_unix_local(frame.time).format('%H:%M');
         this._time.text = frame === this._present ? `${time} now` : ahead ? `${time} forecast` : time;
-        this._bar.width = Math.round(this._track.width * this._part(frame));
+        // Under the pointer, the handle goes where that is
+        if (!this._grab)
+            this._moveKnob(this._part(frame), SNAP);
     }
 
-    // Shows the picture of the time under the pointer
+    // The handle, at the time that is shown
+    _moveKnob(part, duration = 0) {
+        const width = Math.round(this._track.width * part);
+        const how = {duration: this._knob.visible ? duration : 0, mode: Clutter.AnimationMode.EASE_OUT_QUAD};
+        this._knob.y = this._track.y + 2 - KNOB / 2;
+        this._knob.show();
+        [this._bar, this._knob].forEach(a => a.remove_all_transitions());
+        this._bar.ease({width, ...how});
+        this._knob.ease({x: this._track.x + width - KNOB / 2, ...how});
+    }
+
+    // Shows the picture that is nearest to the time under the pointer
     _seek(event) {
-        const frames = this._frames;
         if (!this._present)
             return;
         const [x] = event.get_coords();
         const [left] = this._track.get_transformed_position();
         const part = Math.min(1, Math.max(0, (x - left) / this._track.width));
         const first = this._frames[0].time, last = this._frames.at(-1).time;
-        const time = first + part * (last - first);
-        const frame = frames.reduce((a, b) => Math.abs(b.time - time) < Math.abs(a.time - time) ? b : a);
+        this._picked = first + part * (last - first);
+        this._moveKnob(part);
+        this._choose();
+    }
+
+    _choose() {
         this._timers.clear('frame');
+        const frame = this._frames.reduce((a, b) => Math.abs(b.time - this._picked) < Math.abs(a.time - this._picked) ? b : a);
         if (frame === this._chosen)
             return;
         this._chosen = frame;
@@ -518,16 +714,18 @@ export class RainMap {
         }
     }
 
+    // The handle goes to the time of the picture, and stays there
     _release() {
-        this._grab?.dismiss();
+        if (!this._grab)
+            return;
+        this._grab.dismiss();
         this._grab = null;
-        const chosen = this._chosen;
-        if (chosen) {
-            this._timers.set('frame', WAIT, () => {
-                this._chosen = null;
-                this._play(chosen.pixbuf ? chosen : this._present);
-            });
-        }
+        if (!this._chosen || !this._frames.length)
+            return;
+        this._picked = this._chosen.time;
+        this._moveKnob(this._part(this._chosen), SNAP);
+        if (this._next)
+            this._play();
     }
 
     _play(from = this._present) {
@@ -536,6 +734,11 @@ export class RainMap {
             from = this._present;
         }
         this._markNow();
+        if (this._picked !== null) {
+            this._chosen = null;
+            this._choose();
+            return;
+        }
         let current = from;
         const next = () => {
             this._showFrame(current);
@@ -553,6 +756,7 @@ export class RainMap {
         this._settings.disconnect(this._zoomChanged);
         this._traffic.destroy();
         this._release();
+        this._stopCamera();
         this._timers.clearAll();
         this._patient.destroy();
         this._frames = [];

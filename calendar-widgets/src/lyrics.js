@@ -18,6 +18,8 @@ const LEAD = 56; // the line being sung starts here, so that its words stay read
 const GAP = 28;
 const READ = 4000; // milliseconds
 const LEAST = 340;
+const FRAME = 33; // milliseconds between two steps of the strip. More of them can't be seen, but take twice the energy.
+const GLIDE = 400;
 
 export function parse(lrc) {
     const lines = [];
@@ -160,8 +162,9 @@ class Sheet {
 }
 
 export class Lyrics {
-    constructor(settings, http, connect) {
+    constructor(settings, http, connect, power) {
         this._settings = settings;
+        this._power = power;
         this._http = http;
         this._timers = new Timers();
         this._lines = [];
@@ -189,6 +192,8 @@ export class Lyrics {
             this._step();
         });
         this._view.hadjustment.connect('notify::upper', () => this._timers.set('layout', 0, () => this._step()));
+        // Nothing moves while the top bar is hidden, behind a video for example
+        this._view.connect('notify::mapped', () => !this._destroyed && this._timers.set('layout', 0, () => this._step()));
         Main.panel._leftBox.add_child(this.actor);
     }
 
@@ -285,9 +290,10 @@ export class Lyrics {
     // Puts the strip where it belongs now and lets it run to the start of the next line
     _step() {
         this._timers.clear('step');
+        this._timers.clear('glide');
         const {hadjustment} = this._view;
         hadjustment.remove_transition('value');
-        if (!this._lines.length || !this._playback || !this.actor.get_stage())
+        if (!this._lines.length || !this._playback || !this._view.mapped)
             return;
         const now = this._playback.position;
         const next = this._lines.findIndex(l => l.time > now);
@@ -305,17 +311,44 @@ export class Lyrics {
             hadjustment.value = from;
         } else {
             const to = this._offset(next);
-            const part = (now - start) / (this._lines[next].time - start);
-            hadjustment.value = smooth ? from + (to - from) * part : from;
-            if (smooth && this._playback.playing) {
-                hadjustment.ease(to, {
-                    duration: this._lines[next].time - now,
-                    mode: Clutter.AnimationMode.LINEAR,
-                });
+            const length = this._lines[next].time - start;
+            const part = () => Math.min(1, Math.max(0, (this._playback.position - start) / length));
+            if (this._power.saving || !smooth) {
+                this._rest(from, to, part(), length, smooth);
+            } else {
+                const run = () => {
+                    hadjustment.value = from + (to - from) * part();
+                    if (this._playback.playing)
+                        this._timers.set('glide', FRAME, run);
+                };
+                run();
             }
         }
         if (next !== -1 && this._playback.playing)
             this._timers.set('step', this._lines[next].time - now + 1, () => this._step());
+    }
+
+    // Saves energy: the strip glides to a line and stays there. A line that is too long for the view
+    // gets several stops.
+    _rest(from, to, part, length, smooth) {
+        const {hadjustment} = this._view;
+        const room = Math.max(1, hadjustment.page_size - 2 * LEAD * scaleFactor());
+        const stops = Math.max(1, Math.ceil((to - from) / room));
+        const stop = Math.min(stops - 1, Math.floor(part * stops));
+        const value = from + (to - from) * stop / stops;
+        if (smooth && this._playback.playing)
+            hadjustment.ease(value, {duration: GLIDE, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        else
+            hadjustment.value = value;
+        if (stop < stops - 1 && this._playback.playing) {
+            const next = (stop + 1) / stops;
+            this._timers.set('glide', (next - part) * length + 1, () => this._rest(from, to, next, length, smooth));
+        }
+    }
+
+    // The power supply has changed
+    refresh() {
+        this._step();
     }
 
     destroy() {

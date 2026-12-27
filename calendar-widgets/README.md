@@ -16,7 +16,7 @@ Widgets around the calendar of GNOME, lyrics in the top bar, and see-through men
 
 The columns and the order can be changed in the preferences, under Layout. Widgets can also move to emptier columns by themselves, so that the menu stays low. By default, photo and weather sit below the notifications, and the photo hides rather than being cropped to a thin strip. Without notifications their pane goes away, and the menu gets narrower.
 
-Weather, departures, canteens and the first photo are loaded after the login and kept up to date in the background, every 15 minutes at most. So the menu opens complete, and nothing changes its column while it is open.
+Weather, departures, canteens and the first photo are loaded after the login and kept up to date in the background, every 15 minutes at most. On battery, the map and what plays on other devices are asked for less often, and the lyrics glide from line to line instead of running. So the menu opens complete, and nothing changes its column while it is open.
 
 ```sh
 ./install.sh calendar                             # install, or update without a logout

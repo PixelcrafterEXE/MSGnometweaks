@@ -13,7 +13,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
 const BLUR = 40;
 
-const RoundCorners = GObject.registerClass(
+export const RoundCorners = GObject.registerClass(
 class CalendarWidgetsRoundCorners extends Clutter.ShaderEffect {
     vfunc_get_static_snippet() {
         const snippet = Cogl.Snippet.new(Cogl.SnippetHook.FRAGMENT, `

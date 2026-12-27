@@ -36,7 +36,7 @@ function describe(code, isDay) {
 
 export class Weather {
     // memory: what the widget knew before the screen was locked
-    constructor(settings, http, memory = {}) {
+    constructor(settings, http, power, memory = {}) {
         this._settings = settings;
         this._http = http;
         this._memory = memory;
@@ -46,10 +46,7 @@ export class Weather {
         this._pinned = 0;
         // How many pixels above the closed card the map may cover
         this.space = () => this.actor.get_parent().height - this.closedHeight;
-        this._map = new RainMap(settings, http, () => {
-            this._shut = true;
-            this.collapse();
-        });
+        this._map = new RainMap(settings, http, power);
         this.actor.add_child(this._map.actor);
 
         const info = column();
@@ -80,11 +77,10 @@ export class Weather {
         this.actor.track_hover = true;
         this.actor.connect('notify::hover', () => {
             if (!this.actor.hover) {
-                this._shut = false;
-                this._timers.set('hover', HOVER_OUT, () => this.collapse());
+                this._leave();
             } else if (this.grown) {
                 this._timers.clear('hover');
-            } else if (!this._shut) {
+            } else {
                 this._timers.set('hover', HOVER_IN, () => this._expand());
             }
         });
@@ -96,6 +92,11 @@ export class Weather {
             this._fetched = memory.fetched;
             this._show(memory.data);
         }
+    }
+
+    // Not while the map is pulled beyond its edge
+    _leave() {
+        this._timers.set('hover', HOVER_OUT, () => this._map.busy ? this._leave() : this.collapse());
     }
 
     get _located() {
@@ -189,7 +190,6 @@ export class Weather {
             return;
         const covered = this.space();
         this.grown = true;
-        this._map.close.visible = true;
         this._map.show(this._button.width, Math.max(covered, covered < 150 ? MAP_HEIGHT : 0));
     }
 
@@ -202,7 +202,6 @@ export class Weather {
 
     // As it is without the pointer
     _rest(animate) {
-        this._map.close.visible = false;
         if (!this._isOpen || !this._located || !this._pinned)
             this._map.hide(animate);
         else if (this._button.width > 1)
@@ -217,7 +216,6 @@ export class Weather {
 
     closed() {
         this._isOpen = false;
-        this._shut = false;
         this.collapse(false);
     }
 

@@ -22,6 +22,7 @@ import {Lyrics} from './lyrics.js';
 import {Morph} from './morph.js';
 import {Photos} from './photos.js';
 import {Playback, PlayerCard} from './player.js';
+import {Power} from './power.js';
 import {Remote} from './remote.js';
 import {Http, Timers, column, scaleFactor, row} from './util.js';
 import {Weather} from './weather.js';
@@ -139,6 +140,7 @@ export default class CalendarWidgets {
         this._http = new Http();
         this._widgets = [];
         this._timers = new Timers();
+        this._power = new Power(() => this._lyrics?.refresh());
         this._moved = new Map(); // widgets that left their column, and where they are
         this._pane = menu._messageList;
         this._view = this._pane._messageView;
@@ -173,7 +175,7 @@ export default class CalendarWidgets {
                 below.add_child(this._photos.actor);
             }
             if (shown('weather')) {
-                const weather = this._addWidget(new Weather(this._settings, this._http, memory.weather));
+                const weather = this._addWidget(new Weather(this._settings, this._http, this._power, memory.weather));
                 this._weather = weather;
                 weather.space = () => {
                     const closed = weather.closedHeight;
@@ -254,6 +256,7 @@ export default class CalendarWidgets {
             'player-removed', (_s, player) => this._removePlayer(player), this);
         source.players.forEach(player => this._addPlayer(player));
         this._remotes = ['octo', 'spotify'].map(app => this._addWidget(new Remote(app, this._connect, {
+            power: this._power,
             isHere: device => [...this._playbacks.values()].some(({playback}) => playback && !playback.remote &&
                 playback.name.split('.')[0] === app && this._connect.get(app).isHere(device, playback)),
             onAdded: create => this._addPlayer(`remote ${app}`, create),
@@ -584,7 +587,7 @@ export default class CalendarWidgets {
 
     _switchLyrics() {
         this._lyrics?.destroy();
-        this._lyrics = this._settings.get_boolean('show-lyrics') ? new Lyrics(this._settings, this._http, this._connect) : null;
+        this._lyrics = this._settings.get_boolean('show-lyrics') ? new Lyrics(this._settings, this._http, this._connect, this._power) : null;
         this._updateLyrics();
     }
 
@@ -722,6 +725,7 @@ export default class CalendarWidgets {
         this._remotes.forEach(remote => remote.destroy());
         this._connect.destroy();
         this._connect = null;
+        this._power.destroy();
         this._lyrics?.destroy();
         this._lyrics = null;
         if (this._ownPlayers)

@@ -22,7 +22,7 @@ export function project(lat, lon) {
     return [(lon + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
 }
 
-function unproject(x, y) {
+export function unproject(x, y) {
     return [Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180 / Math.PI, x * 360 - 180];
 }
 
@@ -161,9 +161,17 @@ export class Traffic {
     // view: zoom, and in pixels of the whole map left, top, width, height, world
     show(view) {
         if (JSON.stringify(view) !== JSON.stringify(this._view)) {
+            const before = this._view;
             this._view = view;
-            this._clear();
             this._pastKey = null;
+            if (before?.world === view.world) {
+                // Only moved: what is there stays at its place
+                for (const mark of Object.values(this._marks).flatMap(marks => [...marks.values()]))
+                    mark.at &&= [mark.at[0] + before.left - view.left, mark.at[1] + before.top - view.top];
+                this._move();
+            } else {
+                this._clear();
+            }
         }
         this._restart();
     }
