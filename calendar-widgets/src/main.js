@@ -19,6 +19,7 @@ import {Home} from './home.js';
 import {LockPhotos} from './lockphotos.js';
 import {Location} from './location.js';
 import {Lyrics} from './lyrics.js';
+import {Morph} from './morph.js';
 import {Photos} from './photos.js';
 import {Playback, PlayerCard} from './player.js';
 import {Remote} from './remote.js';
@@ -147,6 +148,7 @@ export default class CalendarWidgets {
         this._box = this._pane._scrollView.get_parent();
         this._controls = this._box.get_last_child(); // with the button that clears
         this._area.add_style_class_name('cw-menu');
+        this._morph = new Morph(this._area, () => this._fitPhoto());
 
         // Not only for the weather, the departures need it too
         this._addWidget(new Location(this._settings));
@@ -175,7 +177,7 @@ export default class CalendarWidgets {
                 this._weather = weather;
                 weather.space = () => {
                     const closed = weather.closedHeight;
-                    if (this._photos?.actor.visible || this._pinned)
+                    if (this._photos?.actor.visible)
                         return this._stack.height - closed;
                     return Math.min(MAP_HEIGHT * scaleFactor(), this._area.height / 2);
                 };
@@ -187,15 +189,15 @@ export default class CalendarWidgets {
                 const space = new St.Widget({x_expand: true});
                 below.add_child(space);
                 this._stack.add_child(weather.actor);
+                this._resizeWeather = () => (space.height = weather.closedHeight + this._pinned);
                 const resize = () => {
                     // Not while a layout is going on
                     global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
                         if (!weather._destroyed)
-                            space.height = weather.closedHeight + this._pinned;
+                            this._resizeWeather();
                         return false;
                     });
                 };
-                this._resizeWeather = resize;
                 weather._button.connect('notify::height', resize);
                 weather.actor.connect('notify::visible', () => {
                     resize();
@@ -267,6 +269,7 @@ export default class CalendarWidgets {
         this._menu.connectObject('open-state-changed', (_m, open) => {
             // Also after it has closed, so that it doesn't open with the old arrangement
             this._held = false;
+            this._morph.stop();
             open ? this._balance() : this._balanceSoon();
             this._held = open; // nothing moves to another column while someone looks
             if (open) {
@@ -362,7 +365,30 @@ export default class CalendarWidgets {
         })), widgets, space, this._moved);
     }
 
+    // Smoothly while someone looks
+    _change(change) {
+        if (!this._held || !this._area.mapped) {
+            change();
+            return;
+        }
+        const own = () => Object.values(this._actors).filter(actor => actor);
+        // Not the whole pane, as other widgets slide into it
+        const fade = () => [...own(), this._pane._scrollView, this._controls];
+        fade.parents = [this._displays];
+        this._morph.run(() => {
+            change();
+            // The first time, some heights are still those of the old widths
+            this._fitNow();
+            this._area.get_allocation_box();
+            this._fitNow();
+        }, () => [this._area.get_children()[1], ...own().filter(actor => actor.get_parent() !== this._displays)], fade);
+    }
+
     _arrange() {
+        this._change(() => this._arrangeNow());
+    }
+
+    _arrangeNow() {
         const collapse = this._settings.get_boolean('collapse-notifications') && this._view.empty;
         this._collapsed = collapse;
         this._pane.visible = !collapse && Main.sessionMode.hasNotifications;
@@ -442,78 +468,86 @@ export default class CalendarWidgets {
         this._visible = visible;
         if (this._stack)
             this._stack.visible = !!this._weather?.actor.visible || !!this._photos?.ready;
-        this._column.visible = this._column.get_children().some(actor => actor.visible);
+        const some = this._column.get_children().some(actor => actor.visible);
+        if (some !== this._column.visible)
+            this._change(() => (this._column.visible = some));
     }
 
     // The photo gets the height that is left beside the other columns, and only shows when that is
     // enough.
     _fitPhoto() {
-        if (this._fitting)
+        if (this._fitting || this._morph.running)
             return;
         this._fitting = global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
             this._fitting = 0;
-            const natural = actor => actor.visible ? actor.get_preferred_height(actor.width || -1)[1] : 0;
-            const space = SPACE * scaleFactor();
-            const between = actors => Math.max(0, actors.filter(a => a.visible).length - 1) * space;
-            const [, middle] = this._area.get_children();
-            if (!middle)
-                return false; // the menu is being taken apart
-            // Its height without the photo, which takes what is left
-            const fixed = actor => actor !== this._stack ? natural(actor)
-                : this._weather?.actor.visible ? this._weather.closedHeight + (this._photos ? space : 0) : 0;
-            const sum = (actors, height) => actors.reduce((all, actor) => all + height(actor), 0);
-            // Of a column, without the photo and the map
-            const used = parent => {
-                const actors = parent.get_children();
-                if (parent === this._box)
-                    return sum(actors.filter(a => a !== this._pane._scrollView), fixed) + natural(this._view) + space;
-                if (parent === this._column)
-                    return sum(actors, fixed) + between(actors);
-                return natural(middle) - sum(actors, natural) + sum(actors, fixed);
-            };
-
-            if (!this._stack) {
-                this._pane._scrollView.y_expand = true;
-                return false;
-            }
-            // Lays out what was just opened or moved. Until then, the widths are only what the widgets
-            // would like, and the photo would jump a frame later.
-            this._stack.get_allocation_box();
-            const own = this._stack.get_parent();
-            const most = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height - 5 * space;
-            const room = most - used(own);
-            const others = [this._pane.visible && this._box, this._displays, this._column.visible && this._column]
-                .filter(parent => parent && parent !== own);
-            // What the highest of the other columns leaves empty here
-            const empty = this._settings.get_boolean('balance-columns')
-                ? Math.min(room, Math.max(0, ...others.map(used)) - used(own)) : 0;
-            // Decided for the highest photo, so that the map doesn't come and go with each of them
-            const least = MAP_LEAST * scaleFactor() + (this._photos?.ready ? this._stack.width : 0);
-            const pin = !!this._weather?.actor.visible && empty >= least;
-            let photo = 0;
-            if (this._photos) {
-                // As wide as the column, and a square or as low as a wide picture is
-                const {width} = this._stack;
-                const shape = Math.max(PHOTO_LEAST, Math.min(1, this._photos.shape));
-                // Without the map, it fills what it can
-                const wanted = Math.max(width * shape, pin ? 0 : Math.min(width, empty));
-                const height = Math.floor(Math.min(room, wanted));
-                this._photos.fits = width > 0 && height >= width * PHOTO_LEAST - 1;
-                if (this._photos.fits)
-                    // Only for another photo, and not when the map moves with it at once
-                    this._photos.resize(Math.round(width), height, shape !== this._shape && !pin);
-                this._shape = shape;
-                photo = this._photos.actor.visible ? height : 0;
-            }
-            const pinned = pin ? Math.floor(empty - photo) : 0;
-            if (pinned !== this._pinned) {
-                this._pinned = pinned;
-                this._resizeWeather();
-            }
-            this._weather?.pin(pinned);
-            this._pane._scrollView.y_expand = true;
+            if (!this._morph.running)
+                this._fitNow();
             return false;
         });
+    }
+
+    // Not while a layout is going on
+    _fitNow() {
+        const natural = actor => actor.visible ? actor.get_preferred_height(actor.width || -1)[1] : 0;
+        const space = SPACE * scaleFactor();
+        const between = actors => Math.max(0, actors.filter(a => a.visible).length - 1) * space;
+        const [, middle] = this._area.get_children();
+        if (!middle)
+            return; // the menu is being taken apart
+        // Its height without the photo, which takes what is left
+        const fixed = actor => actor !== this._stack ? natural(actor)
+            : this._weather?.actor.visible ? this._weather.closedHeight + (this._photos ? space : 0) : 0;
+        const sum = (actors, height) => actors.reduce((all, actor) => all + height(actor), 0);
+        // Of a column, without the photo and the map
+        const used = parent => {
+            const actors = parent.get_children();
+            if (parent === this._box)
+                return sum(actors.filter(a => a !== this._pane._scrollView), fixed) + natural(this._view) + space;
+            if (parent === this._column)
+                return sum(actors, fixed) + between(actors);
+            return natural(middle) - sum(actors, natural) + sum(actors, fixed);
+        };
+
+        if (!this._stack) {
+            this._pane._scrollView.y_expand = true;
+            return;
+        }
+        // Lays out what was just opened or moved. Until then, the widths are only what the widgets
+        // would like, and the photo would jump a frame later.
+        this._stack.get_allocation_box();
+        const own = this._stack.get_parent();
+        const most = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height - 5 * space;
+        const room = most - used(own);
+        const others = [this._pane.visible && this._box, this._displays, this._column.visible && this._column]
+            .filter(parent => parent && parent !== own);
+        // What the highest of the other columns leaves empty here
+        const empty = this._settings.get_boolean('balance-columns')
+            ? Math.min(room, Math.max(0, ...others.map(used)) - used(own)) : 0;
+        // Decided for the highest photo, so that the map doesn't come and go with each of them
+        const least = MAP_LEAST * scaleFactor() + (this._photos?.ready ? this._stack.width : 0);
+        const pin = !!this._weather?.actor.visible && empty >= least;
+        let photo = 0;
+        if (this._photos) {
+            // As wide as the column, and a square or as low as a wide picture is
+            const {width} = this._stack;
+            const shape = Math.max(PHOTO_LEAST, Math.min(1, this._photos.shape));
+            // Without the map, it fills what it can
+            const wanted = Math.max(width * shape, pin ? 0 : Math.min(width, empty));
+            const height = Math.floor(Math.min(room, wanted));
+            this._photos.fits = width > 0 && height >= width * PHOTO_LEAST - 1;
+            if (this._photos.fits)
+                // Only for another photo, and not when the map moves with it at once
+                this._photos.resize(Math.round(width), height, shape !== this._shape && !pin);
+            this._shape = shape;
+            photo = this._photos.actor.visible ? height : 0;
+        }
+        const pinned = pin ? Math.floor(empty - photo) : 0;
+        if (pinned !== this._pinned) {
+            this._pinned = pinned;
+            this._resizeWeather();
+        }
+        this._weather?.pin(pinned);
+        this._pane._scrollView.y_expand = true;
     }
 
     _addPlayer(player, create = onChanged => new Playback(player, onChanged)) {
@@ -667,6 +701,7 @@ export default class CalendarWidgets {
 
     _remove() {
         this._held = false;
+        this._morph.stop(false);
         Gio.NetworkMonitor.get_default().disconnectObject(this);
         this._timers.clearAll();
         if (this._fitting)

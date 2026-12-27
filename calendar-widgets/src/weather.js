@@ -184,9 +184,10 @@ export class Weather {
 
     _expand() {
         this._timers.clear('hover');
-        if (!this._located || this.grown)
+        // One that stays open is large enough
+        if (!this._located || this.grown || this._pinned)
             return;
-        const covered = Math.max(this._pinned, this.space());
+        const covered = this.space();
         this.grown = true;
         this._map.close.visible = true;
         this._map.show(this._button.width, Math.max(covered, covered < 150 ? MAP_HEIGHT : 0));
