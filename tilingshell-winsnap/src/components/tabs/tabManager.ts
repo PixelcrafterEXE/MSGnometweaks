@@ -20,6 +20,7 @@ import AppConfigurator from './appConfigurator';
 import { removeTitleBar, restoreTitleBars } from './appTitleBars';
 import AppButtons from './appButtons';
 import PinchGesture from './pinchGesture';
+import FileDrag from './fileDrag';
 import OverviewDrop from './overviewDrop';
 import OverviewGroups from './overviewGroups';
 import DockGroups from './dockGroups';
@@ -182,6 +183,7 @@ export class TabManager implements TabGroupOwner {
     private _overviewGroups: OverviewGroups | null = null;
     private _dockGroups: DockGroups | null = null;
     private _pinchGesture: PinchGesture | null = null;
+    private _fileDrag: FileDrag | null = null;
     private _tabOverview: TabOverview | null = null;
     private _corner: TopRightCorner | null = null;
     private _dropPollId: number;
@@ -412,6 +414,7 @@ export class TabManager implements TabGroupOwner {
             (app) => this._openInCurrentWindow(app),
         );
         this._pinchGesture = new PinchGesture();
+        this._fileDrag = new FileDrag();
         this._overviewGroups = new OverviewGroups();
         this._overviewDrop = new OverviewDrop(
             (window, target) =>
@@ -445,6 +448,8 @@ export class TabManager implements TabGroupOwner {
         Favicons.stop();
         this._pinchGesture?.destroy();
         this._pinchGesture = null;
+        this._fileDrag?.destroy();
+        this._fileDrag = null;
 
         this._signals.disconnect();
         this._closedTabs?.destroy();

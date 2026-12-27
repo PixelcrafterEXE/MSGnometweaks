@@ -79,6 +79,7 @@ tabs are minimized windows.
 | Tab groups (named, colored, collapsible) | Hold a dragged tab over the middle of another one until it is highlighted, or right click on a tab; click a group's name to collapse it, right click it for more. In the overview of the tabs: right click on a tab, or click a group's name |
 | Group windows in the overview | Drop a window onto another one |
 | Arrange tabs in the overview of tabs | Shift + click (or Ctrl + click) selects tabs. Drag them onto the middle of a tab to group them, onto a tab group to join it, between two tabs to reorder, to the empty space to leave the group, or onto another window (shown at the bottom, or visible next to the overview) to move them there. Ctrl+G groups the selection, Ctrl+W closes it |
+| Drop a file into another tab | Drag it onto the tab and wait until its window is shown (`fileDrag.ts`), then go on into the window |
 | Select several tabs | Ctrl + click adds one, Shift + click a range. Then drag them together, group them with Ctrl+G, close them with Ctrl+W, or right click for more |
 | Reorder / move to another group / detach | Drag the tab, the others move aside to show where it will be. At the edge of a tab group, the half of the place nearer to it means inside of it (the tab gets its color), the other half outside. Out of the bar, the window itself is shown where it will be; Super+Shift+G detaches too |
 
