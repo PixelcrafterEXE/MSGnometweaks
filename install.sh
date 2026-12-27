@@ -16,15 +16,17 @@ CAST_DAEMON="$HOME/.local/bin/gnome-shell-cast-daemon"
 CAST_SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.gnome.ShellCast.service"
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 
-PARTS=(files cloud tiling gestures app-hider pinned tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
-USER_PARTS=(files tiling gestures app-hider pinned tailscale casting zweisitzer wallpaper)
+PARTS=(files cloud tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
+USER_PARTS=(files tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
     [tiling]="Tiling Shell (Windows Snap): Super+Arrow zones, tabs for every application"
+    [corners]="Window Corners: square where a window touches another one or the screen edge"
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
     [pinned]="Keep the apps of the dock in the app grid too"
+    [calendar]="Widgets in the calendar menu: agenda, music, weather map, photos, departures, canteens, home; lyrics; see-through menus"
     [tailscale]="Tailscale in the VPN menu of the quick settings"
     [casting]="Casting: screen, window or sound to Chromecast and DLNA devices"
     [zweisitzer]="Zweisitzer: several desktops at the same time on one PC"
@@ -99,6 +101,13 @@ uninstall_tiling() {
     run rm -rf "$EXT/tilingshell-winsnap@local" || return 1
 }
 
+install_corners() {
+    run mkdir -p "$EXT/window-corners@local" || return 1
+    run cp --remove-destination window-corners/{extension.js,metadata.json} "$EXT/window-corners@local/" || return 1
+    enable_later window-corners@local
+}
+uninstall_corners() { run rm -rf "$EXT/window-corners@local"; }
+
 # extensions by others: submodules, with my settings
 fetch() { # FOLDER
     run git submodule --quiet update --init --remote "$1/source" && return
@@ -157,6 +166,25 @@ install_pinned() {
     enable_later pinned-in-grid@local
 }
 uninstall_pinned() { run rm -rf "$EXT/pinned-in-grid@local"; }
+
+install_calendar() {
+    local uuid=calendar-widgets@local
+    need gjs gjs && need glib-compile-schemas glib2 || return 1
+    run calendar-widgets/install-live.sh "$EXT/$uuid" || return 1
+    if gnome-extensions list --active 2>/dev/null | grep -qx $uuid; then
+        run calendar-widgets/reload.sh || return 1
+        echo "  Updated, without a logout."
+    else
+        note "Load it without a logout: press Alt+F2, enter lg, and paste this line. Esc closes it again.
+   $(tail -n 1 calendar-widgets/load.js)"
+        note "Or log out and back in, then: gnome-extensions enable $uuid"
+        note "Choose your place, album, rooms and so on: gnome-extensions prefs $uuid"
+    fi
+}
+uninstall_calendar() {
+    run rm -rf "$EXT/calendar-widgets@local" "${XDG_CACHE_HOME:-$HOME/.cache}/calendar-widgets"
+    note "The keys of Immich and Home Assistant stay in your keyring, as \"Calendar Widgets\"."
+}
 
 install_tailscale() {
     local uuid=tailscale-vpn@local

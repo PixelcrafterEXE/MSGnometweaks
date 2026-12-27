@@ -1,0 +1,191 @@
+/* Sizes and colors of the cards of GNOME */
+/* The same space around all widgets, 12px to the edge of the menu and 8px between them. The shell
+   has another one for each of its parts. SPACE in main.js is the same. */
+#calendarArea.cw-menu { padding: 5px; spacing: 8px; }
+#calendarArea.cw-menu .message-list { width: 28.2em; margin: 0; padding: 0; border-width: 0; }
+/* Each message has its space below it, also the last one, so there is none for the whole pane */
+.cw-above { margin-bottom: 8px; }
+.cw-under { margin-top: 8px; }
+#calendarArea.cw-menu .message-view { margin: 0; }
+#calendarArea.cw-menu .message-view .message { margin: 0 0 8px 0 !important; }
+#calendarArea.cw-menu .message-list-controls { padding: 0; }
+#calendarArea.cw-menu .datemenu-calendar-column { margin: 0; spacing: 8px; }
+#calendarArea.cw-menu .datemenu-displays-box { spacing: 8px; }
+#calendarArea.cw-menu .datemenu-today-button { margin: 0; padding: 9px 11px; }
+#calendarArea.cw-menu .calendar { margin: 0; padding: 0 11px; }
+#calendarArea.cw-menu .events-button, #calendarArea.cw-menu .world-clocks-button, #calendarArea.cw-menu .weather-button { margin: 0; }
+.cw-column { spacing: 8px; width: 290px; }
+.cw-below { spacing: 8px; }
+.cw-card { background-color: #47474c; color: #ffffff; border-radius: 12px; padding: 10px 12px; }
+.cw-heading { color: #b2b2b4; font-weight: bold; }
+.cw-dim { color: #c8c8cb; font-size: 0.85em; }
+.cw-overdue { color: #ffb38a; font-size: 0.85em; }
+.cw-bold { font-weight: bold; }
+.cw-small { font-size: 0.9em; }
+.cw-smaller { font-size: 0.8em; }
+.cw-numbers { font-feature-settings: "tnum"; }
+.cw-line { height: 1px; background-color: rgba(255, 255, 255, 0.15); margin: 8px 0; }
+
+.cw-flat-button { padding: 7px; border-radius: 99px; color: #ffffff; }
+.cw-flat-button:hover, .cw-flat-button:focus { background-color: rgba(255, 255, 255, 0.12); }
+.cw-flat-button:insensitive { color: rgba(255, 255, 255, 0.4); }
+.cw-accent-button { padding: 10px; border-radius: 99px; background-color: -st-accent-color; color: -st-accent-fg-color; }
+.cw-accent-button:hover, .cw-accent-button:focus { background-color: st-lighten(-st-accent-color, 8%); }
+
+.cw-agenda-tabs { background-color: #36363a; border-radius: 99px; padding: 3px; spacing: 3px; }
+.cw-agenda-page { min-height: 190px; padding-top: 8px; spacing: 6px; }
+.cw-event { border-radius: 8px; padding: 2px 4px 2px 0; }
+.cw-event:hover, .cw-event:focus, .cw-week-button:hover, .cw-week-button:focus { background-color: rgba(255, 255, 255, 0.08); }
+.cw-event-content { spacing: 9px; }
+.cw-event-bar { width: 4px; border-radius: 9px; }
+.cw-event-top { spacing: 6px; }
+.cw-chip { background-color: rgba(255, 255, 255, 0.15); border-radius: 99px; padding: 0 8px; font-size: 0.8em; }
+.cw-important { color: #ffa348; font-weight: bold; }
+.cw-week { spacing: 2px; }
+.cw-week-button { border-radius: 8px; padding: 2px; }
+.cw-week-column { spacing: 4px; }
+.cw-week-day { font-size: 0.85em; font-weight: bold; color: #c8c8cb; }
+.cw-week-today { color: st-mix(-st-accent-color, #ffffff, 60%); }
+.cw-week-event { spacing: 3px; }
+.cw-week-bar { width: 3px; border-radius: 9px; }
+.cw-week-text { font-size: 0.72em; }
+.cw-week-two { height: 3em; }
+.cw-week-title { spacing: 2px; }
+.cw-dots { spacing: 2px; margin-bottom: 1px; }
+.cw-day-dot { width: 4px; height: 4px; border-radius: 99px; }
+.cw-todo { padding: 4px 0; border-radius: 8px; }
+.cw-todo:hover, .cw-todo:focus { background-color: rgba(255, 255, 255, 0.08); }
+.cw-todo-content { spacing: 10px; }
+.cw-check { border: 2px solid #c8c8cb; border-radius: 5px; padding: 1px; color: transparent; }
+.cw-todo:checked .cw-check { background-color: -st-accent-color; border-color: -st-accent-color; color: -st-accent-fg-color; }
+.cw-todo:checked { color: #c8c8cb; }
+.cw-entry { margin: 4px 0; border-radius: 8px; padding: 6px 10px; }
+
+.cw-players { spacing: 6px; }
+.cw-player { spacing: 6px; }
+.cw-player-top { spacing: 10px; }
+.cw-controls { spacing: 2px; }
+.cw-heart:checked { color: #ff7b93; }
+.cw-progress { spacing: 10px; }
+
+.cw-elsewhere:checked { color: st-mix(-st-accent-color, #ffffff, 60%); }
+.cw-targets, .cw-target-list { spacing: 4px; }
+.cw-targets { background-color: #3a3a3f; color: #ffffff; border-radius: 12px; padding: 10px 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); }
+.cw-dot { padding: 4px; }
+.cw-dot-mark { width: 7px; height: 7px; border-radius: 99px; background-color: rgba(255, 255, 255, 0.35); }
+.cw-dot:hover .cw-dot-mark, .cw-dot:focus .cw-dot-mark { background-color: rgba(255, 255, 255, 0.7); }
+.cw-dot:checked .cw-dot-mark { background-color: #ffffff; }
+.cw-cover-drop { padding: 0 11px 11px 11px; }
+.cw-cover-drop.cw-upper { padding: 11px 11px 0 11px; }
+.cw-target { border-radius: 8px; padding: 7px 10px; background-color: rgba(255, 255, 255, 0.1); color: #ffffff; }
+.cw-target:hover, .cw-target:focus { background-color: rgba(255, 255, 255, 0.16); }
+.cw-target:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+
+.cw-lyrics-button { padding: 0 10px; }
+.cw-lyrics-icon { icon-size: 18px; margin-right: 8px; color: st-mix(-st-accent-color, #ffffff, 60%); }
+.cw-lyrics.hfade { -st-hfade-offset: 40px; }
+.cw-lyric { color: rgba(255, 255, 255, 0.55); }
+.cw-lyric:active { color: #ffffff; }
+
+.cw-photo { border-radius: 12px; background-color: #47474c; }
+.cw-photo-arrow { background-color: rgba(30, 30, 33, 0.85); color: #ffffff; border-radius: 99px; padding: 7px; margin: 8px; }
+.cw-photo-arrow:hover, .cw-photo-arrow:focus { background-color: #1e1e21; }
+
+.cw-weather { padding: 8px 12px; }
+.cw-weather-now { spacing: 10px; }
+.cw-temperature { font-size: 1.6em; font-weight: 300; }
+.cw-hours { padding-top: 4px; }
+.cw-hour { spacing: 3px; }
+.cw-map { background-color: #262629; border-radius: 8px; }
+.cw-map-dot { width: 8px; height: 8px; border-radius: 99px; background-color: #ffffff; border: 2px solid -st-accent-color; }
+.cw-map-top { padding: 8px; spacing: 4px; }
+.cw-map-label { background-color: rgba(30, 30, 33, 0.85); border-radius: 99px; padding: 4px 12px; font-weight: bold; font-size: 0.85em; }
+.cw-map-button { background-color: rgba(30, 30, 33, 0.85); color: #ffffff; border-radius: 99px; padding: 6px; }
+.cw-map-button:hover, .cw-map-button:focus { background-color: #1e1e21; }
+.cw-line-badge { color: #ffffff; font-size: 0.7em; font-weight: bold; padding: 0 4px; border: 1px solid #ffffff; }
+.cw-train { background-color: #1f7a34; border-radius: 99px; }
+.cw-bus { background-color: #b3261e; border-radius: 4px; }
+.cw-plane { spacing: 3px; color: #ffffff; }
+.cw-plane-label { font-size: 0.7em; font-weight: bold; text-shadow: 0 0 3px #000000; }
+.cw-map-credit { color: #e4e4e6; font-size: 0.7em; background-color: rgba(30, 30, 33, 0.7); border-radius: 99px; padding: 0 5px; }
+.cw-map-credit-text { padding-left: 4px; }
+.cw-map-track { height: 4px; border-radius: 9px; background-color: rgba(255, 255, 255, 0.25); }
+.cw-map-now { width: 3px; height: 12px; border-radius: 99px; background-color: #ffffff; }
+.cw-map-now-label { font-size: 0.65em; font-weight: bold; color: #ffffff; text-shadow: 0 0 3px #000000; }
+.cw-map-bar { height: 4px; border-radius: 9px; background-color: st-mix(-st-accent-color, #ffffff, 60%); }
+
+.cw-home { spacing: 8px; }
+.cw-tabs-view { background-color: #36363a; border-radius: 99px; }
+.cw-tabs { padding: 3px; spacing: 3px; }
+.cw-tab { border-radius: 99px; padding: 5px 10px; font-weight: bold; font-size: 0.85em; color: #ffffff; }
+.cw-tab:hover, .cw-tab:focus { background-color: rgba(255, 255, 255, 0.1); }
+.cw-tab:checked { background-color: #66666d; }
+.cw-devices, .cw-device-row { spacing: 6px; }
+.cw-device { border-radius: 12px; padding: 6px 10px; min-height: 34px; background-color: #5b5b61; color: #ffffff; }
+.cw-device:hover, .cw-device:focus { background-color: #67676e; }
+.cw-device:checked { background-color: -st-accent-color; color: -st-accent-fg-color; }
+.cw-device:checked:hover, .cw-device:checked:focus { background-color: st-lighten(-st-accent-color, 6%); }
+.cw-device:insensitive { color: rgba(255, 255, 255, 0.6); }
+.cw-empty { background-color: transparent; }
+.cw-device-content { spacing: 8px; }
+
+.cw-departures { spacing: 4px; }
+.cw-departures-list { spacing: 6px; }
+.cw-station { spacing: 4px; }
+.cw-departure { spacing: 6px; }
+.cw-tiles { spacing: 4px; }
+.cw-later { spacing: 6px; }
+.cw-train { background-color: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 4px 6px; spacing: 1px; }
+.cw-bus { background-color: rgba(255, 255, 255, 0.1); border-radius: 6px; spacing: 5px; }
+.cw-badge { min-width: 26px; padding: 1px 4px; border-radius: 6px; font-size: 0.85em; font-weight: bold; text-align: center; }
+.cw-late { color: #ffa348; font-size: 0.85em; }
+
+.cw-canteen, .cw-canteens { spacing: 6px; }
+.cw-canteen-one, .cw-dishes, .cw-dish-row { spacing: 6px; }
+.cw-dish-detail { spacing: 6px; }
+.cw-canteen-closed { font-size: 0.75em; font-weight: bold; background-color: rgba(255, 255, 255, 0.1); border-radius: 99px; padding: 1px 8px; }
+.cw-canteen-name { border-radius: 8px; padding: 0 2px; }
+.cw-canteen-name:hover, .cw-canteen-name:focus { background-color: rgba(255, 255, 255, 0.1); }
+.cw-dish { background-color: rgba(255, 255, 255, 0.1); border-radius: 8px; padding: 5px 8px; }
+.cw-dish:hover, .cw-dish:focus { background-color: rgba(255, 255, 255, 0.16); }
+
+/* Menus that shine through. The weather lies over the photo, so it stays solid, and
+   notifications lie on top of each other. */
+.cw-glass.popup-menu-content { background-color: rgba(40, 40, 45, 0.72); border-color: rgba(255, 255, 255, 0.14); }
+.cw-glass .cw-card { background-color: rgba(255, 255, 255, 0.1); }
+.cw-glass .cw-weather { background-color: #47474c; }
+.cw-glass .events-button, .cw-glass .world-clocks-button, .cw-glass .weather-button { background-color: rgba(255, 255, 255, 0.1); }
+.cw-glass .cw-agenda .events-button { background-color: transparent; }
+.cw-glass .calendar .calendar-day, .cw-glass .calendar .calendar-day-heading, .cw-glass .calendar .calendar-month-label, .cw-glass .calendar .pager-button { background-color: transparent; }
+.cw-glass .calendar .calendar-day:hover, .cw-glass .calendar .calendar-day:focus, .cw-glass .calendar .pager-button:hover { background-color: rgba(255, 255, 255, 0.12); }
+.cw-glass .calendar .calendar-today, .cw-glass .calendar .calendar-day:selected { background-color: -st-accent-color; }
+.cw-glass .cw-tabs-view, .cw-glass .cw-agenda-tabs { background-color: rgba(0, 0, 0, 0.25); }
+.cw-glass .cw-tab:checked { background-color: rgba(255, 255, 255, 0.25); }
+.cw-glass .cw-device { background-color: rgba(255, 255, 255, 0.13); }
+.cw-glass .cw-device:hover, .cw-glass .cw-device:focus { background-color: rgba(255, 255, 255, 0.2); }
+.cw-glass .cw-device:checked, .cw-glass .cw-device:checked:hover, .cw-glass .cw-device:checked:focus { background-color: -st-accent-color; }
+.cw-glass .quick-toggle, .cw-glass .quick-toggle-has-menu, .cw-glass .quick-toggle-has-menu .quick-toggle-menu-button, .cw-glass .icon-button { background-color: rgba(255, 255, 255, 0.12); }
+.cw-glass .quick-toggle:hover, .cw-glass .icon-button:hover { background-color: rgba(255, 255, 255, 0.18); }
+.cw-glass .quick-toggle:checked, .cw-glass .quick-toggle-has-menu:checked, .cw-glass .quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: -st-accent-color; }
+.cw-sheet-box { padding: 6px; }
+.cw-sheet { height: 420px; margin-top: 8px; -st-vfade-offset: 48px; }
+.cw-sheet-button { border-radius: 8px; padding: 5px 10px; }
+.cw-sheet-button:hover, .cw-sheet-button:focus { background-color: rgba(255, 255, 255, 0.1); }
+.cw-sheet-line { font-size: 1.1em; font-weight: bold; color: rgba(255, 255, 255, 0.5); }
+.cw-sung .cw-sheet-line { color: #ffffff; }
+/* The card of the player and its large cover, which lies over other widgets and so is not see-through */
+.cw-upper, .cw-lower, .cw-glass .cw-card.cw-upper, .cw-glass .cw-card.cw-lower { background-color: #47474c; }
+/* One outline around both. The padding makes room for it, so that nothing moves. */
+.cw-upper, .cw-lower { border: 1px solid rgba(255, 255, 255, 0.35); }
+.cw-upper { border-radius: 12px 12px 0 0; border-bottom-width: 0; }
+.cw-lower { border-radius: 0 0 12px 12px; border-top-width: 0; }
+.cw-card.cw-upper { padding: 9px 11px 10px 11px; }
+.cw-card.cw-lower { padding: 10px 11px 9px 11px; }
+.cw-home-card { spacing: 8px; padding: 8px 10px; border-radius: 12px; background-color: #5b5b61; }
+.cw-glass .cw-home-card { background-color: rgba(255, 255, 255, 0.08); }
+.cw-home-list { spacing: 2px; }
+.cw-home-line { border-radius: 6px; padding: 3px 4px; }
+.cw-home-line:hover, .cw-home-line:focus { background-color: rgba(255, 255, 255, 0.1); }
+.cw-cover-tile { border-radius: 6px; background-color: rgba(255, 255, 255, 0.1); }
+.cw-tabs-view { -st-hfade-offset: 24px; }
+.cw-todo-view { -st-vfade-offset: 24px; }

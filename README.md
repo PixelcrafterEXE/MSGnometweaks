@@ -28,9 +28,11 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`files`](#files) | README panel, folder colors, zip files as folders, and more for the Files app | |
 | [`cloud`](nautilus-extensions/README.md#mirror-and-mount) | connects a Nextcloud: sign in, choose the folders to sync, mount the rest | |
 | [`tiling`](#tiling-and-tabs) | <kbd>Super</kbd>+arrow keys, tabs for every application | |
+| [`corners`](window-corners) | the round corners of a window become square where it touches another one or the screen edge | |
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
 | [`pinned`](pinned-in-grid/extension.js) | apps in the dock stay in the app grid too | |
+| [`calendar`](calendar-widgets) | widgets in the calendar menu: agenda, music, weather map, photos, departures, canteens, home. Lyrics in the top bar, see-through menus | |
 | [`tailscale`](tailscale-vpn/extension.js) | Tailscale as an entry in the VPN menu of the quick settings | once, to allow switching it |
 | [`casting`](casting) | the screen, a window or the sound on Chromecast and DLNA devices | |
 | [`zweisitzer`](#zweisitzer) | several desktops at the same time on one PC | for its setup |
@@ -57,6 +59,7 @@ There are no numbered versions: `main` is always the current one. To update, run
 | `tiling` | `npm glib2 python-gobject` |
 | `gestures` | `npm glib2` |
 | `app-hider` | `glib2 gettext` |
+| `calendar` | `gjs glib2 libsecret evolution-data-server` |
 | `tailscale` | `tailscale` |
 | `casting` | `rust pkgconf gettext glib2 libpulse gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly gst-libav gst-plugin-pipewire` |
 | `zweisitzer` | `freerdp gnome-remote-desktop python-gobject libadwaita sdl3 ufw base-devel wayland` |

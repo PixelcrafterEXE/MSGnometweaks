@@ -1,0 +1,7 @@
+{
+  "uuid": "window-corners@local",
+  "name": "MSGnometweaks: Window Corners",
+  "description": "The rounded corner of a window becomes square while it touches another window or the edge of the screen.",
+  "shell-version": ["51"],
+  "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
+}

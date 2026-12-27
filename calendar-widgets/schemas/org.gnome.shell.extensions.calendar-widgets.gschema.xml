@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.calendar-widgets" path="/org/gnome/shell/extensions/calendar-widgets/">
+    <key name="show-player" type="b">
+      <default>true</default>
+      <summary>Player with progress bar</summary>
+    </key>
+    <key name="show-agenda" type="b">
+      <default>true</default>
+      <summary>Events of the day and week, and their colors in the calendar</summary>
+    </key>
+    <key name="show-todos" type="b">
+      <default>true</default>
+      <summary>To-dos below the events</summary>
+    </key>
+    <key name="show-weather" type="b">
+      <default>true</default>
+      <summary>Weather</summary>
+    </key>
+    <key name="show-photos" type="b">
+      <default>true</default>
+      <summary>Photos from Immich</summary>
+    </key>
+    <key name="show-home" type="b">
+      <default>true</default>
+      <summary>Home Assistant</summary>
+    </key>
+    <key name="show-lyrics" type="b">
+      <default>true</default>
+      <summary>Lyrics in the top bar</summary>
+    </key>
+    <key name="transparent-menus" type="b">
+      <default>true</default>
+      <summary>See-through calendar menu and quick settings, with a blurred background</summary>
+    </key>
+    <key name="collapse-notifications" type="b">
+      <default>true</default>
+      <summary>Hide the notification pane while there are no notifications</summary>
+    </key>
+    <key name="lyrics-players" type="as">
+      <default>['octo', 'spotify']</default>
+      <summary>Players whose songs are looked up on LRCLIB, by their MPRIS name</summary>
+    </key>
+    <key name="lyrics-width" type="i">
+      <range min="150" max="1200"/>
+      <default>420</default>
+      <summary>Width of the lyrics in the top bar</summary>
+    </key>
+    <key name="hidden-task-lists" type="as">
+      <default>[]</default>
+      <summary>Task lists that are not shown, by their UID</summary>
+    </key>
+    <key name="new-task-list" type="s">
+      <default>''</default>
+      <summary>UID of the list that new to-dos go to</summary>
+    </key>
+    <key name="layout" type="aas">
+      <default>[['player', 'notifications', 'weather'], ['agenda'], ['departures', 'canteen', 'home']]</default>
+      <summary>Widgets of the left, middle and right column, from top to bottom</summary>
+    </key>
+    <key name="detect-location" type="b">
+      <default>true</default>
+      <summary>Take the place from the location service of the system</summary>
+    </key>
+    <key name="location-accuracy" type="i">
+      <default>-1</default>
+      <summary>How many meters the place can be off, 0 when it was chosen by hand, -1 when that is not known</summary>
+    </key>
+    <key name="location-name" type="s">
+      <default>''</default>
+      <summary>Name of the place of the weather</summary>
+    </key>
+    <key name="latitude" type="d">
+      <default>0.0</default>
+      <summary>Latitude of the weather</summary>
+    </key>
+    <key name="longitude" type="d">
+      <default>0.0</default>
+      <summary>Longitude of the weather</summary>
+    </key>
+    <key name="map-zoom" type="i">
+      <range min="6" max="14"/>
+      <default>11</default>
+      <summary>How close the rain map is. Buses are shown from 12 on</summary>
+    </key>
+    <key name="agenda-tab" type="s">
+      <choices>
+        <choice value="day"/>
+        <choice value="week"/>
+      </choices>
+      <default>'day'</default>
+      <summary>Tab of the events that was chosen last</summary>
+    </key>
+    <key name="nothing-to-show" type="as">
+      <default>[]</default>
+      <summary>Widgets that were hidden when the menu was last open, for the preferences</summary>
+    </key>
+    <key name="map-size" type="(ii)">
+      <default>(389, 500)</default>
+      <summary>Width and largest height of the map so far, to load its pictures before it is open</summary>
+    </key>
+    <key name="map-planes" type="b">
+      <default>true</default>
+      <summary>Planes on the rain map</summary>
+    </key>
+    <key name="map-transit" type="b">
+      <default>true</default>
+      <summary>Buses and S-Bahn on the rain map</summary>
+    </key>
+    <key name="immich-url" type="s">
+      <default>''</default>
+      <summary>Address of the Immich server</summary>
+    </key>
+    <key name="immich-album" type="s">
+      <default>''</default>
+      <summary>ID of the album</summary>
+    </key>
+    <key name="slideshow-seconds" type="i">
+      <range min="3" max="600"/>
+      <default>10</default>
+      <summary>Seconds that a photo is shown</summary>
+    </key>
+    <key name="home-url" type="s">
+      <default>''</default>
+      <summary>Address of Home Assistant</summary>
+    </key>
+    <key name="home-pages" type="s">
+      <default>'[]'</default>
+      <summary>Cards of the dashboards of Home Assistant that are shown, as JSON: name and cards of each page</summary>
+    </key>
+    <key name="home-rooms" type="s">
+      <default>'[]'</default>
+      <summary>Rooms with their devices, as JSON</summary>
+    </key>
+    <key name="octo-url" type="s">
+      <default>''</default>
+      <summary>Address of the Octo server</summary>
+    </key>
+    <key name="octo-user" type="s">
+      <default>''</default>
+      <summary>User name on the Octo server</summary>
+    </key>
+    <key name="octo-client-id" type="s">
+      <default>''</default>
+      <summary>ID under which this extension shows up on the Octo server</summary>
+    </key>
+    <key name="octo-computer" type="s">
+      <default>''</default>
+      <summary>ID of this computer on the Octo server, once it was recognized</summary>
+    </key>
+    <key name="spotify-client" type="s">
+      <default>''</default>
+      <summary>Client ID of the own app at developer.spotify.com</summary>
+    </key>
+    <key name="secrets-changed" type="i">
+      <default>0</default>
+      <summary>Counts up when a key in the keyring was changed</summary>
+    </key>
+    <key name="show-departures" type="b">
+      <default>true</default>
+      <summary>Show the next buses and trains</summary>
+    </key>
+    <key name="departures-mode" type="s">
+      <choices>
+        <choice value="nearest"/>
+        <choice value="walk"/>
+        <choice value="fixed"/>
+      </choices>
+      <default>'nearest'</default>
+      <summary>Which stations</summary>
+    </key>
+    <key name="departures-count" type="i">
+      <default>2</default>
+      <range min="1" max="6"/>
+      <summary>How many of the nearest stations</summary>
+    </key>
+    <key name="departures-walk" type="i">
+      <default>8</default>
+      <range min="1" max="30"/>
+      <summary>Longest walk to a station in minutes</summary>
+    </key>
+    <key name="departures-stations" type="s">
+      <default>'[]'</default>
+      <summary>Chosen stations as JSON: name, lat, lon</summary>
+    </key>
+    <key name="departures-kinds" type="as">
+      <default>['bus', 'suburban']</default>
+      <summary>Of bus, suburban, subway, tram, regional</summary>
+    </key>
+    <key name="departures-hide-missed" type="b">
+      <default>false</default>
+      <summary>Hide departures that are sooner than the walk takes</summary>
+    </key>
+    <key name="show-canteen" type="b">
+      <default>true</default>
+      <summary>Show the dishes of canteens</summary>
+    </key>
+    <key name="canteens" type="s">
+      <default>'[]'</default>
+      <summary>Chosen canteens as JSON: id of OpenMensa, name</summary>
+    </key>
+    <key name="canteen-prices" type="s">
+      <choices>
+        <choice value="students"/>
+        <choice value="employees"/>
+        <choice value="others"/>
+      </choices>
+      <default>'students'</default>
+      <summary>Whose prices</summary>
+    </key>
+    <key name="canteen-wanted" type="as">
+      <default>[]</default>
+      <summary>Only dishes with one of these words</summary>
+    </key>
+    <key name="canteen-hidden" type="as">
+      <default>[]</default>
+      <summary>No dishes with one of these words</summary>
+    </key>
+  </schema>
+</schemalist>
