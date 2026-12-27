@@ -39,6 +39,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`wallpaper`](#living-wallpaper) | a wallpaper with moving fire and smoke | |
 | [`studip-backup`](studip-backup) | a backup of your Stud.IP courses, twice a day | ✓ |
 | [`nextcloud-sidebar`](nextcloud-sidebar) | removes Nextcloud from the sidebar of Files | ✓ |
+| [`firefox-tabs`](firefox-tabs) | tabs of Firefox become windows, for the tabs of Tiling Shell | ✓ |
 
 ```sh
 ./install.sh files tiling         # only these

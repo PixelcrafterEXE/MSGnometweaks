@@ -112,6 +112,8 @@ applications" in the preferences, `appConfigurator.ts`). Restart them to apply:
 
 - Firefox: a marked block in the `user.js` of every profile. Links open windows
   and the tab strip is hidden (the sidebar button shows it).
+  Tabs that are opened anyway, e.g. with `--new-tab`, are moved into windows by
+  [`firefox-tabs`](../firefox-tabs), which is installed separately.
 - Chromium: a small extension that turns every new tab into a window, loaded by
   `~/.config/chromium-flags.conf`. The strip can't be hidden, so the tab bar covers
   it (`ownTabStrip.ts`). Popups become tabs too, since they can't be told apart.

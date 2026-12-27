@@ -15,8 +15,10 @@ PHOTO=2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg # the name that living-wa
 CAST_DAEMON="$HOME/.local/bin/gnome-shell-cast-daemon"
 CAST_SERVICE="${XDG_DATA_HOME:-$HOME/.local/share}/dbus-1/services/org.gnome.ShellCast.service"
 HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
+FIREFOX=/usr/lib/firefox
+FIREFOX_FILES=(autoconfig.cfg defaults/pref/autoconfig.js)
 
-PARTS=(files cloud tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar)
+PARTS=(files cloud tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar firefox-tabs)
 USER_PARTS=(files tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
@@ -33,6 +35,7 @@ declare -A ABOUT=(
     [wallpaper]="Living Wallpaper: animates a rocket launch photo"
     [studip-backup]="Stud.IP backup with restic, every 12 hours (administrator)"
     [nextcloud-sidebar]="Hide Nextcloud from the sidebar of Files (administrator)"
+    [firefox-tabs]="Firefox: tabs become windows, for the tabs of Tiling Shell (administrator)"
 )
 
 DRY=0; MODE=install; CHOSEN=(); NOTES=(); FAILED=()
@@ -293,6 +296,29 @@ install_nextcloud-sidebar() {
 uninstall_nextcloud-sidebar() {
     run sudo rm -f "$HOOK" || return 1
     note "Reinstall nextcloud-client to get its entry in the sidebar back."
+}
+
+install_firefox-tabs() {
+    [ -d $FIREFOX/defaults/pref ] || { echo "  Firefox is not in $FIREFOX." >&2; return 1; }
+    local f
+    for f in "${FIREFOX_FILES[@]}"; do
+        if [ -e "$FIREFOX/$f" ] && ! grep -q MSGnometweaks "$FIREFOX/$f"; then
+            run sudo mv "$FIREFOX/$f" "$FIREFOX/$f.before-msgnometweaks" || return 1
+        fi
+        run sudo install -m 644 "firefox-tabs/$(basename "$f")" "$FIREFOX/$f" || return 1
+    done
+    note "Restart Firefox."
+}
+uninstall_firefox-tabs() {
+    local f
+    for f in "${FIREFOX_FILES[@]}"; do
+        if [ -e "$FIREFOX/$f.before-msgnometweaks" ]; then
+            run sudo mv "$FIREFOX/$f.before-msgnometweaks" "$FIREFOX/$f" || return 1
+        elif grep -qs MSGnometweaks "$FIREFOX/$f"; then
+            run sudo rm "$FIREFOX/$f" || return 1
+        fi
+    done
+    note "Restart Firefox."
 }
 
 # -- choosing ---------------------------------------------------------------------
