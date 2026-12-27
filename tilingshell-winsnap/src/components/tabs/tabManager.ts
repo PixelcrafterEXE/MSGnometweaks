@@ -61,6 +61,8 @@ const ONLY_WINDOW_SHOWN_MS = 1000;
 const BACKGROUND_MS = 2000;
 // the shell isn't told about modifiers pressed inside a window: look at them
 const NUMBERS_POLL_MS = 100;
+// without any input for that long, nothing is polled until there is some again
+const NUMBERS_IDLE_MS = 1000;
 // shortcuts like CTRL+C must not show the numbers
 const NUMBERS_DELAY_MS = 350;
 const DROP_POLL_MS = 50;
@@ -177,6 +179,7 @@ export class TabManager implements TabGroupOwner {
     private _grabbedKey: string;
     // the tabs of this group are numbered while CTRL is held
     private _numbersPollId: number = 0;
+    private _numbersWatchId: number = 0;
     private _numbersGroup: TabGroup | null = null;
 
     private _overviewDrop: OverviewDrop | null = null;
@@ -1847,8 +1850,16 @@ export class TabManager implements TabGroupOwner {
         this._numbersGroup = group;
         if (this._numbersPollId) GLib.Source.remove(this._numbersPollId);
         this._numbersPollId = 0;
-        if (!group) return;
+        if (this._numbersWatchId)
+            global.backend
+                .get_core_idle_monitor()
+                .remove_watch(this._numbersWatchId);
+        this._numbersWatchId = 0;
+        if (group) this._pollNumbers(group);
+    }
 
+    private _pollNumbers(group: TabGroup) {
+        const idleMonitor = global.backend.get_core_idle_monitor();
         let since = 0;
         this._numbersPollId = GLib.timeout_add(
             GLib.PRIORITY_DEFAULT,
@@ -1863,7 +1874,14 @@ export class TabManager implements TabGroupOwner {
                 else if (since === 0) since = Date.now();
                 group.bar.showsNumbers =
                     since > 0 && Date.now() - since >= NUMBERS_DELAY_MS;
-                return GLib.SOURCE_CONTINUE;
+                if (since > 0 || idleMonitor.get_idletime() < NUMBERS_IDLE_MS)
+                    return GLib.SOURCE_CONTINUE;
+                this._numbersPollId = 0;
+                this._numbersWatchId = idleMonitor.add_user_active_watch(() => {
+                    this._numbersWatchId = 0;
+                    this._pollNumbers(group);
+                });
+                return GLib.SOURCE_REMOVE;
             },
         );
     }

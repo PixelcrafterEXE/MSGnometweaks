@@ -41,23 +41,44 @@ export default class Zweisitzer extends Extension {
             return Clutter.EVENT_PROPAGATE;
         });
         this._run = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'zweisitzer']);
-        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 2, () => { this._update(); return GLib.SOURCE_CONTINUE; });
+        // Each seat has a folder there, with the file pid while it is on
+        GLib.mkdir_with_parents(this._run, 0o700);
+        this._monitors = new Map();
+        this._monitor(this._run);
         this._update();
     }
 
     disable() {
-        GLib.source_remove(this._timer);
+        this._monitors.forEach(m => m.cancel());
+        this._monitors.clear();
         global.window_manager.disconnect(this._mapped);
         global.display.disconnect(this._moved);
         global.stage.disconnect(this._clicks);
         this._forget();
         this._button.destroy();
-        this._button = this._icon = this._timer = null;
+        this._button = this._icon = null;
+    }
+
+    _monitor(path) {
+        const monitor = Gio.File.new_for_path(path).monitor_directory(Gio.FileMonitorFlags.NONE, null);
+        monitor.connect('changed', (_m, file, _o, type) => {
+            if (type === Gio.FileMonitorEvent.DELETED) {
+                this._monitors.get(file.get_path())?.cancel();
+                this._monitors.delete(file.get_path());
+            }
+            this._update();
+        });
+        this._monitors.set(path, monitor);
     }
 
     _update() {
         let on = false;
-        for (let n = 2; n < 10 && !on; n++) on = GLib.file_test(`${this._run}/seat-${n}/pid`, GLib.FileTest.EXISTS);
+        for (let n = 2; n < 10; n++) {
+            const seat = `${this._run}/seat-${n}`;
+            if (!GLib.file_test(seat, GLib.FileTest.IS_DIR)) continue;
+            if (!this._monitors.has(seat)) this._monitor(seat);
+            on ||= GLib.file_test(`${seat}/pid`, GLib.FileTest.EXISTS);
+        }
         this._icon.icon_name = on ? 'video-joined-displays-symbolic' : 'video-display-symbolic';
     }
 

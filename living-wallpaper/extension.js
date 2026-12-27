@@ -14,6 +14,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const FPS_AC = 20;        // frame rate when plugged in
 const FPS_BATTERY = 0;    // frame rate on battery; 0 = only the photo
 const SPEED = 0.4;        // 1 = original speed, lower = calmer
+const LEAST = 48;         // pixels, smaller gaps between the windows don't count
 const IDLE_SECONDS = 120; // pause after this long without input
 const WALLPAPER = '2026-07-16-17-49-31-52723746397_7c31e112aa_o.jpg';
 // The "Power Saver" power mode always pauses the animation.
@@ -112,6 +113,17 @@ class LivingWallpaperSmoke extends Clutter.ShaderEffect {
         return makeSnippet(SMOKE);
     }
 });
+
+// What is left of a part of the screen beside a window. Not with Mtk.Region: reading its rectangles
+// crashes the shell.
+function without([x1, y1, x2, y2], {x, y, width, height}) {
+    const left = Math.max(x1, x), right = Math.min(x2, x + width);
+    const top = Math.max(y1, y), bottom = Math.min(y2, y + height);
+    if (left >= right || top >= bottom)
+        return [[x1, y1, x2, y2]];
+    return [[x1, y1, x2, top], [x1, bottom, x2, y2], [x1, top, left, bottom], [right, top, x2, bottom]]
+        .filter(([a, b, c, d]) => c > a && d > b);
+}
 
 export default class LivingWallpaper extends Extension {
     enable() {
@@ -232,7 +244,7 @@ export default class LivingWallpaper extends Extension {
         this._clear();
         if (this._isOurWallpaper()) {
             const contents = LAYERS.map(l => this._loadContent(l.file));
-            for (const monitor of Main.layoutManager.monitors) {
+            for (const [index, monitor] of Main.layoutManager.monitors.entries()) {
                 // Same maths as the "zoom" background style: cover and centre.
                 const scale = Math.max(monitor.width / PHOTO_W, monitor.height / PHOTO_H);
                 const left = (monitor.width - PHOTO_W * scale) / 2;
@@ -265,7 +277,7 @@ export default class LivingWallpaper extends Extension {
                         x: monitor.x, y: monitor.y,
                         width: monitor.width, height: monitor.height,
                     }));
-                    const layer = {actor: clip, effect, rect: seen, flame: !!l.flame, seen: true};
+                    const layer = {actor: clip, effect, rect: seen, index, flame: !!l.flame, seen: true};
                     this._layers.push(layer);
                     this._draw(layer);
                 });
@@ -297,9 +309,14 @@ export default class LivingWallpaper extends Extension {
             .filter(w => w && !w.minimized && w.located_on_workspace(workspace))
             .map(w => w.get_frame_rect());
         for (const layer of this._layers) {
-            const region = Mtk.Region.create_rectangle(layer.rect);
-            windows.forEach(r => region.subtract_rectangle(r));
-            layer.seen = !region.is_empty();
+            // What is left behind the top bar, the dock or the tabs above a window is not worth it
+            const [some, rect] = layer.rect.intersect(Main.layoutManager.getWorkAreaForMonitor(layer.index));
+            layer.seen = false;
+            if (!some)
+                continue;
+            const free = windows.reduce((parts, w) => parts.flatMap(part => without(part, w)),
+                [[rect.x, rect.y, rect.x + rect.width, rect.y + rect.height]]);
+            layer.seen = free.some(([x1, y1, x2, y2]) => x2 - x1 >= LEAST && y2 - y1 >= LEAST);
         }
     }
 
@@ -327,8 +344,10 @@ export default class LivingWallpaper extends Extension {
             return;
         this._timer = GLib.timeout_add(GLib.PRIORITY_DEFAULT_IDLE, 1000 / fps, () => {
             this._time += SPEED / fps;
+            this._even = !this._even;
             for (const layer of this._layers) {
-                if (layer.seen)
+                // The smoke is slow and large, so half of the frames are enough for it
+                if (layer.seen && (layer.flame || this._even))
                     this._draw(layer);
             }
             return GLib.SOURCE_CONTINUE;
