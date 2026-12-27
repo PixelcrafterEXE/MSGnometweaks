@@ -101,6 +101,13 @@ export class LockPhotos {
     _showUser() {
         const user = this._dialog._authPrompt?._userWell?.get_child() ??
             this._dialog._promptBox.get_first_child()?._userWell?.get_child();
+        // The shell shows it again with every question, such as the one for the password
+        if (user?._avatar && user._avatar !== this._avatar) {
+            this._avatar = user._avatar;
+            this._avatar.connectObject(
+                'notify::visible', () => this._between && user.hideAvatar(),
+                'destroy', () => (this._avatar = null), this);
+        }
         this._between ? user?.hideAvatar?.() : user?.showAvatar?.();
     }
 
@@ -139,7 +146,10 @@ export class LockPhotos {
 
     _lowerLogin() {
         const {_stack: stack} = this._dialog;
-        stack.translation_y = this._between ? this._login - stack.allocation.y1 : 0;
+        const {y1, y2} = stack.allocation;
+        // Never off the screen, however much the login has to say
+        const lowest = this._dialog.height - (y2 - y1) - SPACE * scaleFactor();
+        stack.translation_y = this._between ? Math.round(Math.min(this._login, lowest)) - y1 : 0;
     }
 
     _stop() {
@@ -161,6 +171,7 @@ export class LockPhotos {
         this._dialog._promptBox.disconnect(this._logins);
         this._dialog._authPrompt?._userWell?.disconnectObject(this);
         this._takeClock(false);
+        this._avatar?.disconnectObject(this);
         this._keepClock();
         this._lowerLogin();
         this._top.destroy();
