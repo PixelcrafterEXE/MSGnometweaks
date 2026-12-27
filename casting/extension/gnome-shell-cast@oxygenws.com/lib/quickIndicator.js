@@ -13,6 +13,7 @@ import { CastVolumeControl } from './volumeControl.js';
 // Volume slider for the active cast device, shown among the Quick Settings
 // volume sliders while casting.
 const CastVolumeSlider = GObject.registerClass(
+    { GTypeName: 'MsgCasting_CastVolumeSlider' },
     class CastVolumeSlider extends QuickSettings.QuickSlider {
         constructor(gicon, onChange) {
             super({ gicon });
@@ -51,6 +52,7 @@ function createToggleIconUpdater(toggle, icons) {
 }
 
 const CastToggle = GObject.registerClass(
+    { GTypeName: 'MsgCasting_CastToggle' },
     class CastToggle extends QuickSettings.QuickMenuToggle {
         constructor(extension, settings, icons, hooks) {
             super({
@@ -95,6 +97,7 @@ const CastToggle = GObject.registerClass(
 );
 
 export const CastQuickIndicator = GObject.registerClass(
+    { GTypeName: 'MsgCasting_CastQuickIndicator' },
     class CastQuickIndicator extends QuickSettings.SystemIndicator {
         constructor(extension, settings) {
             super();

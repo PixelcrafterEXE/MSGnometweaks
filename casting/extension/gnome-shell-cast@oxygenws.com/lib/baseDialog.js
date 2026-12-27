@@ -7,7 +7,9 @@ import St from 'gi://St';
 import * as Dialog from 'resource:///org/gnome/shell/ui/dialog.js';
 import * as ModalDialog from 'resource:///org/gnome/shell/ui/modalDialog.js';
 
+// The original has the same classes. Both can only be loaded in one session with other names here.
 export const BaseDialog = GObject.registerClass(
+    { GTypeName: 'MsgCasting_BaseDialog' },
     class BaseDialog extends ModalDialog.ModalDialog {
         constructor({ title, description, content, contentStyle = 'gsc-setup-command' }) {
             super({ styleClass: 'gsc-setup-dialog' });

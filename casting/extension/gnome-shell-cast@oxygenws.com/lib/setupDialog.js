@@ -10,6 +10,7 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import { BaseDialog } from './baseDialog.js';
 
 export const SetupDialog = GObject.registerClass(
+    { GTypeName: 'MsgCasting_SetupDialog' },
     class SetupDialog extends BaseDialog {
         constructor({ mode, command, currentVersion, requiredVersion, url }) {
             const isUpdate = mode === 'update';

@@ -10,6 +10,7 @@ import { gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.j
 import { BaseDialog } from './baseDialog.js';
 
 export const ErrorDialog = GObject.registerClass(
+    { GTypeName: 'MsgCasting_ErrorDialog' },
     class ErrorDialog extends BaseDialog {
         constructor({ message, version, url }) {
             super({

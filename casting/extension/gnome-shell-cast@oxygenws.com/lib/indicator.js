@@ -17,6 +17,7 @@ function createIconUpdater(icon, icons) {
 }
 
 export const CastPanelIndicator = GObject.registerClass(
+    { GTypeName: 'MsgCasting_CastPanelIndicator' },
     class CastPanelIndicator extends PanelMenu.Button {
         constructor(extension, settings) {
             super(0.5, _('GNOME Shell Cast'));
