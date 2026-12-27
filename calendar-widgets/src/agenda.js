@@ -7,6 +7,7 @@ import St from 'gi://St';
 
 import {formatTime} from 'resource:///org/gnome/shell/misc/dateUtils.js';
 
+import {Details} from './details.js';
 import {Todos} from './todos.js';
 import {Timers, column, isCancelled, label, row} from './util.js';
 
@@ -71,6 +72,7 @@ export class Agenda {
         this._menu = menu;
         this._calendar = menu._calendar;
         this._day = dayOf(this._calendar._selectedDate);
+        this._details = new Details(this.actor, event => this._when(event));
         this._part = column();
         const bar = row({style_class: 'cw-agenda-tabs'});
         bar.layout_manager.homogeneous = true;
@@ -133,7 +135,8 @@ export class Agenda {
             this._later();
             // Events pass while the menu is open
             const tick = () => this._timers.set('tick', 60 * 1000, () => {
-                this._render();
+                if (!this._details.isOpen)
+                    this._render();
                 tick();
             });
             tick();
@@ -161,6 +164,7 @@ export class Agenda {
     closed() {
         this._open = false;
         this._timers.clearAll();
+        this._details?.close(false);
         this._helper.closed();
         this.todos?.closed();
         // A click on a day of the week only shows that day until the menu closes
@@ -311,9 +315,26 @@ export class Agenda {
             style_class: 'cw-event', child: box, can_focus: true, x_expand: true, y_expand: false,
             accessible_name: event.title, opacity: past ? 130 : 255,
         });
-        button.reactive = this._menu._eventsItem._calendarApp !== null;
-        button.connect('clicked', () => this._menu._eventsItem.vfunc_clicked());
+        button.connect('clicked', () => {
+            if (this._menu._eventsItem._calendarApp)
+                this._menu._eventsItem.vfunc_clicked();
+        });
+        this._details.watch(button, event);
         return button;
+    }
+
+    // With the days, for the details
+    _when({start, end, allDay}) {
+        const day = seconds => format(new Date(seconds * 1000), '%a, %b %-d');
+        if (allDay) {
+            // The end is the midnight after the last day
+            const first = day(start), last = day(Math.max(start, end - 1));
+            return first === last ? `${first} · all day` : `${first} – ${last}`;
+        }
+        if (end <= start)
+            return `${day(start)} · ${clock(start)}`;
+        return day(start) === day(end) ? `${day(start)} · ${clock(start)} – ${clock(end)}`
+            : `${day(start)}, ${clock(start)} – ${day(end)}, ${clock(end)}`;
     }
 
     // On the selected day
@@ -364,7 +385,8 @@ export class Agenda {
     }
 
     _weekEvent(event, date) {
-        const box = row({style_class: 'cw-week-event', y_expand: false});
+        const box = row({style_class: 'cw-week-event', y_expand: false, reactive: true, track_hover: true});
+        this._details.watch(box, event);
         box.add_child(new St.Widget({style_class: 'cw-week-bar', style: `background-color: ${event.color};`, y_expand: true}));
         const texts = column();
         const time = label(!event.allDay && event.start >= unix(date) ? clock(event.start) : 'All day', 'cw-week-text cw-dim');
@@ -398,6 +420,7 @@ export class Agenda {
     destroy() {
         this._destroyed = true;
         this._timers.clearAll();
+        this._details?.destroy();
         this._unwatch?.();
         this.todos?.destroy();
         if (this._calendar) {

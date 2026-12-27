@@ -157,10 +157,17 @@ function seconds(time) {
     return time.as_timet_with_zone(time.is_utc() ? null : time.get_timezone() ?? local);
 }
 
+function organizer(component) {
+    const found = property(component, 'ORGANIZER_PROPERTY');
+    const name = found?.get_first_parameter(ICalGLib.ParameterKind.CN_PARAMETER)?.get_cn();
+    return name || (found?.get_organizer() ?? '').replace(/^mailto:/i, '');
+}
+
 async function occurrences(source, from, to) {
     const client = await connect(source, ECal.ClientSourceType.EVENTS);
     client.set_default_timezone(local);
     const color = source.get_extension(EDataServer.SOURCE_EXTENSION_CALENDAR).dup_color();
+    const calendar = source.get_display_name();
     const events = [];
     client.generate_instances_sync(from, to, null, (component, start, end) => {
         if (component.get_status() === ICalGLib.PropertyStatus.CANCELLED)
@@ -177,6 +184,12 @@ async function occurrences(source, from, to) {
             calendarColor: color,
             important: priority >= 1 && priority <= 4,
             categories: categories(component),
+            calendar,
+            notes: (component.get_description() ?? '').slice(0, 3000),
+            url: property(component, 'URL_PROPERTY')?.get_url() ?? '',
+            organizer: organizer(component),
+            guests: component.count_properties(ICalGLib.PropertyKind.ATTENDEE_PROPERTY),
+            repeats: component.count_properties(ICalGLib.PropertyKind.RRULE_PROPERTY) > 0,
         });
         return true;
     });

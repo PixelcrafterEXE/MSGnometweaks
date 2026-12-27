@@ -40,6 +40,11 @@
 .cw-event-content { spacing: 9px; }
 .cw-event-bar { width: 4px; border-radius: 9px; }
 .cw-event-top { spacing: 6px; }
+.cw-details { spacing: 8px; }
+.cw-details-top { spacing: 9px; }
+.cw-details-line { spacing: 8px; }
+.cw-details-link { background-color: rgba(255, 255, 255, 0.12); color: #ffffff; border-radius: 99px; padding: 4px 12px; font-size: 0.9em; }
+.cw-details-link:hover, .cw-details-link:focus { background-color: rgba(255, 255, 255, 0.2); }
 .cw-chip { background-color: rgba(255, 255, 255, 0.15); border-radius: 99px; padding: 0 8px; font-size: 0.8em; }
 .cw-important { color: #ffa348; font-weight: bold; }
 .cw-week { spacing: 2px; }

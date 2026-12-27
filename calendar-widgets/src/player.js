@@ -9,12 +9,11 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 
+import {Drop} from './drop.js';
 import {Timers, call, column, cover, decode, iconButton, isCancelled, label, row, scaleFactor, toContent} from './util.js';
 
 const PATH = '/org/mpris/MediaPlayer2';
 const IFACE = 'org.mpris.MediaPlayer2.Player';
-const FOLD = 200; // milliseconds
-const GAP = 6;
 // The icons of GNOME have none for this
 const ownIcon = name => new Gio.FileIcon({
     file: Gio.File.new_for_uri(import.meta.url).get_parent().resolve_relative_path(`icons/${name}-symbolic.svg`),
@@ -129,103 +128,6 @@ export class Playback {
         this._timers.clearAll();
         this.player.disconnectObject(this);
         Gio.DBus.session.signal_unsubscribe(this._seeked);
-    }
-}
-
-// Floats over what is below a card, or above it when there is more room, so that nothing has to
-// make room for it. It glides to the height of what is in it.
-class Drop {
-    // A joined one looks like a part of the card that unfolds
-    constructor(card, style, joined = false) {
-        this._card = card;
-        this._joined = joined;
-        // Without expand the layer would ignore the place
-        this.actor = column({
-            style_class: style, visible: false, reactive: true, track_hover: true, clip_to_allocation: true,
-            x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.START, y_align: Clutter.ActorAlign.START,
-        });
-    }
-
-    open(least) {
-        // The layer over all columns of the menu
-        const layer = Main.panel.statusArea.dateMenu._messageList.get_parent().get_parent();
-        if (!this.actor.get_parent())
-            layer.add_child(this.actor);
-        layer.set_child_above_sibling(this.actor, null);
-        const [x, y] = this._card.get_transformed_position();
-        const [left, top] = layer.get_transformed_position();
-        const margin = GAP * scaleFactor();
-        const gap = this._joined ? 0 : margin;
-        const below = y - top + this._card.height + gap;
-        const roomBelow = layer.height - below - margin, roomAbove = y - top - gap - margin;
-        this._up = roomBelow < least && roomAbove > roomBelow;
-        this._edge = this._up ? y - top - gap : below;
-        this.room = Math.max(0, this._up ? roomAbove : roomBelow);
-        this.actor.remove_all_transitions();
-        this.actor.set({
-            translation_x: Math.round(x - left), translation_y: Math.round(this._edge),
-            width: this._card.width, height: 0, opacity: this._joined ? 255 : 0,
-        });
-        this._join(this._joined);
-        this.actor.show();
-        this.isOpen = true;
-        this._layer = layer;
-    }
-
-    // One frame around both: the corners between them are square
-    _join(joined) {
-        const names = this._up ? ['cw-lower', 'cw-upper'] : ['cw-upper', 'cw-lower'];
-        [this._card, this.actor].forEach((actor, i) => {
-            ['cw-upper', 'cw-lower'].forEach(name => actor.remove_style_class_name(name));
-            if (joined)
-                actor.add_style_class_name(names[i]);
-        });
-    }
-
-    fit() {
-        if (!this.isOpen)
-            return;
-        const {height, width} = this.actor;
-        this.actor.remove_all_transitions();
-        this.actor.height = -1;
-        const wanted = Math.min(this.actor.get_preferred_height(width)[1], this.room);
-        this.actor.height = height;
-        this._glide(wanted, 255, FOLD);
-    }
-
-    _glide(height, opacity, duration, onComplete = () => {}) {
-        this.actor.ease({
-            height, opacity, duration, translation_y: Math.round(this._up ? this._edge - height : this._edge),
-            mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete,
-        });
-    }
-
-    close(animate = true) {
-        if (!this.isOpen)
-            return;
-        this.isOpen = false;
-        this.actor.remove_all_transitions();
-        this._glide(0, this._joined ? 255 : 0, animate ? FOLD : 0, () => {
-            this.actor.hide();
-            this._join(false);
-        });
-    }
-
-    onOutside(callback) {
-        const id = this._layer.connect('captured-event', (_l, event) => {
-            if (event.type() === Clutter.EventType.BUTTON_PRESS) {
-                const target = global.stage.get_event_actor(event);
-                if (!this.actor.contains(target) && !this._card.contains(target))
-                    callback();
-            }
-            return Clutter.EVENT_PROPAGATE;
-        });
-        return () => this._layer.disconnect(id);
-    }
-
-    destroy() {
-        this.isOpen = false;
-        this.actor.destroy();
     }
 }
 
