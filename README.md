@@ -32,6 +32,7 @@ The installer shows a menu, and says at the end what is left to do, such as logg
 | [`gestures`](touchpad-gestures) | three-finger gestures for windows and the overview | |
 | [`app-hider`](app-hider) | hides applications from the app grid | |
 | [`pinned`](pinned-in-grid/extension.js) | apps in the dock stay in the app grid too | |
+| [`url-search`](url-search/extension.js) | a web address in the search of the overview opens in Firefox, instead of finding programs | |
 | [`calendar`](calendar-widgets) | widgets in the calendar menu: agenda, music, weather map, photos, departures, canteens, home. Lyrics in the top bar, see-through menus | |
 | [`tailscale`](tailscale-vpn/extension.js) | Tailscale as an entry in the VPN menu of the quick settings | once, to allow switching it |
 | [`casting`](casting) | the screen, a window or the sound on Chromecast and DLNA devices | |

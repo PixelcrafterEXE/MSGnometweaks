@@ -18,8 +18,8 @@ HOOK=/etc/pacman.d/hooks/nextcloud-hide-sidebar.hook
 FIREFOX=/usr/lib/firefox
 FIREFOX_FILES=(autoconfig.cfg defaults/pref/autoconfig.js)
 
-PARTS=(files cloud tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar firefox-tabs)
-USER_PARTS=(files tiling corners gestures app-hider pinned calendar tailscale casting zweisitzer wallpaper)
+PARTS=(files cloud tiling corners gestures app-hider pinned url-search calendar tailscale casting zweisitzer wallpaper studip-backup nextcloud-sidebar firefox-tabs)
+USER_PARTS=(files tiling corners gestures app-hider pinned url-search calendar tailscale casting zweisitzer wallpaper)
 declare -A ABOUT=(
     [files]="Files: README panel, folder colors, links, hide, terminal here, cloud mode"
     [cloud]="Connect a Nextcloud: sign in, choose the folders to sync, mount the rest (asks questions)"
@@ -28,6 +28,7 @@ declare -A ABOUT=(
     [gestures]="Touchpad gestures: three fingers switch windows and open the overview"
     [app-hider]="App Hider: hides applications from the app grid"
     [pinned]="Keep the apps of the dock in the app grid too"
+    [url-search]="Web addresses in the search of the overview open in Firefox"
     [calendar]="Widgets in the calendar menu: agenda, music, weather map, photos, departures, canteens, home; lyrics; see-through menus"
     [tailscale]="Tailscale in the VPN menu of the quick settings"
     [casting]="Casting: screen, window or sound to Chromecast and DLNA devices"
@@ -169,6 +170,13 @@ install_pinned() {
     enable_later pinned-in-grid@local
 }
 uninstall_pinned() { run rm -rf "$EXT/pinned-in-grid@local"; }
+
+install_url-search() {
+    run mkdir -p "$EXT/url-search@local" || return 1
+    run cp --remove-destination url-search/{extension.js,address.js,tlds.txt,metadata.json} "$EXT/url-search@local/" || return 1
+    enable_later url-search@local
+}
+uninstall_url-search() { run rm -rf "$EXT/url-search@local"; }
 
 install_calendar() {
     local uuid=calendar-widgets@local

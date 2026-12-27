@@ -1,0 +1,7 @@
+{
+  "uuid": "url-search@local",
+  "name": "MSGnometweaks: Web Addresses in the Search",
+  "description": "A web address in the search of the overview opens in Firefox, instead of finding programs with a similar name.",
+  "shell-version": ["51"],
+  "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
+}
