@@ -6,14 +6,16 @@ import St from 'gi://St';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 
+import {Swipe} from './swipe.js';
 import {Timers, cover, decode, iconButton, isCancelled, scaleFactor, secret, toContent} from './util.js';
 
 const RADIUS = 12;
+const GAP = 12; // between two photos while they are swiped
 const FRESH = 60 * 60 * 1e6;
 const RETRY = [2, 60]; // seconds until the first try after a failure, and at most
 
 export class Photos {
-    // Without its buttons and the link, it is only there to be looked at
+    // plain: without the buttons and the link
     // memory: what the widget knew before the screen was locked
     constructor(settings, http, plain = false, memory = {}) {
         this._settings = settings;
@@ -21,10 +23,12 @@ export class Photos {
         this._memory = memory;
         this._timers = new Timers();
         this._assets = [];
-        this._index = 0;
+        this._index = 0; // of the photo that is wanted
+        this._at = 0; // and of the one that is shown
+        this._near = new Map(); // that one and its neighbours, by their id
         this._fits = true;
         this.actor = new St.Widget({
-            style_class: 'cw-photo', layout_manager: new Clutter.BinLayout(), reactive: !plain, track_hover: !plain,
+            style_class: 'cw-photo', layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: !plain,
             x_expand: true, y_expand: true, visible: false,
         });
         // Each picture lies in the middle, also while the frame changes its height. The frame must not
@@ -51,19 +55,26 @@ export class Photos {
             return button;
         });
         this.actor.connect('notify::hover', () => this._showArrows());
+        this._swipe = new Swipe(this.actor, {
+            onBegin: () => this._beginSwipe(),
+            onUpdate: progress => this._moveSwipe(progress),
+            onEnd: (duration, progress) => this._endSwipe(duration, progress),
+        });
         this.actor.connect('notify::allocation', () => this._resized());
         this._settingIds = ['immich-url', 'immich-album', 'secrets-changed'].map(key =>
             settings.connect(`changed::${key}`, () => {
                 this._listed = null;
                 this._key = null;
                 delete memory.pixbuf;
+                this._near.clear();
                 if (this._isOpen)
                     this.opened();
             }));
         if (memory.pixbuf) {
             this._assets = memory.assets;
             this._listed = memory.listed;
-            this._index = memory.index;
+            this._index = this._at = memory.index;
+            this._near.set(this._assets[this._at], Promise.resolve(memory.pixbuf));
             this._shown = true;
             this._add(memory.pixbuf);
             this.ready = true;
@@ -160,6 +171,7 @@ export class Photos {
             this._assets = assets;
             this._listed = GLib.get_monotonic_time();
             this._index = 0;
+            this._near.clear();
             this._shown = false;
         }
         if (!this._assets.length) {
@@ -190,6 +202,7 @@ export class Photos {
     }
 
     _go(by) {
+        this._settle();
         const index = (this._index + by + this._assets.length) % this._assets.length;
         this._show(index).catch(e => {
             if (isCancelled(e) || this._destroyed)
@@ -199,21 +212,137 @@ export class Photos {
         });
     }
 
+    // Cropped and turned as in Immich, which else sends the original
+    _load(index) {
+        const id = this._assets[index];
+        if (!this._near.has(id)) {
+            const picture = this._http.bytes(`${this._url}/api/assets/${id}/thumbnail?size=preview&edited=true`,
+                {headers: {'x-api-key': this._key}}).then(decode);
+            this._near.set(id, picture);
+            picture.catch(() => this._near.get(id) === picture && this._near.delete(id));
+        }
+        return this._near.get(id);
+    }
+
+    _beside(by) {
+        return (this._at + by + this._assets.length) % this._assets.length;
+    }
+
     async _show(index) {
         this._index = index;
         this._timers.clear('next');
-        // Cropped and turned as in Immich, which else sends the original
-        const bytes = await this._http.bytes(`${this._url}/api/assets/${this._assets[index]}/thumbnail?size=preview&edited=true`,
-            {headers: {'x-api-key': this._key}});
-        if (this._destroyed || index !== this._index)
+        this._settle();
+        const run = this._run = {};
+        const pixbuf = await this._load(index);
+        if (this._destroyed || run !== this._run)
             return;
-        const pixbuf = await decode(bytes);
-        if (this._destroyed || index !== this._index)
-            return;
-        this._shown = true;
-        Object.assign(this._memory, {pixbuf, index, assets: this._assets, listed: this._listed});
         this._add(pixbuf);
+        this._arrived(index, pixbuf);
+    }
+
+    _arrived(index, pixbuf) {
+        this._shown = true;
+        this._index = this._at = index;
+        Object.assign(this._memory, {pixbuf, index, assets: this._assets, listed: this._listed});
+        const near = [-1, 0, 1].map(by => this._assets[this._beside(by)]);
+        [...this._near.keys()].filter(id => !near.includes(id)).forEach(id => this._near.delete(id));
+        // Comes next anyway, and is there for a swipe
+        if (this._isOpen && this._assets.length > 1)
+            this._load(this._beside(1)).catch(() => {});
         this._schedule();
+    }
+
+    // The photos follow the finger. Returns how far it is to the next one.
+    _beginSwipe() {
+        if (!this._shown || this._assets.length < 2 || !this._pictures.get_n_children())
+            return 0;
+        this._settle();
+        this._timers.clear('next');
+        // One that was about to come would replace those under the finger
+        this._run = null;
+        this._index = this._at;
+        this._still(this._pictures.get_last_child());
+        this._swiped = {current: this._pictures.get_last_child(), side: 0, next: null, progress: 0};
+        return this._pictures.width + GAP;
+    }
+
+    // Without what is still fading
+    _still(picture) {
+        picture.remove_transition('opacity');
+        picture.opacity = 255;
+        this._pictures.get_children().filter(p => p !== picture).forEach(p => p.destroy());
+    }
+
+    _moveSwipe(progress) {
+        const swiped = this._swiped;
+        if (!swiped)
+            return;
+        swiped.progress = progress;
+        const side = Math.sign(progress);
+        if (side && side !== swiped.side) {
+            swiped.side = side;
+            swiped.next?.destroy();
+            swiped.next = swiped.pixbuf = null;
+            this._load(this._beside(side)).then(pixbuf => {
+                if (this._destroyed || swiped !== this._swiped || side !== swiped.side || swiped.next)
+                    return;
+                swiped.pixbuf = pixbuf;
+                swiped.next = this._picture(pixbuf);
+                this._pictures.add_child(swiped.next);
+                this._placeSwipe();
+            }).catch(e => isCancelled(e) || console.warn(`[calendar-widgets] Immich: ${e.message}`));
+        }
+        this._placeSwipe();
+    }
+
+    _placeSwipe() {
+        const {current, next, side, progress, ending} = this._swiped;
+        const page = this._pictures.width + GAP;
+        if (ending) {
+            // It came while the one before was gliding away
+            if (next)
+                next.translation_x = (side - ending.progress) * page;
+            return;
+        }
+        current.translation_x = -progress * page;
+        if (next)
+            next.translation_x = (side - progress) * page;
+    }
+
+    _endSwipe(duration, progress) {
+        const swiped = this._swiped;
+        if (!swiped)
+            return;
+        const page = this._pictures.width + GAP;
+        const how = {duration, mode: Clutter.AnimationMode.EASE_OUT_CUBIC};
+        swiped.ending = {progress};
+        swiped.next?.ease({translation_x: (swiped.side - progress) * page, ...how});
+        swiped.current.ease({translation_x: -progress * page, ...how, onStopped: () => this._settle(swiped)});
+    }
+
+    // Ends a swipe, wherever it is
+    _settle(swiped = this._swiped) {
+        if (!swiped || swiped !== this._swiped || this._destroyed)
+            return;
+        this._swiped = null;
+        const {current, next, pixbuf, ending} = swiped;
+        const by = ending?.progress ?? 0;
+        const [stays, goes] = by && next ? [next, current] : [current, next];
+        stays.remove_transition('translation-x');
+        stays.translation_x = by && !next ? -by * (this._pictures.width + GAP) : 0;
+        goes?.destroy();
+        if (!by) {
+            this._schedule();
+            return;
+        }
+        const index = this._beside(by);
+        if (!next) {
+            this._go(by); // not loaded yet, so it fades in when it is
+            return;
+        }
+        this._arrived(index, pixbuf);
+        this._shape = pixbuf.get_height() / pixbuf.get_width();
+        this.onReady?.();
     }
 
     _schedule() {
@@ -269,13 +398,19 @@ export class Photos {
         picture.content = toContent(cover(picture._pixbuf, width, height), RADIUS * scaleFactor());
     }
 
-    // Fades a new photo in over the one before
-    _add(pixbuf) {
-        const picture = new St.Widget({opacity: 0});
+    _picture(pixbuf) {
+        const picture = new St.Widget();
         picture.set_pivot_point(0.5, 0.5);
         picture._pixbuf = pixbuf;
-        this._shape = pixbuf.get_height() / pixbuf.get_width();
         this._fill(picture, ...this.actor.allocation.get_size());
+        return picture;
+    }
+
+    // Fades a new photo in over the one before
+    _add(pixbuf) {
+        const picture = this._picture(pixbuf);
+        picture.opacity = 0;
+        this._shape = pixbuf.get_height() / pixbuf.get_width();
         this._pictures.add_child(picture);
         this.onReady?.();
         picture.ease({
@@ -290,7 +425,7 @@ export class Photos {
     _open() {
         if (!this._assets.length)
             return;
-        Gio.AppInfo.launch_default_for_uri(`${this._url}/photos/${this._assets[this._index]}`,
+        Gio.AppInfo.launch_default_for_uri(`${this._url}/photos/${this._assets[this._at]}`,
             global.create_app_launch_context(0, -1));
         Main.panel.closeCalendar();
     }
@@ -298,6 +433,7 @@ export class Photos {
     destroy() {
         this._destroyed = true;
         this._timers.clearAll();
+        this._swipe.destroy();
         this._settingIds.forEach(id => this._settings.disconnect(id));
         this.actor.destroy();
     }
