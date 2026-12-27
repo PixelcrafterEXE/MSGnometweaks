@@ -12,7 +12,8 @@ const RADIUS = 12;
 const FRESH = 60 * 60 * 1e6;
 
 export class Photos {
-    constructor(settings, http) {
+    // Without its buttons and the link, it is only there to be looked at
+    constructor(settings, http, plain = false) {
         this._settings = settings;
         this._http = http;
         this._timers = new Timers();
@@ -20,16 +21,25 @@ export class Photos {
         this._index = 0;
         this._fits = true;
         this.actor = new St.Widget({
-            style_class: 'cw-photo', layout_manager: new Clutter.BinLayout(), reactive: true, track_hover: true,
+            style_class: 'cw-photo', layout_manager: new Clutter.BinLayout(), reactive: !plain, track_hover: !plain,
             x_expand: true, y_expand: true, visible: false,
         });
-        this._pictures = new St.Widget({layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: true});
-        const open = new St.Button({x_expand: true, y_expand: true, child: this._pictures, accessible_name: 'Open the photo in Immich'});
-        open.connect('clicked', () => this._open());
-        this.actor.add_child(open);
+        // Each picture lies in the middle, also while the frame changes its height. The frame must not
+        // take its size from them.
+        this._pictures = new St.Widget({
+            layout_manager: new Clutter.FixedLayout(), clip_to_allocation: true, x_expand: true, y_expand: true,
+            min_width: 0, natural_width: 0, min_height: 0, natural_height: 0,
+        });
+        if (plain) {
+            this.actor.add_child(this._pictures);
+        } else {
+            const open = new St.Button({x_expand: true, y_expand: true, child: this._pictures, accessible_name: 'Open the photo in Immich'});
+            open.connect('clicked', () => this._open());
+            this.actor.add_child(open);
+        }
 
-        this._arrows = [['go-previous-symbolic', 'Previous photo', -1, Clutter.ActorAlign.START],
-            ['go-next-symbolic', 'Next photo', 1, Clutter.ActorAlign.END]].map(([icon, name, by, align]) => {
+        this._arrows = (plain ? [] : [['go-previous-symbolic', 'Previous photo', -1, Clutter.ActorAlign.START],
+            ['go-next-symbolic', 'Next photo', 1, Clutter.ActorAlign.END]]).map(([icon, name, by, align]) => {
             const button = iconButton(icon, name, 'cw-photo-arrow', () => this._go(by));
             button.set({x_align: align, y_align: Clutter.ActorAlign.CENTER, x_expand: true, y_expand: true, opacity: 0});
             button.connect('key-focus-in', () => this._showArrows());
@@ -59,6 +69,11 @@ export class Photos {
         this._ready = ready;
         this.actor.visible = ready && this._fits;
         this.onReady?.();
+    }
+
+    // Height by width of the picture that is shown
+    get shape() {
+        return this._shape ?? 1;
     }
 
     get fits() {
@@ -178,23 +193,60 @@ export class Photos {
     // Cuts the pictures anew while the new size is laid out. Even a frame later, the old ones would
     // be seen stretched.
     _resized() {
-        this._pictures.get_children().forEach(picture => this._fill(picture));
+        // The picture has the final size before the frame around it does
+        const picture = this._pictures.get_last_child();
+        if (picture && !this.actor.get_transition('height')) {
+            this._fill(picture, ...this.actor.allocation.get_size());
+            picture.y = 0;
+        }
     }
 
-    _fill(picture) {
-        const [width, height] = this.actor.allocation.get_size().map(Math.round);
+    // With the next picture, the height may change
+    resize(width, height) {
+        if (this._height === height)
+            return;
+        this._height = height;
+        this.actor.y_expand = false;
+        this.actor.remove_transition('height');
+        if (!this.actor.mapped || !this.actor.has_allocation()) {
+            this.actor.height = height;
+            return;
+        }
+        const now = this.actor.height;
+        const how = {duration: 250, mode: Clutter.AnimationMode.EASE_OUT_QUAD};
+        const next = this._pictures.get_last_child();
+        this._pictures.get_children().forEach(picture => {
+            if (picture === next) {
+                this._fill(picture, width, height);
+                picture.y = (now - height) / 2;
+            }
+            // Those that fade grow with the frame, or it would be empty around them
+            const scale = picture === next ? 1 : Math.max(1, height / picture.height * 1.01);
+            picture.ease({y: (height - picture.height) / 2, scale_x: scale, scale_y: scale, ...how});
+        });
+        this.actor.ease({
+            height, ...how, onComplete: () => this._resized(),
+        });
+    }
+
+    _fill(picture, ...size) {
+        const [width, height] = size.map(Math.round);
         if (width < 1 || height < 1 || picture._size === `${width}x${height}`)
             return;
         picture._size = `${width}x${height}`;
+        picture.set_size(width, height);
         picture.content = toContent(cover(picture._pixbuf, width, height), RADIUS * scaleFactor());
     }
 
     // Fades a new photo in over the one before
     _add(pixbuf) {
-        const picture = new St.Widget({x_expand: true, y_expand: true, opacity: 0});
+        const picture = new St.Widget({opacity: 0});
+        picture.set_pivot_point(0.5, 0.5);
         picture._pixbuf = pixbuf;
-        this._fill(picture);
+        this._shape = pixbuf.get_height() / pixbuf.get_width();
+        this._fill(picture, ...this.actor.allocation.get_size());
         this._pictures.add_child(picture);
+        this.onReady?.();
         picture.ease({
             opacity: 255, duration: 500, mode: Clutter.AnimationMode.EASE_IN_OUT_QUAD,
             onComplete: () => {

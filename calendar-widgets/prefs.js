@@ -8,7 +8,7 @@ import Soup from 'gi://Soup?version=3.0';
 
 import {ExtensionPreferences} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-import {cardsGroup} from './prefs-home.js';
+import {cardsGroup, networkGroup} from './prefs-home.js';
 import {layoutPage} from './prefs-layout.js';
 import {mapGroup} from './prefs-map.js';
 import {playersPage} from './prefs-players.js';
@@ -374,6 +374,7 @@ export default class CalendarWidgetsPreferences extends ExtensionPreferences {
             },
         });
         this._spin(show, 'slideshow-seconds', 'Seconds for each photo', 1);
+        this._switch(show, 'lock-screen-photos', 'Also on the lock screen', 'Everyone who can see the screen then sees the photos');
         page.add(show);
         return page;
     }
@@ -400,6 +401,7 @@ export default class CalendarWidgetsPreferences extends ExtensionPreferences {
             },
         });
         const cards = cardsGroup(this._settings);
+        page.add(networkGroup(this._settings));
         page.add(cards.group);
         page.add(rooms);
         return page;

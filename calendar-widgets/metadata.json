@@ -3,6 +3,7 @@
   "name": "MSGnometweaks: Calendar Widgets",
   "description": "Widgets in the calendar menu: to-dos, music, weather with a rain map, photos from Immich and Home Assistant. Lyrics in the top bar.",
   "shell-version": ["51"],
+  "session-modes": ["user", "unlock-dialog"],
   "settings-schema": "org.gnome.shell.extensions.calendar-widgets",
   "url": "https://github.com/PixelcrafterEXE/MSGnometweaks"
 }

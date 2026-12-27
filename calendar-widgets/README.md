@@ -8,12 +8,12 @@ Widgets around the calendar of GNOME, lyrics in the top bar, and see-through men
 - **Lyrics** that run through the left of the top bar in time with the song, for the [Octo](https://github.com/winters27/octo-player) player and Spotify. A button beside the song turns them on and off. Click them to see all lines and the controls of the player; a click on a line goes there.
 - **Weather**. Point at it, and it unfolds a live map with rain, planes, buses and S-Bahn trains.
   The place comes from the location service of GNOME (Settings → Privacy & Security → Location), or choose a town.
-- **Photos** of an [Immich](https://immich.app) album.
+- **Photos** of an [Immich](https://immich.app) album, on the lock screen too if you like.
 - **Departures** of the stations around you, or of those that you choose. Without stations nearby there is no card.
 - **Canteens** of [OpenMensa](https://openmensa.org), with a filter for the dishes.
-- **Home Assistant**: cards of your dashboards, which you fetch and choose in the preferences, and devices of your rooms. The auto-entities card and the cover wall of Music Assistant work too, other cards that have code of their own only in Home Assistant itself. They show changes at once, over the live connection of Home Assistant.
+- **Home Assistant**: cards of your dashboards, which you fetch and choose in the preferences, and devices of your rooms. It can hide outside of your home network. The auto-entities card and the cover wall of Music Assistant work too, other cards that have code of their own only in Home Assistant itself. They show changes at once, over the live connection of Home Assistant.
 
-The columns and the order can be changed in the preferences, under Layout. By default, photo and weather sit below the notifications, and the photo hides rather than being cropped to a thin strip. Without notifications their pane goes away, and the menu gets narrower.
+The columns and the order can be changed in the preferences, under Layout. Widgets can also move to emptier columns by themselves, so that the menu stays low. By default, photo and weather sit below the notifications, and the photo hides rather than being cropped to a thin strip. Without notifications their pane goes away, and the menu gets narrower.
 
 ```sh
 ./install.sh calendar                             # install, or update without a logout
@@ -39,7 +39,8 @@ Keys and passwords are kept in the keyring of GNOME, and are only sent to the se
 |---|---|
 | GeoClue, the location service of the system | nothing from here, but it may send Wi-Fi networks nearby to its own provider to find the place |
 | [Open-Meteo](https://open-meteo.com) | the place of the weather |
-| [DWD](https://www.dwd.de) or [RainViewer](https://www.rainviewer.com), [OpenStreetMap](https://www.openstreetmap.org/copyright), [adsb.lol](https://adsb.lol) | the area of the map. The rain is loaded every 10 minutes while you are at the computer, the planes every 5 minutes, to show where they were |
+| [Bright Sky](https://brightsky.dev), [DWD](https://www.dwd.de) or [RainViewer](https://www.rainviewer.com), [OpenStreetMap](https://www.openstreetmap.org/copyright), [adsb.lol](https://adsb.lol) | the area of the map. The rain is loaded every 10 minutes while you are at the computer, the planes every 5 minutes, to show where they were |
+| [Material Design Icons](https://pictogrammers.com/library/mdi/) at jsDelivr | the names of the icons of your devices in Home Assistant, once each |
 | [Transitous](https://transitous.org) | that area too, and your place or stations for the departures |
 | [OpenMensa](https://openmensa.org) | the canteens that you choose |
 | [LRCLIB](https://lrclib.net) | title, artist and album of the songs in Octo and Spotify |

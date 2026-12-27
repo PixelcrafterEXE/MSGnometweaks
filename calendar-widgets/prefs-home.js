@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Gtk from 'gi://Gtk';
 
 import {HomeLink} from './homelink.js';
+import {toMasks} from './network.js';
 import {autoCard} from './prefs-auto.js';
 
 const STACKS = ['vertical-stack', 'horizontal-stack', 'grid', 'conditional'];
@@ -67,6 +68,27 @@ function wallCard(card) {
         manual: (card.manual_items ?? []).map(i => typeof i === 'string' ? {uri: i} : {uri: i?.uri, name: text(i?.label), image: text(i?.image)}).filter(i => i.uri),
         enqueue: card.enqueue ?? 'play', shuffle: !!card.shuffle,
     };
+}
+
+export function networkGroup(settings) {
+    const group = new Adw.PreferencesGroup({
+        title: 'Only at home', description: 'Hides the widget outside of a network, such as 192.168.1.0/24. A VPN to it doesn’t count.',
+    });
+    const entry = new Adw.EntryRow({
+        title: 'Network (empty: shown everywhere)', show_apply_button: true, text: settings.get_string('home-network'),
+    });
+    entry.connect('changed', () => entry.remove_css_class('error'));
+    entry.connect('apply', () => {
+        try {
+            // Written the way it is understood
+            entry.text = toMasks(entry.text).map(m => m.to_string()).join(', ');
+            settings.set_string('home-network', entry.text);
+        } catch {
+            entry.add_css_class('error');
+        }
+    });
+    group.add(entry);
+    return group;
 }
 
 export function cardsGroup(settings) {

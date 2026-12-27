@@ -8,7 +8,7 @@ version="v$(date +%Y%m%d%H%M%S%N)"
 
 mkdir -p "$target/live/$version" "$target/schemas"
 cp -r src/*.js src/icons "$target/live/$version/"
-cp --remove-destination src/homelink.js extension.js prefs*.js metadata.json stylesheet.css "$target/"
+cp --remove-destination src/homelink.js src/network.js extension.js prefs*.js metadata.json stylesheet.css "$target/"
 cp --remove-destination schemas/*.xml "$target/schemas/"
 glib-compile-schemas --strict "$target/schemas"
 printf '%s\n' "$version" >"$target/live/current.new"

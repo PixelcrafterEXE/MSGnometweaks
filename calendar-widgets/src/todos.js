@@ -66,7 +66,9 @@ export class Todos {
         if (this._destroyed)
             return;
         this.actor.visible = lists > 0;
-        const sorted = todos.sort((a, b) =>
+        // Those of later days come up when their day has come
+        const today = GLib.DateTime.new_now_local().format('%Y-%m-%d');
+        const sorted = todos.filter(t => !t.due || t.due <= today).sort((a, b) =>
             (a.due ?? '9').localeCompare(b.due ?? '9') || a.title.localeCompare(b.title));
         this._list.destroy_all_children();
         sorted.forEach(todo => this._list.add_child(this._row(todo)));

@@ -128,6 +128,8 @@
 .cw-device:insensitive { color: rgba(255, 255, 255, 0.6); }
 .cw-empty { background-color: transparent; }
 .cw-device-content { spacing: 8px; }
+.cw-device-tight { padding: 5px 4px; }
+.cw-device-small { spacing: 3px; }
 
 .cw-departures { spacing: 4px; }
 .cw-departures-list { spacing: 6px; }

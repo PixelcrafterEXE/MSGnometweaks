@@ -1,6 +1,7 @@
 // Where the widgets are in the menu
 import Adw from 'gi://Adw';
 import Gdk from 'gi://Gdk';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Gtk from 'gi://Gtk';
@@ -18,6 +19,14 @@ const COLUMNS = [
 export function layoutPage(settings) {
     const page = new Adw.PreferencesPage({title: 'Layout', icon_name: 'view-dual-symbolic'});
     const groups = COLUMNS.map(([title, description]) => new Adw.PreferencesGroup({title, description}));
+    const fill = new Adw.PreferencesGroup();
+    const even = new Adw.SwitchRow({
+        title: 'Fill the columns evenly',
+        subtitle: 'Widgets of the fullest column move into the emptiest one when that makes the menu lower. Those below are their usual places. Events and to-dos stay.',
+    });
+    settings.bind('balance-columns', even, 'active', Gio.SettingsBindFlags.DEFAULT);
+    fill.add(even);
+    page.add(fill);
     groups.forEach(g => page.add(g));
     let rows = [];
 

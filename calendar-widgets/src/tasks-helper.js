@@ -9,12 +9,15 @@ import GioUnix from 'gi://GioUnix';
 import GLib from 'gi://GLib';
 import ICalGLib from 'gi://ICalGLib';
 
+const FRESH = 5 * 60 * 1000; // milliseconds until the servers are asked again
+const LOOKS = [1000, 4000, 10000]; // after that, as what is new comes in later
 const PATIENCE = 700; // milliseconds that an answer waits for slow lists
 const DO_NOT_WAIT = 0xffffffff; // for the server, GNOME has a copy of the lists
 
 const registry = EDataServer.SourceRegistry.new_sync(null);
 const clients = new Map();
 const todos = new Map();
+const asked = new Map(); // when each list was last loaded from its server
 const announced = new Set(); // slow lists, each is only announced once
 
 const local = ECal.util_get_system_timezone() ?? ICalGLib.Timezone.get_utc_timezone();
@@ -54,8 +57,7 @@ function connect(source, type = ECal.ClientSourceType.TASKS) {
     return clients.get(uid);
 }
 
-async function open(source) {
-    const client = await connect(source);
+function openTodos(client) {
     return new Promise((resolve, reject) => {
         client.get_object_list_as_comps('(not (is-completed?))', null, (_o, result) => {
             try {
@@ -65,6 +67,39 @@ async function open(source) {
             }
         });
     });
+}
+
+// GNOME doesn't load all lists by itself. Those of Google can stay empty until someone asks.
+async function renew(uid, client, components) {
+    if (Date.now() - (asked.get(uid) ?? 0) < FRESH || !client.check_refresh_supported())
+        return;
+    asked.set(uid, Date.now());
+    const text = list => list.map(c => c.as_ical_string()).sort().join();
+    let before = text(components);
+    await new Promise((resolve, reject) => client.refresh(null, (_o, result) => {
+        try {
+            resolve(client.refresh_finish(result));
+        } catch (e) {
+            reject(e);
+        }
+    }));
+    for (const wait of LOOKS) {
+        await later(wait);
+        const now = text((await openTodos(client)).components);
+        if (now !== before)
+            print(JSON.stringify({changed: 'todos'}));
+        before = now;
+    }
+}
+
+async function open(source) {
+    const client = await connect(source);
+    const opened = await openTodos(client);
+    renew(source.get_uid(), client, opened.components).catch(e => {
+        asked.delete(source.get_uid());
+        printerr(`todos can't be loaded: ${e.message}`);
+    });
+    return opened;
 }
 
 function dueDate(component) {

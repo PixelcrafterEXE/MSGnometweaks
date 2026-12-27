@@ -1,21 +1,25 @@
 // Cards of the dashboards of Home Assistant and devices of its rooms, as chosen in the preferences
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
 import {Slider} from 'resource:///org/gnome/shell/ui/slider.js';
 
+import {HomeIcons} from './homeicons.js';
 import {HomeLink, Refused} from './homelink.js';
+import {inNetworks} from './network.js';
 import {Timers, column, cover, decode, iconButton, label, row, scaleFactor, secret, toContent} from './util.js';
 
 const LINGER = 60 * 1000; // milliseconds that the connection stays after the menu has closed
 const AGAIN = [2, 5, 15, 60]; // seconds until another try
 const PATIENCE = 5000;
 const COLUMNS = 2;
+const LIST_COLUMNS = 3; // of the small tiles in an automatic list
 const ART = 44; // pixels
 const TOGGLES = ['light', 'switch', 'input_boolean', 'fan', 'cover', 'lock', 'media_player', 'climate', 'automation', 'humidifier', 'siren', 'select', 'input_select'];
-const MOST = 10; // rows of an automatic list
+const MOST = 12; // devices of an automatic list
 const TAB_STEP = 70; // pixels for a step of the wheel
 const WALL_FRESH = 5 * 60 * 1e6; // microseconds
 const MANY = 500; // of the library, to find those that were pinned
@@ -64,6 +68,7 @@ export class Home {
         this._pending = new Map(); // what a click should lead to, until the device tells
         this._notes = new Map();
         this._covers = new Map(); // of the cover walls
+        this._icons = new HomeIcons(this._http);
         this._found = new Map(); // of the automatic lists: template → devices
         this._timers = new Timers();
         this._states = new Map();
@@ -83,7 +88,9 @@ export class Home {
         this.actor.add_child(this._tabsView);
         this._grid = column({style_class: 'cw-devices'});
         this.actor.add_child(this._grid);
-        this._settingIds = ['home-url', 'home-pages', 'home-rooms', 'secrets-changed'].map(key =>
+        // Not while a layout is going on
+        this._grid.connect('notify::width', () => this._timers.set('level', 30, () => this._level()));
+        this._settingIds = ['home-url', 'home-network', 'home-pages', 'home-rooms', 'secrets-changed'].map(key =>
             settings.connect(`changed::${key}`, () => {
                 this._drop();
                 this._refused = false;
@@ -91,6 +98,12 @@ export class Home {
                 // Several devices are chosen one after another
                 this._timers.set('connect', 1000, () => this._connect());
             }));
+        this._network = Gio.NetworkMonitor.get_default();
+        // It takes a moment until there is an address
+        this._networkId = this._network.connect('network-changed', () => {
+            if (this._settings.get_string('home-network'))
+                this._timers.set('network', 2000, () => this._connect());
+        });
         this._build();
         // So that the first opened menu has the states already
         this._connect();
@@ -124,6 +137,7 @@ export class Home {
             return tab;
         });
         this._usables = null;
+        this._makePages();
         this._select(Math.min(this._room ?? 0, Math.max(0, this._rooms.length - 1)));
     }
 
@@ -146,6 +160,7 @@ export class Home {
         this._buttons.forEach((tab, i) => (tab.visible = this._rooms[i].cards.some(c => this._usable(c))));
         const shown = this._buttons.filter(tab => tab.visible);
         this._tabsView.visible = shown.length > 1;
+        this._makePages();
         this._select(this._buttons[this._room]?.visible ? this._room : Math.max(0, this._buttons.indexOf(shown[0])));
         return true;
     }
@@ -184,14 +199,26 @@ export class Home {
                 duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
             });
         }
+        this._pages.forEach(({page}, i) => (page.visible = i === index));
+        this._update();
+    }
+
+    // All of them are there from the start, so that changing between them loads nothing again
+    _makePages() {
         this._grid.destroy_all_children();
+        this._pages = this._rooms.map(room => this._makePage(room));
+        this._pages.forEach(({page}) => this._grid.add_child(page));
+    }
+
+    _makePage(room) {
+        const page = column({style_class: 'cw-devices', visible: false});
         const tiles = [];
         const flush = () => {
-            this._tiles(this._grid, tiles);
+            this._tiles(page, tiles);
             tiles.length = 0;
         };
         this._shown = [];
-        for (const card of (this._rooms[index]?.cards ?? []).filter(c => this._usable(c))) {
+        for (const card of (room.cards).filter(c => this._usable(c))) {
             if (card.kind === 'tile') {
                 tiles.push(this._device(card.entity, card.name, card.brightness));
                 continue;
@@ -200,20 +227,40 @@ export class Home {
                 auto: () => this._auto(card), wall: () => this._wall(card)}[card.kind];
             if (make) {
                 flush();
-                this._grid.add_child(make());
+                page.add_child(make());
             }
         }
         flush();
-        this._update();
+        return {page, shown: this._shown};
     }
 
-    _tiles(box, tiles) {
-        for (let i = 0; i < tiles.length; i += COLUMNS) {
+    // Every page has the height of the tallest, or all other widgets would move with each change
+    _level() {
+        if (this._destroyed || !this._grid.get_stage())
+            return;
+        const width = this._grid.has_allocation() ? this._grid.width : -1;
+        // Pages that were never shown don't have their spacing yet
+        const style = actor => {
+            actor.ensure_style?.();
+            actor.get_children().forEach(style);
+        };
+        this._pages.filter(({page}) => !page.mapped).forEach(({page}) => style(page));
+        this._pages.forEach(({shown}) => shown.forEach(({reserve}) => reserve?.(width)));
+        const height = Math.max(0, ...this._pages.filter((_p, i) => this._buttons[i].visible).map(({page}) => page.get_preferred_height(width)[1]));
+        if (height !== this._height) {
+            this._height = height;
+            // Not only the least height: the shell stops when that is above the natural one
+            this._grid.height = height || -1;
+        }
+    }
+
+    _tiles(box, tiles, columns = COLUMNS) {
+        for (let i = 0; i < tiles.length; i += columns) {
             const line = row({style_class: 'cw-device-row'});
             line.layout_manager.homogeneous = true;
-            tiles.slice(i, i + COLUMNS).forEach(tile => line.add_child(tile));
-            // The last one alone is as wide as the others
-            if (tiles.length % COLUMNS && tiles.length > 1 && i + COLUMNS > tiles.length)
+            tiles.slice(i, i + columns).forEach(tile => line.add_child(tile));
+            // The last ones are as wide as the others
+            for (let gap = tiles.length; i > 0 && gap < i + columns; gap++)
                 line.add_child(new St.Widget({x_expand: true}));
             box.add_child(line);
         }
@@ -265,15 +312,31 @@ export class Home {
         return slider;
     }
 
-    _device(id, own = '', brightness = false) {
+    _device(id, own = '', brightness = false, small = false) {
         const [domain] = id.split('.');
-        const content = row({style_class: 'cw-device-content'});
-        content.add_child(new St.Icon({
-            icon_name: ICONS[domain] ?? 'media-playback-start-symbolic', icon_size: 16, y_align: Clutter.ActorAlign.CENTER,
-        }));
-        const [texts, name, state] = this._texts('cw-bold cw-small', 'cw-smaller');
+        const content = small ? column({style_class: 'cw-device-small'}) : row({style_class: 'cw-device-content'});
+        const icon = new St.Icon({
+            icon_name: ICONS[domain] ?? 'media-playback-start-symbolic', icon_size: 16,
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER,
+        });
+        content.add_child(icon);
+        let gone = false;
+        icon.connect('destroy', () => (gone = true));
+        let wanted = null;
+        const showIcon = name => {
+            if (name === wanted)
+                return;
+            wanted = name;
+            this._icons.get(name).then(own => {
+                if (!gone && own && name === wanted)
+                    icon.gicon = own;
+            }).catch(logError);
+        };
+        const [texts, name, state] = this._texts(small ? 'cw-bold cw-smaller' : 'cw-bold cw-small', 'cw-smaller');
+        if (small)
+            [name, state].forEach(l => (l.x_align = Clutter.ActorAlign.CENTER));
         content.add_child(texts);
-        const button = new St.Button({style_class: 'cw-device', child: content, can_focus: true, x_expand: true});
+        const button = new St.Button({style_class: small ? 'cw-device cw-device-tight' : 'cw-device', child: content, can_focus: true, x_expand: true});
         button.connect('clicked', () => this._activate(id));
         const slider = brightness ? this._slider(id, 'Brightness', value =>
             this._run(id, 'light', 'turn_on', {brightness_pct: Math.max(1, Math.round(value * 100))})) : null;
@@ -282,19 +345,25 @@ export class Home {
         const acts = TOGGLES.includes(domain) || RUN_ONLY.includes(domain);
         this._shown.push({id, state, update: known => {
             name.text = this._name(id, own);
-            const gone = !known || known.state === 'unavailable';
+            showIcon(known?.attributes.icon);
+            const lost = !known || known.state === 'unavailable';
             const now = this._pending.get(id)?.to ?? known?.state ?? '';
-            const on = !gone && acts && ON.includes(now) && !RUN_ONLY.includes(domain);
+            const on = !lost && acts && ON.includes(now) && !RUN_ONLY.includes(domain);
             const song = domain === 'media_player' && now === 'playing' ? known.attributes.media_title : null;
             const level = known?.attributes.brightness;
-            state.text = this._notes.get(id) ?? (gone ? 'Unavailable' : RUN_ONLY.includes(domain) ? 'Activate'
+            state.text = this._notes.get(id) ?? (lost ? 'Unavailable' : RUN_ONLY.includes(domain) ? 'Activate'
                 : song || (on && level ? `${Math.round(level / 2.55)} %` : read({...known, state: now}, domain)));
+            if (small && RUN_ONLY.includes(domain)) {
+                // Its place is needed for the name, which gives way to what a click has done
+                state.visible = false;
+                name.text = this._notes.get(id) ?? name.text;
+            }
             if (slider) {
                 slider.visible = on;
                 slider.showValue((level ?? 0) / 255);
             }
             button.checked = on;
-            button.reactive = !gone && acts;
+            button.reactive = !lost && acts;
             button.can_focus = acts;
             button.accessible_name = `${name.text}, ${state.text}`;
         }});
@@ -453,11 +522,10 @@ export class Home {
     }
 
     _auto(config) {
-        const list = config.look === 'list';
-        const card = column({style_class: list ? 'cw-home-card cw-home-list' : 'cw-devices'});
+        const card = column({style_class: 'cw-devices'});
         if (config.title)
             card.add_child(label(config.title, 'cw-bold cw-small'));
-        const box = column({style_class: list ? 'cw-home-list' : 'cw-devices'});
+        const box = column({style_class: 'cw-devices'});
         card.add_child(box);
         let before = null;
         let rows = [];
@@ -470,10 +538,7 @@ export class Home {
                 const outside = this._shown;
                 this._shown = rows = [];
                 const some = items.slice(0, MOST);
-                if (list)
-                    some.forEach(e => box.add_child(this._line(e.entity, e.name)));
-                else
-                    this._tiles(box, some.map(e => this._device(e.entity, e.name)));
+                this._tiles(box, some.map(e => this._device(e.entity, e.name, false, true)), LIST_COLUMNS);
                 this._shown = outside;
                 if (items.length > MOST || !items.length)
                     box.add_child(label(items.length ? `${items.length - MOST} more` : 'Nothing right now', 'cw-dim cw-small'));
@@ -523,12 +588,17 @@ export class Home {
             }
         };
         let turn = null;
+        const timer = `wall ${this._walls = (this._walls ?? 0) + 1}`;
+        const sizeIn = room => Math.floor((room - (columns - 1) * 6 * scaleFactor()) / columns);
         const load = async () => {
             const mine = turn = {};
-            const size = Math.floor((width - (columns - 1) * 6 * scaleFactor()) / columns);
+            const size = sizeIn(width);
             const items = await this._library(config);
-            if (!this._destroyed && mine === turn && box.get_stage())
+            if (!this._destroyed && mine === turn && box.get_stage()) {
                 fill(items, size);
+                box.height = -1;
+                this._level();
+            }
         };
         const update = () => {
             tell();
@@ -548,9 +618,15 @@ export class Home {
                 }
             });
         };
-        this._shown.push({id, update});
+        const reserve = room => {
+            if (!loaded && room > 0) {
+                const size = sizeIn(room - card.get_theme_node().get_horizontal_padding());
+                box.height = Math.max(0, rows * size + (rows - 1) * 6 * scaleFactor());
+            }
+        };
+        this._shown.push({id, update, reserve});
         // Not while a layout is going on
-        card.connect('notify::allocation', () => this._timers.set(`wall ${id} ${config.order}`, 30, () => card.mapped && update()));
+        card.connect('notify::allocation', () => this._timers.set(timer, 30, () => card.mapped && update()));
         return card;
     }
 
@@ -609,13 +685,15 @@ export class Home {
     _update() {
         if (this._check())
             return; // it has updated the new ones
-        this._shown.forEach(({id, update}) => update(this._states.get(id)));
+        this._pages.forEach(({shown}) => shown.forEach(({id, update}) => update(this._states.get(id))));
         const value = (key, unit) => {
             const known = this._states.get(this._rooms[this._room]?.[key]);
             const number = Number(known?.state);
             return known && !Number.isNaN(number) ? `${rounded(number)}${unit}` : null;
         };
         this._climate.text = [value('temperature', '°'), value('humidity', '%')].filter(v => v).join(' · ');
+        if (this._isOpen)
+            this._level();
     }
 
     opened() {
@@ -650,6 +728,14 @@ export class Home {
     async _connect() {
         this._timers.clear('connect');
         this._timers.clear('again');
+        const network = this._settings.get_string('home-network');
+        if (network && !inNetworks(network)) {
+            this._turn = null;
+            this._drop();
+            this._tries = 0;
+            this.actor.visible = false;
+            return;
+        }
         const ids = [...new Set(this._rooms.flatMap(r => [
             ...r.cards.flatMap(c => c.entities ?? (c.items ?? c.first)?.map(i => i.entity) ?? [c.entity]), r.temperature, r.humidity]).filter(id => id))];
         const templates = [...new Set(this._rooms.flatMap(r => r.cards).flatMap(c => [...c.templates ?? [], c.without]).filter(t => t))];
@@ -781,6 +867,7 @@ export class Home {
         this._timers.clearAll();
         this._tabsView.hadjustment.remove_transition('value');
         this._drop();
+        this._network.disconnect(this._networkId);
         this._settingIds.forEach(id => this._settings.disconnect(id));
         this.actor.destroy();
     }

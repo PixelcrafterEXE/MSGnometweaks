@@ -1,5 +1,5 @@
-// Rain radar: around Germany of the DWD, with a forecast of two hours. Elsewhere of
-// RainViewer, which only has the last two hours. Planes, buses and S-Bahn move over it.
+// Rain radar: around Germany of the DWD, with a forecast of two hours, from Bright Sky or else from
+// its own server. Elsewhere of RainViewer, which only has the last two hours. Planes, buses and S-Bahn move over it.
 // The pictures of the rain are loaded in the background, so that they are there when it unfolds.
 import Clutter from 'gi://Clutter';
 import GdkPixbuf from 'gi://GdkPixbuf';
@@ -7,6 +7,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
 
+import {brightSky} from './radar.js';
 import {Traffic, project} from './traffic.js';
 import {Http, Timers, decode, iconButton, isCancelled, label, query, row, toContent} from './util.js';
 
@@ -26,6 +27,7 @@ const AT_ONCE = 4;
 const GAP = 8;
 const SLIDER = 30;
 const CREDIT = 5000; // milliseconds
+const QUICK = 1500; // milliseconds until another source fills in
 const WAIT = 4000; // milliseconds until it plays on after the time was chosen
 
 // Makes a dark, grey map of the light one
@@ -213,7 +215,8 @@ export class RainMap {
         [this._now, this._nowLabel].forEach(a => a.hide());
         this._time.text = this._key ? 'Loading…' : 'No rain data';
         if (this._key && this._german)
-            this._loadQuick(this._key).catch(e => isCancelled(e) || console.warn(`[calendar-widgets] rain map: ${e.message}`));
+            this._timers.set('quick', QUICK, () => this._loadQuick(this._key).catch(e =>
+                isCancelled(e) || console.warn(`[calendar-widgets] rain map: ${e.message}`)));
     }
 
     // Loads what is missing or old
@@ -291,7 +294,7 @@ export class RainMap {
         this.shown = false;
         this._release();
         this._chosen = null;
-        ['zoom', 'frame', 'credit'].forEach(name => this._timers.clear(name));
+        ['zoom', 'frame', 'credit', 'quick'].forEach(name => this._timers.clear(name));
         this._traffic.hide();
         this.actor.remove_all_transitions();
         this.actor.ease({
@@ -304,15 +307,27 @@ export class RainMap {
         const lat = this._settings.get_double('latitude'), lon = this._settings.get_double('longitude');
         const german = this._german = lat > 46.9 && lat < 55.4 && lon > 5.4 && lon < 15.5;
         const current = () => run === this._run && !this._destroyed;
-        let next;
-        try {
-            next = await this._first(await (german ? this._dwd(view) : this._rainViewer(view)), german);
-        } catch (e) {
-            if (!german || this._present || !current())
-                throw e;
-            // Better than no rain. The DWD gets its next chance sooner
-            next = await this._first(await this._rainViewer(view), false);
-            next.loaded -= FRESH - RETRY;
+        const sources = [{name: 'RainViewer', opacity: 255, get: () => this._rainViewer(view)}];
+        if (german) {
+            sources.unshift(
+                {name: 'DWD, Bright Sky', opacity: 230, get: () => brightSky(this._http, lat, lon, view)},
+                // Its pictures would hide the map
+                {name: 'DWD', opacity: 150, get: () => this._dwd(view)});
+        }
+        let next = null;
+        for (const [i, source] of sources.entries()) {
+            try {
+                next = {...await this._first(await source.get()), source};
+                // The better source gets its next chance sooner
+                if (i > 0)
+                    next.loaded -= FRESH - RETRY;
+                break;
+            } catch (e) {
+                // Older pictures with a forecast are better than new ones without
+                if (!current() || i === sources.length - 1 || (this._present && i === sources.length - 2))
+                    throw e;
+                console.warn(`[calendar-widgets] rain map, ${source.name}: ${e.message}`);
+            }
         }
         if (!current())
             return;
@@ -339,23 +354,23 @@ export class RainMap {
     }
 
     // Loads the present picture, the others follow in the order of time
-    async _first(frames, german) {
+    async _first(frames) {
         const started = seconds();
         const queue = [...frames].sort((a, b) => a.time - b.time);
         const present = queue.findLast(f => f.time <= started) ?? queue[0];
         // Only once, also when it was chosen with the slider before its turn
         queue.forEach(frame => (frame.fetch = () => (frame.fetching ??= frame.load().then(pixbuf => (frame.pixbuf = pixbuf)))));
         await present.fetch();
-        return {frames: queue, present, german, loaded: started};
+        return {frames: queue, present, loaded: started};
     }
 
-    _adopt({frames, present, german, loaded}) {
+    _adopt({frames, present, source, loaded}) {
         this._next = null;
         this._frames = frames;
         this._present = present;
         this._loaded = loaded;
-        this._source = german ? 'DWD' : 'RainViewer';
-        this._rain.opacity = german ? 150 : 255; // the pictures of the DWD would hide the map
+        this._source = source.name;
+        this._rain.opacity = source.opacity;
         this._updateCredit();
     }
 
@@ -373,7 +388,7 @@ export class RainMap {
         return last > first ? (frame.time - first) / (last - first) : 1;
     }
 
-    // The DWD often needs many seconds. Until then, the last picture of RainViewer is there.
+    // The server of the DWD often needs many seconds. Until then, the last picture of RainViewer is there.
     async _loadQuick(key) {
         const view = this._view(this._settings.get_int('map-zoom'), this._shape);
         const frame = (await this._rainViewer(view)).filter(f => f.time <= seconds()).at(-1);

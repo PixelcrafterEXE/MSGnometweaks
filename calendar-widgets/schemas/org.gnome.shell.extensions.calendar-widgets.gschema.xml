@@ -54,6 +54,10 @@
       <default>''</default>
       <summary>UID of the list that new to-dos go to</summary>
     </key>
+    <key name="balance-columns" type="b">
+      <default>false</default>
+      <summary>Move widgets from full columns to emptier ones, so that the menu is as low as possible</summary>
+    </key>
     <key name="layout" type="aas">
       <default>[['player', 'notifications', 'weather'], ['agenda'], ['departures', 'canteen', 'home']]</default>
       <summary>Widgets of the left, middle and right column, from top to bottom</summary>
@@ -115,6 +119,10 @@
       <default>''</default>
       <summary>ID of the album</summary>
     </key>
+    <key name="lock-screen-photos" type="b">
+      <default>false</default>
+      <summary>Show the photos on the lock screen too</summary>
+    </key>
     <key name="slideshow-seconds" type="i">
       <range min="3" max="600"/>
       <default>10</default>
@@ -123,6 +131,10 @@
     <key name="home-url" type="s">
       <default>''</default>
       <summary>Address of Home Assistant</summary>
+    </key>
+    <key name="home-network" type="s">
+      <default>''</default>
+      <summary>Networks in which the devices are shown, such as 192.168.1.0/24. Empty for everywhere.</summary>
     </key>
     <key name="home-pages" type="s">
       <default>'[]'</default>

@@ -79,13 +79,12 @@ function found(filters, without = []) {
 }
 
 const SORTS = ['none', 'domain', 'entity_id', 'friendly_name', 'name', 'state', 'attribute', 'last_changed'];
-const LISTS = ['entities', 'glance'];
-const TILES = ['grid', 'vertical-stack', 'horizontal-stack'];
+const CARDS = ['entities', 'glance', 'grid', 'vertical-stack', 'horizontal-stack'];
 
 // What src/home.js draws. Throws with the part that it doesn't know.
 export function autoCard(config) {
     const {card = {type: 'entities'}, filter = {}, sort, entities = [], show_empty: empty = true} = config;
-    if (![...LISTS, ...TILES].includes(card.type))
+    if (!CARDS.includes(card.type))
         throw new Error(`a card of the kind “${card.type}” in it`);
     if (sort?.method && !SORTS.includes(sort.method))
         throw new Error(`the order “${sort.method}”`);
@@ -97,8 +96,7 @@ export function autoCard(config) {
     if (include.length)
         templates.push(found(include, exclude));
     return {
-        kind: 'auto', look: TILES.includes(card.type) ? 'tiles' : 'list',
-        title: typeof card.title === 'string' ? card.title : '', empty, templates,
+        kind: 'auto', title: typeof card.title === 'string' ? card.title : '', empty, templates,
         without: filter.template && exclude.length ? found(exclude) : '',
         first: entities.map(e => typeof e === 'string' ? {entity: e, name: ''} : {entity: e?.entity, name: e?.name ?? ''}).filter(e => e.entity),
         sort: sort ? {
