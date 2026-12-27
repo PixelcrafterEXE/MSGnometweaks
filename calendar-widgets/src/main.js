@@ -2,6 +2,7 @@
 // beside the notifications, below the calendar, and in a column of its own at the right.
 // Without notifications their column goes away, and its widgets move to the top of the right one.
 import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import St from 'gi://St';
 
@@ -30,8 +31,15 @@ const SPACE = 8; // between the widgets, as in stylesheet.css
 const PHOTO_USUAL = 0.8;
 const BALANCE = 400; // milliseconds, until the menu has closed or a widget is laid out
 const PHOTO_LEAST = 0.5; // of the width of its column, else it is hidden
+const MAP_LEAST = 140; // pixels that are empty, then the map stays open there
+const BLANK = 60; // pixels that the agenda can be higher than its content
 
+const PRELOAD = 15 * 60; // seconds, while the menu is closed
 const SETTLED = 3000; // milliseconds that the menu is open until most widgets have their data
+
+// What the widgets know. They go when the screen is locked, and the shell also starts an extension
+// again when another one before it stops.
+const memory = {photos: {}, weather: {}, departures: {}, canteen: {}};
 
 const SHOW = ['player', 'agenda', 'todos', 'weather', 'photos', 'home', 'departures', 'canteen']
     .map(name => `show-${name}`);
@@ -147,6 +155,7 @@ export default class CalendarWidgets {
         this._column = column({style_class: 'cw-column', x_expand: false});
         this._area.add_child(this._column);
         this._photos = this._weather = this._stack = null;
+        this._pinned = 0;
         if (shown('weather') || shown('photos')) {
             // The weather lies over the photo, which leaves room for it while it is small
             this._stack = new St.Widget({style_class: 'cw-stack', layout_manager: new Clutter.BinLayout(), x_expand: true, y_expand: false});
@@ -154,7 +163,7 @@ export default class CalendarWidgets {
             this._stack.add_child(below);
             this._stack.connect('notify::width', () => this._fitPhoto());
             if (shown('photos')) {
-                this._photos = this._addWidget(new Photos(this._settings, this._http));
+                this._photos = this._addWidget(new Photos(this._settings, this._http, false, memory.photos));
                 this._photos.onReady = () => {
                     this._showColumn();
                     this._fitPhoto();
@@ -162,17 +171,17 @@ export default class CalendarWidgets {
                 below.add_child(this._photos.actor);
             }
             if (shown('weather')) {
-                const weather = this._addWidget(new Weather(this._settings, this._http));
+                const weather = this._addWidget(new Weather(this._settings, this._http, memory.weather));
                 this._weather = weather;
                 weather.space = () => {
                     const closed = weather.closedHeight;
-                    if (this._photos?.actor.visible)
+                    if (this._photos?.actor.visible || this._pinned)
                         return this._stack.height - closed;
                     return Math.min(MAP_HEIGHT * scaleFactor(), this._area.height / 2);
                 };
                 // It unfolds over the notifications, instead of making the menu taller
                 weather._map.actor.connect('notify::visible', actor => {
-                    const over = actor.visible && this._stack.get_parent() === this._box;
+                    const over = actor.visible && !this._pinned && this._stack.get_parent() === this._box;
                     this._pane.height = over ? this._pane.height : -1;
                 });
                 const space = new St.Widget({x_expand: true});
@@ -182,10 +191,11 @@ export default class CalendarWidgets {
                     // Not while a layout is going on
                     global.compositor.get_laters().add(Meta.LaterType.BEFORE_REDRAW, () => {
                         if (!weather._destroyed)
-                            space.height = weather.closedHeight;
+                            space.height = weather.closedHeight + this._pinned;
                         return false;
                     });
                 };
+                this._resizeWeather = resize;
                 weather._button.connect('notify::height', resize);
                 weather.actor.connect('notify::visible', () => {
                     resize();
@@ -194,10 +204,13 @@ export default class CalendarWidgets {
                 });
             }
         }
-        this._departures = shown('departures') ? this._addWidget(new Departures(this._settings, this._http)) : null;
-        this._canteen = shown('canteen') ? this._addWidget(new Canteen(this._settings, this._http)) : null;
+        this._departures = shown('departures') ? this._addWidget(new Departures(this._settings, this._http, memory.departures)) : null;
+        this._canteen = shown('canteen') ? this._addWidget(new Canteen(this._settings, this._http, memory.canteen)) : null;
         this._home = shown('home') ? this._addWidget(new Home(this._settings, this._http)) : null;
-        [this._departures, this._canteen, this._home].filter(w => w).forEach(({actor}) => {
+        [this._departures, this._canteen, this._home].filter(w => w).forEach(widget => {
+            const {actor} = widget;
+            // Before the layout, or the menu would be too high for a frame
+            widget.onChanged = () => this._fitPhoto();
             actor.connect('notify::height', () => this._fitPhoto());
             actor.connect('notify::visible', () => {
                 this._showColumn();
@@ -253,9 +266,12 @@ export default class CalendarWidgets {
         this._balanceSoon();
         this._menu.connectObject('open-state-changed', (_m, open) => {
             // Also after it has closed, so that it doesn't open with the old arrangement
+            this._held = false;
             open ? this._balance() : this._balanceSoon();
+            this._held = open; // nothing moves to another column while someone looks
             if (open) {
                 this._opened = Date.now();
+                this._fitPhoto();
                 this._frontPlaying();
             } else {
                 this._report();
@@ -264,6 +280,17 @@ export default class CalendarWidgets {
         }, this);
         if (this._menu.isOpen)
             this._widgets.forEach(w => w.opened());
+        // It takes a moment until names can be resolved
+        Gio.NetworkMonitor.get_default().connectObject('network-changed', (_m, available) =>
+            available && this._timers.set('preload', 3000, () => this._preload()), this);
+        this._timers.set('preload', 500, () => this._preload());
+    }
+
+    // So that the menu opens with everything in its place, and not one widget after another
+    _preload() {
+        this._timers.set('preload', PRELOAD * 1000, () => this._preload());
+        if (!this._menu.isOpen && Gio.NetworkMonitor.get_default().network_available)
+            this._widgets.forEach(w => w.preload?.());
     }
 
     _addWidget(widget) {
@@ -285,7 +312,7 @@ export default class CalendarWidgets {
     // Moves widgets from full columns to emptier ones, when that makes the menu lower
     _balance(always = false) {
         // Not under the pointer while the map is used
-        const busy = this._menu.isOpen && this._weather?._map.shown;
+        const busy = this._held || (this._menu.isOpen && this._weather?.grown);
         const moved = busy ? this._moved : this._settings.get_boolean('balance-columns') ? this._best() : new Map();
         const same = moved.size === this._moved.size && [...moved].every(([name, column]) => this._moved.get(name) === column);
         this._moved = moved;
@@ -318,6 +345,7 @@ export default class CalendarWidgets {
             .filter(name => !['agenda', 'notifications'].includes(name) && actors[name]?.visible)
             .map(name => ({
                 name, home: inColumn(column),
+                grows: name === 'weather' && this._weather?.actor.visible ? MAP_LEAST * scaleFactor() : undefined,
                 heights: widths.map((w, i) => {
                     if (i === 0 && collapse)
                         return null;
@@ -329,7 +357,9 @@ export default class CalendarWidgets {
                     return photo + weather + (photo && weather ? space : 0);
                 }),
             })));
-        return balance(bases.map((base, i) => ({base, fills: i === filled || (i === 0 && collapse)})), widgets, space, this._moved);
+        return balance(bases.map((base, i) => ({
+            base, fills: i === 0 && collapse ? Infinity : i === filled ? BLANK * scaleFactor() : 0,
+        })), widgets, space, this._moved);
     }
 
     _arrange() {
@@ -432,16 +462,14 @@ export default class CalendarWidgets {
             const fixed = actor => actor !== this._stack ? natural(actor)
                 : this._weather?.actor.visible ? this._weather.closedHeight + (this._photos ? space : 0) : 0;
             const sum = (actors, height) => actors.reduce((all, actor) => all + height(actor), 0);
-            // How high it may be
-            const room = actor => {
-                const parent = actor.get_parent();
-                const inPane = parent === this._box;
-                const used = inPane
-                    ? sum(parent.get_children().filter(a => a !== this._pane._scrollView), fixed) + natural(this._view) + space
-                    : parent === this._column ? sum(parent.get_children(), fixed) + between(parent.get_children())
-                        : natural(middle) - sum(parent.get_children(), natural) + sum(parent.get_children(), fixed);
-                const most = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height - 5 * space;
-                return most - used;
+            // Of a column, without the photo and the map
+            const used = parent => {
+                const actors = parent.get_children();
+                if (parent === this._box)
+                    return sum(actors.filter(a => a !== this._pane._scrollView), fixed) + natural(this._view) + space;
+                if (parent === this._column)
+                    return sum(actors, fixed) + between(actors);
+                return natural(middle) - sum(actors, natural) + sum(actors, fixed);
             };
 
             if (!this._stack) {
@@ -451,15 +479,38 @@ export default class CalendarWidgets {
             // Lays out what was just opened or moved. Until then, the widths are only what the widgets
             // would like, and the photo would jump a frame later.
             this._stack.get_allocation_box();
+            const own = this._stack.get_parent();
+            const most = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex).height - 5 * space;
+            const room = most - used(own);
+            const others = [this._pane.visible && this._box, this._displays, this._column.visible && this._column]
+                .filter(parent => parent && parent !== own);
+            // What the highest of the other columns leaves empty here
+            const empty = this._settings.get_boolean('balance-columns')
+                ? Math.min(room, Math.max(0, ...others.map(used)) - used(own)) : 0;
+            // Decided for the highest photo, so that the map doesn't come and go with each of them
+            const least = MAP_LEAST * scaleFactor() + (this._photos?.ready ? this._stack.width : 0);
+            const pin = !!this._weather?.actor.visible && empty >= least;
+            let photo = 0;
             if (this._photos) {
                 // As wide as the column, and a square or as low as a wide picture is
                 const {width} = this._stack;
                 const shape = Math.max(PHOTO_LEAST, Math.min(1, this._photos.shape));
-                const height = Math.floor(Math.min(room(this._stack), width * shape));
+                // Without the map, it fills what it can
+                const wanted = Math.max(width * shape, pin ? 0 : Math.min(width, empty));
+                const height = Math.floor(Math.min(room, wanted));
                 this._photos.fits = width > 0 && height >= width * PHOTO_LEAST - 1;
                 if (this._photos.fits)
-                    this._photos.resize(Math.round(width), height);
+                    // Only for another photo, and not when the map moves with it at once
+                    this._photos.resize(Math.round(width), height, shape !== this._shape && !pin);
+                this._shape = shape;
+                photo = this._photos.actor.visible ? height : 0;
             }
+            const pinned = pin ? Math.floor(empty - photo) : 0;
+            if (pinned !== this._pinned) {
+                this._pinned = pinned;
+                this._resizeWeather();
+            }
+            this._weather?.pin(pinned);
             this._pane._scrollView.y_expand = true;
             return false;
         });
@@ -615,6 +666,8 @@ export default class CalendarWidgets {
     }
 
     _remove() {
+        this._held = false;
+        Gio.NetworkMonitor.get_default().disconnectObject(this);
         this._timers.clearAll();
         if (this._fitting)
             global.compositor.get_laters().remove(this._fitting);

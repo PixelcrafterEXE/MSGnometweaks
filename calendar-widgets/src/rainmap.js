@@ -62,7 +62,8 @@ export class RainMap {
         this._top.add_child(new St.Widget({x_expand: true}));
         this._top.add_child(iconButton('list-remove-symbolic', 'Show more of the map', 'cw-map-button', () => this._zoomBy(-1)));
         this._top.add_child(iconButton('list-add-symbolic', 'Show the map closer', 'cw-map-button', () => this._zoomBy(1)));
-        this._top.add_child(iconButton('window-close-symbolic', 'Close the rain map', 'cw-map-button', onClose));
+        this.close = iconButton('window-close-symbolic', 'Close the rain map', 'cw-map-button', onClose);
+        this._top.add_child(this.close);
         // OpenStreetMap allows to fold its credit away after 5 seconds, but not to leave it out
         this._credit = row({style_class: 'cw-map-credit', x_expand: false});
         const about = new St.Button({label: 'ⓘ', can_focus: true, accessible_name: 'Who made the map'});
@@ -153,7 +154,10 @@ export class RainMap {
         this._timers.set('zoom', 300, () => this._update());
     }
 
-    show(width, height) {
+    show(width, height, animate = true) {
+        if (this.shown && this._size === `${width}x${height}`)
+            return;
+        this._size = `${width}x${height}`;
         this.shown = true;
         this.actor.visible = true;
         const inner = Math.round(height) - GAP;
@@ -167,7 +171,7 @@ export class RainMap {
         this._track.set_width(w - 16);
         this._credit.set_position(8, inner - 32);
         this.actor.remove_all_transitions();
-        this.actor.ease({height: Math.round(height), duration: 250, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        this.actor.ease({height: Math.round(height), duration: animate ? 250 : 0, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
 
         this._shape = [w, inner];
         const [known, most] = this._settings.get_value('map-size').deepUnpack();

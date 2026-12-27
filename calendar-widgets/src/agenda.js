@@ -141,6 +141,23 @@ export class Agenda {
         this.todos?.opened();
     }
 
+    // Only once: the calendars tell when something changes, and the to-dos are read quickly
+    preload() {
+        if (this._open || this._preloaded)
+            return;
+        this._preloaded = true;
+        this._stale = true;
+        const done = [this._calendar ? this._fetch() : null, this.todos?.preload()];
+        Promise.allSettled(done).then(results => {
+            if (this._destroyed)
+                return;
+            results.filter(r => r.status === 'rejected')
+                .forEach(r => console.warn(`[calendar-widgets] events: ${r.reason.message}`));
+            if (!this._open)
+                this._helper.closed();
+        });
+    }
+
     closed() {
         this._open = false;
         this._timers.clearAll();
@@ -262,6 +279,7 @@ export class Agenda {
             events = events.filter(e => !gone.has(e)).slice(0, MAX_DAY);
         }
         events.forEach(e => page.add_child(this._event(e, past(e))));
+        page[events.length ? 'remove_style_class_name' : 'add_style_class_name']('cw-agenda-empty');
         if (!events.length)
             page.add_child(label('No events', 'cw-dim'));
         if (more > 0)

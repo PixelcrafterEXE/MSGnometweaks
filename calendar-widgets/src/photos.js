@@ -10,12 +10,15 @@ import {Timers, cover, decode, iconButton, isCancelled, scaleFactor, secret, toC
 
 const RADIUS = 12;
 const FRESH = 60 * 60 * 1e6;
+const RETRY = [2, 60]; // seconds until the first try after a failure, and at most
 
 export class Photos {
     // Without its buttons and the link, it is only there to be looked at
-    constructor(settings, http, plain = false) {
+    // memory: what the widget knew before the screen was locked
+    constructor(settings, http, plain = false, memory = {}) {
         this._settings = settings;
         this._http = http;
+        this._memory = memory;
         this._timers = new Timers();
         this._assets = [];
         this._index = 0;
@@ -53,9 +56,24 @@ export class Photos {
             settings.connect(`changed::${key}`, () => {
                 this._listed = null;
                 this._key = null;
+                delete memory.pixbuf;
                 if (this._isOpen)
                     this.opened();
             }));
+        if (memory.pixbuf) {
+            this._assets = memory.assets;
+            this._listed = memory.listed;
+            this._index = memory.index;
+            this._shown = true;
+            this._add(memory.pixbuf);
+            this.ready = true;
+        }
+    }
+
+    // The menu starts with a photo. Without a network, the one from before stays.
+    preload() {
+        if (!this._isOpen && !this._shown)
+            this._start().catch(e => isCancelled(e) || console.warn(`[calendar-widgets] Immich: ${e.message}`));
     }
 
     // Whether there is a photo to show
@@ -96,7 +114,13 @@ export class Photos {
     }
 
     opened() {
+        this._retry = RETRY[0];
+        this._try();
+    }
+
+    _try() {
         this._isOpen = true;
+        this._timers.clear('retry');
         this._start().catch(e => {
             if (isCancelled(e) || this._destroyed)
                 return;
@@ -104,12 +128,18 @@ export class Photos {
             console.warn(`[calendar-widgets] Immich: ${e.message}`);
             this.ready = false;
             this._listed = null;
+            // After the computer wakes up, the network takes a few seconds
+            if (this._isOpen) {
+                this._timers.set('retry', this._retry * 1000, () => this._try());
+                this._retry = Math.min(this._retry * 2, RETRY[1]);
+            }
         });
     }
 
     closed() {
         this._isOpen = false;
         this._timers.clear('next');
+        this._timers.clear('retry');
     }
 
     async _start() {
@@ -181,6 +211,7 @@ export class Photos {
         if (this._destroyed || index !== this._index)
             return;
         this._shown = true;
+        Object.assign(this._memory, {pixbuf, index, assets: this._assets, listed: this._listed});
         this._add(pixbuf);
         this._schedule();
     }
@@ -202,13 +233,13 @@ export class Photos {
     }
 
     // With the next picture, the height may change
-    resize(width, height) {
+    resize(width, height, animate = true) {
         if (this._height === height)
             return;
         this._height = height;
         this.actor.y_expand = false;
         this.actor.remove_transition('height');
-        if (!this.actor.mapped || !this.actor.has_allocation()) {
+        if (!animate || !this.actor.mapped || !this.actor.has_allocation()) {
             this.actor.height = height;
             return;
         }

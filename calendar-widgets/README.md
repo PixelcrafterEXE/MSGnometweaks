@@ -6,7 +6,7 @@ Widgets around the calendar of GNOME, lyrics in the top bar, and see-through men
 - **To-dos** in the same card. Check them off or add new ones. Both come from the accounts in Settings → Online Accounts, such as Nextcloud, and sync back.
 - **Music** with a progress bar that you can drag. Point at it for half a second to see the cover large. With several players there is one at a time, with dots to change between them. Octo and Spotify can move the music to another device, and a heart makes the song a favourite there. What Octo plays on another device shows up too, with its lyrics.
 - **Lyrics** that run through the left of the top bar in time with the song, for the [Octo](https://github.com/winters27/octo-player) player and Spotify. A button beside the song turns them on and off. Click them to see all lines and the controls of the player; a click on a line goes there.
-- **Weather**. Point at it, and it unfolds a live map with rain, planes, buses and S-Bahn trains.
+- **Weather**. Point at it, and it unfolds a live map with rain, planes, buses and S-Bahn trains. When the columns are evened out and there is room left in its column, a part of the map stays open.
   The place comes from the location service of GNOME (Settings → Privacy & Security → Location), or choose a town.
 - **Photos** of an [Immich](https://immich.app) album, on the lock screen too if you like, between the clock and the login, in place of the picture of the user.
 - **Departures** of the stations around you, or of those that you choose. Without stations nearby there is no card.
@@ -14,6 +14,8 @@ Widgets around the calendar of GNOME, lyrics in the top bar, and see-through men
 - **Home Assistant**: cards of your dashboards, which you fetch and choose in the preferences, and devices of your rooms. It can hide outside of your home network. The auto-entities card and the cover wall of Music Assistant work too, other cards that have code of their own only in Home Assistant itself. They show changes at once, over the live connection of Home Assistant.
 
 The columns and the order can be changed in the preferences, under Layout. Widgets can also move to emptier columns by themselves, so that the menu stays low. By default, photo and weather sit below the notifications, and the photo hides rather than being cropped to a thin strip. Without notifications their pane goes away, and the menu gets narrower.
+
+Weather, departures, canteens and the first photo are loaded after the login and kept up to date in the background, every 15 minutes at most. So the menu opens complete, and nothing changes its column while it is open.
 
 ```sh
 ./install.sh calendar                             # install, or update without a logout

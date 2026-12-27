@@ -34,6 +34,7 @@
 
 .cw-agenda-tabs { background-color: #36363a; border-radius: 99px; padding: 3px; spacing: 3px; }
 .cw-agenda-page { min-height: 190px; padding-top: 8px; spacing: 6px; }
+.cw-agenda-page.cw-agenda-empty { min-height: 0; }
 .cw-event { border-radius: 8px; padding: 2px 4px 2px 0; }
 .cw-event:hover, .cw-event:focus, .cw-week-button:hover, .cw-week-button:focus { background-color: rgba(255, 255, 255, 0.08); }
 .cw-event-content { spacing: 9px; }

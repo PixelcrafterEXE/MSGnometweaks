@@ -44,6 +44,10 @@ export class Todos {
         this.actor.add_child(this._message);
     }
 
+    preload() {
+        return this.refresh();
+    }
+
     opened() {
         this._reload();
     }

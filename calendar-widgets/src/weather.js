@@ -1,6 +1,5 @@
 // Weather of Open-Meteo. Hidden until there is some. Under the pointer the card grows over the photo and shows the rain radar.
 import Clutter from 'gi://Clutter';
-import GLib from 'gi://GLib';
 import Pango from 'gi://Pango';
 import St from 'gi://St';
 
@@ -36,11 +35,15 @@ function describe(code, isDay) {
 }
 
 export class Weather {
-    constructor(settings, http) {
+    // memory: what the widget knew before the screen was locked
+    constructor(settings, http, memory = {}) {
         this._settings = settings;
         this._http = http;
+        this._memory = memory;
         this.actor = column({style_class: 'cw-card cw-weather', x_expand: true, y_expand: true, y_align: Clutter.ActorAlign.END, visible: false});
         this._timers = new Timers();
+        this.grown = false; // over the photo, under the pointer
+        this._pinned = 0;
         // How many pixels above the closed card the map may cover
         this.space = () => this.actor.get_parent().height - this.closedHeight;
         this._map = new RainMap(settings, http, () => {
@@ -66,7 +69,7 @@ export class Weather {
 
         this._button = new St.Button({child: info, can_focus: true, x_expand: true, accessible_name: 'Weather and rain map'});
         this._button.connect('clicked', () => {
-            if (this._map.shown && !this.actor.hover)
+            if (this.grown && !this.actor.hover)
                 this.collapse(); // with the keyboard
             else
                 this._expand();
@@ -79,7 +82,7 @@ export class Weather {
             if (!this.actor.hover) {
                 this._shut = false;
                 this._timers.set('hover', HOVER_OUT, () => this.collapse());
-            } else if (this._map.shown) {
+            } else if (this.grown) {
                 this._timers.clear('hover');
             } else if (!this._shut) {
                 this._timers.set('hover', HOVER_IN, () => this._expand());
@@ -87,8 +90,12 @@ export class Weather {
         });
         this._changed = settings.connect('changed::latitude', () => {
             this._fetched = 0;
-            this.opened();
+            this._load();
         });
+        if (memory.data) {
+            this._fetched = memory.fetched;
+            this._show(memory.data);
+        }
     }
 
     get _located() {
@@ -99,13 +106,24 @@ export class Weather {
         return this.actor.visible ? this.actor.get_preferred_height(-1)[1] - this._map.actor.height : 0;
     }
 
+    preload() {
+        this._load();
+    }
+
     opened() {
+        this._isOpen = true;
+        this._rest(false);
+        this._load();
+    }
+
+    _load() {
         if (!this._located) {
             this._fetched = 0;
             this.actor.visible = false;
             return;
         }
-        if (GLib.get_monotonic_time() / 1e6 - (this._fetched ?? 0) < FRESH && this._fetched)
+        // The monotonic time would stand still while the computer sleeps
+        if (Date.now() / 1000 - (this._fetched ?? 0) < FRESH)
             return;
         this._fetch().catch(e => {
             if (isCancelled(e))
@@ -125,8 +143,12 @@ export class Weather {
         }));
         if (this._destroyed)
             return;
-        this._fetched = GLib.get_monotonic_time() / 1e6;
-        const {current, hourly} = data;
+        this._fetched = Date.now() / 1000;
+        Object.assign(this._memory, {data, fetched: this._fetched});
+        this._show(data);
+    }
+
+    _show({current, hourly}) {
         const [name, icon] = describe(current.weather_code, current.is_day);
         this._icon.icon_name = icon;
         this._title.text = name;
@@ -162,18 +184,38 @@ export class Weather {
 
     _expand() {
         this._timers.clear('hover');
-        if (!this._located || this._map.shown)
+        if (!this._located || this.grown)
             return;
-        const covered = this.space();
+        const covered = Math.max(this._pinned, this.space());
+        this.grown = true;
+        this._map.close.visible = true;
         this._map.show(this._button.width, Math.max(covered, covered < 150 ? MAP_HEIGHT : 0));
+    }
+
+    // Keeps the map open with this height, where the column would be empty. 0 is not at all.
+    pin(height) {
+        this._pinned = height;
+        if (this._isOpen && !this.grown)
+            this._rest(false);
+    }
+
+    // As it is without the pointer
+    _rest(animate) {
+        this._map.close.visible = false;
+        if (!this._isOpen || !this._located || !this._pinned)
+            this._map.hide(animate);
+        else if (this._button.width > 1)
+            this._map.show(this._button.width, this._pinned, animate);
     }
 
     collapse(animate = true) {
         this._timers.clear('hover');
-        this._map.hide(animate);
+        this.grown = false;
+        this._rest(animate);
     }
 
     closed() {
+        this._isOpen = false;
         this._shut = false;
         this.collapse(false);
     }

@@ -20,10 +20,12 @@ const COLUMNS = 2;
 const plain = name => name.replace(/\s*\((?:[A-Za-z]{1,3}\d?|\d{1,2})(?:\s*,\s*(?:[A-Za-z]{1,3}\d?|\d{1,2}))*\)/g, '').trim();
 
 export class Canteen {
-    constructor(settings, http) {
+    // memory: what the widget knew before the screen was locked
+    constructor(settings, http, memory = {}) {
         this._settings = settings;
         this._http = http;
-        this._menus = new Map(); // id → days, null when it could not be read
+        this._memory = memory;
+        this._menus = memory.menus ?? new Map(); // id → days, null when it could not be read
         this._all = new Set(); // canteens that show all dishes
         this.actor = column({style_class: 'cw-card cw-canteen'});
         const head = this._head = row();
@@ -55,7 +57,11 @@ export class Canteen {
 
     opened() {
         this._open = true;
-        const time = GLib.get_monotonic_time() / 1e6;
+        this.preload();
+    }
+
+    preload() {
+        const time = Date.now() / 1000;
         const today = GLib.DateTime.new_now_local().format('%F');
         if (this._canteens.length && (!this._fetched || time - this._fetched > this._wait || this._day !== today)) {
             this._fetched = time;
@@ -88,7 +94,7 @@ export class Canteen {
         }));
         if (this._destroyed)
             return;
-        this._menus = new Map(results);
+        this._menus = this._memory.menus = new Map(results);
         if (results.every(([, days]) => days))
             this._wait = FRESH;
         this._show();
@@ -118,6 +124,7 @@ export class Canteen {
         some.forEach(canteen => this._list.add_child(this._canteen(canteen, date)));
         known.filter(c => !some.includes(c)).forEach(canteen =>
             this._list.add_child(this._without(canteen, some.length ? date : today)));
+        this.onChanged?.();
     }
 
     // The name, a click opens its page

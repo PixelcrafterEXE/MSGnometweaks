@@ -10,6 +10,7 @@ import {Timers, column, isCancelled, label, query, row} from './util.js';
 
 const API = 'https://api.transitous.org/api';
 const FRESH = 60; // seconds
+const PRELOAD = 10 * 60; // seconds, while the menu is closed
 const TICK = 10;
 const AHEAD = 90 * 60; // what leaves later only gets a line with its time
 const ROUGH = 1500; // meters, then the stations nearby are not known
@@ -63,17 +64,27 @@ function textColor(hex) {
 }
 
 export class Departures {
-    constructor(settings, http) {
+    // memory: what the widget knew before the screen was locked
+    constructor(settings, http, memory = {}) {
         this._settings = settings;
         this._http = http;
+        this._memory = memory;
         this._timers = new Timers();
-        this._boards = [];
+        this._boards = memory.boards ?? [];
+        this._shown = new Set(memory.shown); // names of stations
         this.actor = column({style_class: 'cw-card cw-departures'});
         this.actor.add_child(label('Departures', 'cw-heading'));
         this._list = column({style_class: 'cw-departures-list'});
         this.actor.add_child(this._list);
-        settings.connectObject(...['latitude', 'location-accuracy', 'departures-mode', 'departures-count', 'departures-walk',
-            'departures-stations', 'departures-kinds'].flatMap(key => [`changed::${key}`, () => this._reset()]),
+        settings.connectObject(...['departures-mode', 'departures-count', 'departures-walk',
+            'departures-stations', 'departures-kinds'].flatMap(key => [`changed::${key}`, () => {
+                this._boards = [];
+                this._reset();
+            }]),
+        // What is known stays until there is something for the new place
+        'changed::latitude', () => this._reset(),
+        // It is a little different every time
+        'changed::location-accuracy', () => this._rough !== this._wasRough && this._reset(),
         'changed::departures-hide-missed', () => this._show(), this);
         this._reset();
     }
@@ -103,7 +114,7 @@ export class Departures {
 
     _reset() {
         this._stations = null;
-        this._boards = [];
+        this._wasRough = this._rough;
         this._fetched = 0;
         this._run = {}; // answers to older questions don't count any more
         this._loading = false;
@@ -116,6 +127,11 @@ export class Departures {
     opened() {
         this._open = true;
         this._tick();
+    }
+
+    preload() {
+        if (this._on && !this._rough && !this._loading && now() - this._fetched > PRELOAD)
+            this._refresh();
     }
 
     closed() {
@@ -149,7 +165,7 @@ export class Departures {
                 throw failed.reason;
             // A station that can't be asked right now keeps what it had
             this._boards = results.map((r, i) => r.value ??
-                this._boards.find(b => b.station === this._stations[i]) ?? {station: this._stations[i], departures: []});
+                this._boards.find(b => b.station.name === this._stations[i].name) ?? {station: this._stations[i], departures: []});
         } catch (e) {
             if (isCancelled(e) || run !== this._run)
                 return;
@@ -160,6 +176,9 @@ export class Departures {
                 this._fetched = now(); // also after a failure, to not ask all the time
             }
         }
+        if (this._destroyed)
+            return;
+        this._memory.boards = this._boards;
         this._show();
     }
 
@@ -261,6 +280,7 @@ export class Departures {
             });
             this._list.add_child(button);
             this.actor.visible = true;
+            this.onChanged?.();
             return;
         }
         const time = now();
@@ -273,10 +293,15 @@ export class Departures {
         // Those that you chose always show, others only when something leaves there
         const mode = this._settings.get_string('departures-mode');
         const count = mode === 'fixed' ? boards.length : mode === 'walk' ? MAX_STATIONS : this._settings.get_int('departures-count');
-        const busy = mode === 'fixed' ? boards : boards.filter(b => b.departures.length);
-        busy.slice(0, count)
-            .forEach(b => this._list.add_child(this._station(b.station, b.departures, time)));
-        const soon = busy.some(b => b.departures.length);
+        // While newer ones are loaded, those that were there keep their place
+        const old = now() - this._fetched > FRESH;
+        const busy = mode === 'fixed' ? boards
+            : boards.filter(b => b.departures.length || (old && this._shown.has(b.station.name)));
+        const shown = busy.slice(0, count);
+        if (!old)
+            this._memory.shown = this._shown = new Set(shown.map(b => b.station.name));
+        shown.forEach(b => this._list.add_child(this._station(b.station, b.departures, time)));
+        const soon = shown.some(b => b.departures.length || (old && this._shown.has(b.station.name)));
         // At night for example
         const later = soon ? [] : boards.filter(b => b.next.length).slice(0, count);
         if (later.length) {
@@ -285,6 +310,18 @@ export class Departures {
         }
         // No empty card where nothing leaves at all
         this.actor.visible = this._on && (soon || later.length > 0);
+        // Nor does the card get lower until then
+        if (!this._list.get_stage()) {
+            // Has no style yet, so its height would be wrong
+        } else if (!old) {
+            this._memory.height = this._list.get_preferred_height(-1)[1];
+        } else if (this._list.get_preferred_height(-1)[1] < (this._memory.height ?? 0)) {
+            // Not with a least height for the list: the shell ends when that is more than the natural one
+            const rest = new St.Widget({height: 0});
+            this._list.add_child(rest);
+            rest.height = Math.max(0, this._memory.height - this._list.get_preferred_height(-1)[1]);
+        }
+        this.onChanged?.();
     }
 
     // The first one after a long break
@@ -345,7 +382,7 @@ export class Departures {
             });
         this._rows(box, buses, BUSES_IN_ROW);
         if (!departures.length)
-            box.add_child(label('Nothing soon', 'cw-dim'));
+            box.add_child(label(this._loading ? 'Loading…' : 'Nothing soon', 'cw-dim'));
         return box;
     }
 

@@ -4,8 +4,10 @@ const WORTH = 24; // pixels that a new arrangement must save, or widgets would m
 const MOVE = 10; // pixels that must be saved for each widget that leaves its place
 const GAP = 0.2; // how much an empty place counts against the height of the menu
 
-// columns: [{base, fills}], the height that is always there, and whether something fills the rest.
-// widgets: [{name, home, heights}], its own column and its height in each of them, null where it can't be.
+// columns: [{base, fills}], the height that is always there, and how many more pixels something in it
+// can fill without looking empty.
+// widgets: [{name, home, heights, grows}], its own column, its height in each of them, null where it
+// can't be, and from how many empty pixels on it fills them all.
 // Returns name → column for those that leave their own one.
 export function balance(columns, widgets, space, before = new Map()) {
     const cost = places => {
@@ -14,7 +16,10 @@ export function balance(columns, widgets, space, before = new Map()) {
             heights[column] += widgets[i].heights[column] + (heights[column] > 0 ? space : 0);
         });
         const highest = Math.max(...heights);
-        const empty = heights.reduce((all, h, i) => all + (columns[i].fills ? 0 : highest - h), 0);
+        const empty = heights.reduce((all, h, i) => {
+            const grows = places.some((column, w) => column === i && highest - h >= (widgets[w].grows ?? Infinity));
+            return all + (grows ? 0 : Math.max(0, highest - h - columns[i].fills));
+        }, 0);
         return highest + empty * GAP + places.filter((column, i) => column !== widgets[i].home).length * MOVE;
     };
     const allowed = (widget, column) => column < columns.length && widget.heights[column] !== null && widget.heights[column] !== undefined;
