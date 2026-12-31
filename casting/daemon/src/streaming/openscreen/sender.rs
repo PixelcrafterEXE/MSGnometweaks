@@ -449,7 +449,7 @@ fn run(
             && video_started_at.is_some_and(|t| t.elapsed() >= FEEDBACK_TIMEOUT)
         {
             warn!(
-                "no RTCP feedback from the receiver after {}s of video; it is not receiving our RTP",
+                "the receiver has not acknowledged any video after {}s",
                 FEEDBACK_TIMEOUT.as_secs()
             );
             reported_silence = true;
@@ -475,20 +475,32 @@ fn run(
             let due = stream
                 .last_report
                 .is_none_or(|t| t.elapsed() >= SENDER_REPORT_INTERVAL);
-            if due && let Some((rtp_ts, ntp_ts)) = stream.last_timestamps {
-                let report = rtcp::build_sender_report(
-                    stream.ssrc,
-                    ntp_ts,
-                    rtp_ts,
-                    stream.packet_count,
-                    stream.octet_count,
-                );
-                let _ = socket.send(&report);
-                stream.last_report = Some(Instant::now());
+            if due {
+                send_report(socket, peer, stream);
             }
         }
     }
     info!("mirror sender stopped");
+}
+
+/// Sends the stream's Sender Report, once it has sent a frame to report on.
+/// The receiver can't place frames in time, and stays silent, without them.
+/// The socket is unconnected, so the peer has to be named here too.
+fn send_report(socket: &UdpSocket, peer: SocketAddr, stream: &mut Stream) {
+    let Some((rtp_ts, ntp_ts)) = stream.last_timestamps else {
+        return;
+    };
+    let report = rtcp::build_sender_report(
+        stream.ssrc,
+        ntp_ts,
+        rtp_ts,
+        stream.packet_count,
+        stream.octet_count,
+    );
+    if let Err(e) = socket.send_to(&report, peer) {
+        debug!("sending the Sender Report failed: {e}");
+    }
+    stream.last_report = Some(Instant::now());
 }
 
 /// Sends one packet, waiting out a full send buffer rather than dropping it:
@@ -600,6 +612,34 @@ mod tests {
                 .into_mapped_buffer_readable()
                 .unwrap(),
         }
+    }
+
+    /// `send` on the unconnected RTP socket fails, which used to keep every
+    /// Sender Report from the receiver.
+    #[test]
+    fn sender_reports_reach_the_peer_from_the_unconnected_socket() {
+        let receiver = UdpSocket::bind("127.0.0.1:0").unwrap();
+        receiver
+            .set_read_timeout(Some(Duration::from_secs(2)))
+            .unwrap();
+        let peer = receiver.local_addr().unwrap();
+        let socket = crate::net::bound_udp(peer.ip()).unwrap();
+        let mut stream = Stream::new(&StreamConfig {
+            kind: StreamKind::Video,
+            ssrc: 50_001,
+            payload_type: 96,
+            aes_key: [1; 16],
+            aes_iv_mask: [2; 16],
+        });
+        stream.last_timestamps = Some((90_000, rtcp::ntp_now()));
+
+        send_report(&socket, peer, &mut stream);
+
+        let mut packet = [0_u8; 64];
+        let (size, _) = receiver.recv_from(&mut packet).unwrap();
+        assert_eq!(size, 28);
+        assert_eq!(packet[1], 200);
+        assert_eq!(&packet[4..8], &50_001_u32.to_be_bytes());
     }
 
     #[test]
